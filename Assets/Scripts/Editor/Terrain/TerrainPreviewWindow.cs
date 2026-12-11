@@ -15,8 +15,8 @@ namespace PvpRts.Editor.Terrain
     {
         private int _seed = 12345;
         private int _playerCount = 2;
-        private int _width = 96;
-        private int _height = 96;
+        private int _width = 128;
+        private int _height = 128;
         private float _cellSize = 2f;
         private int _chunkSize = 32;
         private int _cavityRadius = 10;
@@ -27,8 +27,8 @@ namespace PvpRts.Editor.Terrain
         private int _extraVeinClusters = 4;
         private int _extraCavities = 3;
         private int _extraCavityMinRadius = 2;
-        private int _extraCavityMaxRadius = 6;
-        private int _centralCavityRadius = 5;
+        private int _extraCavityMaxRadius = 14;
+        private int _centralCavityRadius = 8;
 
         private Texture2D _preview;
         private TerrainMap _map;
@@ -72,7 +72,7 @@ namespace PvpRts.Editor.Terrain
 
             EditorGUILayout.LabelField("Terrain Preview", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
-                "2D-план карты. 3D-сцена: Tools → PvpRts → Rebuild Terrain Preview Scene. В 3D высота стен утрирована для читаемости.",
+                "2D-план карты. Побочные пещеры процедурные (random walkers), стартовые — компактные. 3D-сцена: Tools → PvpRts → Rebuild Terrain Preview Scene.",
                 MessageType.None);
 
             EditorGUI.BeginChangeCheck();
@@ -117,14 +117,14 @@ namespace PvpRts.Editor.Terrain
             _veinClusterSize = EditorGUILayout.IntSlider("Vein cluster size", _veinClusterSize, 4, 30);
             _extraVeinClusters = EditorGUILayout.IntSlider("Extra veins / player", _extraVeinClusters, 0, 8);
             _extraCavities = EditorGUILayout.IntSlider("Extra caves / player", _extraCavities, 0, 6);
-            _extraCavityMaxRadius = EditorGUILayout.IntSlider("Cave max radius", _extraCavityMaxRadius, 1, 10);
-            _extraCavityMinRadius = EditorGUILayout.IntSlider("Cave min radius", _extraCavityMinRadius, 1, 10);
+            _extraCavityMaxRadius = EditorGUILayout.IntSlider("Cave max radius", _extraCavityMaxRadius, 1, 20);
+            _extraCavityMinRadius = EditorGUILayout.IntSlider("Cave min radius", _extraCavityMinRadius, 1, 20);
             if (_extraCavityMinRadius > _extraCavityMaxRadius)
             {
                 _extraCavityMinRadius = _extraCavityMaxRadius;
             }
 
-            _centralCavityRadius = EditorGUILayout.IntSlider("Central cave radius", _centralCavityRadius, 0, 10);
+            _centralCavityRadius = EditorGUILayout.IntSlider("Central cave radius", _centralCavityRadius, 0, 20);
         }
 
         private void DrawActions()

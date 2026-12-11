@@ -27,8 +27,8 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private int _extraVeinClustersPerPlayer = 4;
         [SerializeField] private int _extraCavitiesPerPlayer = 3;
         [SerializeField] private int _extraCavityMinRadius = 2;
-        [SerializeField] private int _extraCavityMaxRadius = 6;
-        [SerializeField] private int _centralCavityRadius = 5;
+        [SerializeField] private int _extraCavityMaxRadius = 14;
+        [SerializeField] private int _centralCavityRadius = 8;
 
         private MeshFilter _meshFilter;
         private MeshRenderer _meshRenderer;

@@ -25,8 +25,8 @@ namespace PvpRts.Editor.Terrain
             {
                 Seed = 12345,
                 PlayerCount = 2,
-                Width = 96,
-                Height = 96,
+                Width = 128,
+                Height = 128,
                 CellSize = 2f,
                 ChunkSize = 32,
                 CavityRadius = 10,
@@ -37,8 +37,8 @@ namespace PvpRts.Editor.Terrain
                 ExtraVeinClustersPerPlayer = 4,
                 ExtraCavitiesPerPlayer = 3,
                 ExtraCavityMinRadius = 2,
-                ExtraCavityMaxRadius = 6,
-                CentralCavityRadius = 5
+                ExtraCavityMaxRadius = 14,
+                CentralCavityRadius = 8
             });
         }
 
