@@ -1,14 +1,19 @@
 using System;
+using System.Collections.Generic;
 
 namespace PvpRts.Core.Terrain
 {
     /// <summary>
     /// Детерминированный генератор тоннельной карты: грунт, неразрушимая граница,
-    /// симметричные стартовые полости и жилы золота/металла.
+    /// стартовые полости, случайные пещеры и органические кластеры ресурсов.
     /// </summary>
     public sealed class TerrainGenerator
     {
         private const int MaxVeinSlots = 8;
+        private const int MaxPlacementAttempts = 48;
+        private const int CavityMargin = 2;
+        private const int MaxCavityRadius = 20;
+
         private readonly TerrainGenerationConfig _config;
 
         public TerrainGenerator(TerrainGenerationConfig config)
@@ -24,12 +29,24 @@ namespace PvpRts.Core.Terrain
             PaintBorder(grid, _config.BorderThickness, TerrainCellType.Bedrock);
 
             TerrainSpawn[] spawns = CreateSpawns(grid);
+            int quarterTurnsPerPlayer = 4 / _config.PlayerCount;
+
+            TerrainShapeTemplate spawnShape = CreateCavityShape(
+                Salt(_config.Seed, 1000),
+                _config.CavityRadius);
+
             for (int i = 0; i < spawns.Length; i++)
             {
-                CarveCircle(grid, spawns[i].CellX, spawns[i].CellY, _config.CavityRadius);
+                spawnShape
+                    .Rotate(quarterTurnsPerPlayer * i)
+                    .Carve(grid, spawns[i].CellX, spawns[i].CellY);
             }
 
-            PlaceVeins(grid, spawns);
+            CarveCentralCavity(grid);
+            CarveExtraCavities(grid, quarterTurnsPerPlayer);
+            PlaceStartingVeins(grid, spawns, quarterTurnsPerPlayer);
+            PlaceExtraVeins(grid, quarterTurnsPerPlayer);
+
             return new TerrainMap(grid, spawns, _config.Seed);
         }
 
@@ -59,92 +76,280 @@ namespace PvpRts.Core.Terrain
             return spawns;
         }
 
-        private void PlaceVeins(TerrainGrid grid, TerrainSpawn[] spawns)
+        private void CarveCentralCavity(TerrainGrid grid)
+        {
+            if (_config.CentralCavityRadius <= 0)
+            {
+                return;
+            }
+
+            TerrainShapeTemplate shape = CreateCavityShape(
+                Salt(_config.Seed, 2000),
+                _config.CentralCavityRadius);
+
+            int centerX = grid.Width / 2;
+            int centerY = grid.Height / 2;
+            if (shape.Fits(grid, centerX, centerY, CavityMargin))
+            {
+                shape.Carve(grid, centerX, centerY);
+            }
+        }
+
+        private void CarveExtraCavities(TerrainGrid grid, int quarterTurnsPerPlayer)
+        {
+            if (_config.ExtraCavitiesPerPlayer <= 0)
+            {
+                return;
+            }
+
+            if (_config.PlayerCount == 1)
+            {
+                CarveSinglePlayerExtraCavities(grid);
+                return;
+            }
+
+            float centerX = grid.Width * 0.5f;
+            float centerY = grid.Height * 0.5f;
+            float spawnRing = Math.Min(grid.Width, grid.Height) * 0.3f;
+
+            for (int index = 0; index < _config.ExtraCavitiesPerPlayer; index++)
+            {
+                TerrainShapeTemplate shape = CreateExtraCavityShape(index);
+                var positionRandom = new DeterministicRandom(Salt(_config.Seed, 3000 + index * 37));
+                bool placed = false;
+
+                for (int attempt = 0; attempt < MaxPlacementAttempts && !placed; attempt++)
+                {
+                    float baseAngle = NextSectorAngle(positionRandom);
+                    float distance = spawnRing * (0.2f + positionRandom.NextFloat() * 0.7f);
+                    var reserved = new HashSet<int>();
+                    var placements = new List<Placement>(_config.PlayerCount);
+                    bool fits = true;
+
+                    for (int player = 0; player < _config.PlayerCount; player++)
+                    {
+                        float angle = baseAngle + (float)(Math.PI * 2.0 * player / _config.PlayerCount);
+                        int centerXCell = (int)Math.Round(centerX + Math.Cos(angle) * distance);
+                        int centerYCell = (int)Math.Round(centerY + Math.Sin(angle) * distance);
+                        TerrainShapeTemplate rotated = shape.Rotate(quarterTurnsPerPlayer * player);
+
+                        if (!rotated.Fits(grid, centerXCell, centerYCell, CavityMargin, reserved))
+                        {
+                            fits = false;
+                            break;
+                        }
+
+                        rotated.Reserve(grid, centerXCell, centerYCell, CavityMargin, reserved);
+                        placements.Add(new Placement(rotated, centerXCell, centerYCell));
+                    }
+
+                    if (!fits)
+                    {
+                        continue;
+                    }
+
+                    for (int i = 0; i < placements.Count; i++)
+                    {
+                        placements[i].Shape.Carve(grid, placements[i].X, placements[i].Y);
+                    }
+
+                    placed = true;
+                }
+            }
+        }
+
+        private void CarveSinglePlayerExtraCavities(TerrainGrid grid)
+        {
+            float centerX = grid.Width * 0.5f;
+            float centerY = grid.Height * 0.5f;
+            float mapRadius = Math.Min(grid.Width, grid.Height) * 0.5f;
+
+            for (int index = 0; index < _config.ExtraCavitiesPerPlayer; index++)
+            {
+                TerrainShapeTemplate shape = CreateExtraCavityShape(index);
+                var positionRandom = new DeterministicRandom(Salt(_config.Seed, 3000 + index * 37));
+
+                for (int attempt = 0; attempt < MaxPlacementAttempts; attempt++)
+                {
+                    float angle = positionRandom.NextFloat() * (float)(Math.PI * 2.0);
+                    float distance = mapRadius * (0.15f + positionRandom.NextFloat() * 0.55f);
+                    int centerXCell = (int)Math.Round(centerX + Math.Cos(angle) * distance);
+                    int centerYCell = (int)Math.Round(centerY + Math.Sin(angle) * distance);
+
+                    if (shape.Fits(grid, centerXCell, centerYCell, CavityMargin))
+                    {
+                        shape.Carve(grid, centerXCell, centerYCell);
+                        break;
+                    }
+                }
+            }
+        }
+
+        private void PlaceStartingVeins(
+            TerrainGrid grid,
+            TerrainSpawn[] spawns,
+            int quarterTurnsPerPlayer)
         {
             int guaranteedSlots = _config.GoldVeinsPerPlayer + _config.MetalVeinsPerPlayer;
-            var localOffsets = new VeinOffset[guaranteedSlots];
+            var shapes = new TerrainShapeTemplate[guaranteedSlots];
 
-            int guaranteedDistance = _config.CavityRadius + 3;
             for (int slot = 0; slot < guaranteedSlots; slot++)
             {
-                double angle = slot * Math.PI / 4.0;
-                bool isGold = slot < _config.GoldVeinsPerPlayer;
-                localOffsets[slot] = new VeinOffset(
-                    (int)Math.Round(Math.Cos(angle) * guaranteedDistance),
-                    (int)Math.Round(Math.Sin(angle) * guaranteedDistance),
-                    isGold ? TerrainCellType.GoldVein : TerrainCellType.MetalVein);
+                shapes[slot] = CreateVeinShape(Salt(_config.Seed, 5000 + slot * 17));
             }
 
-            var extraOffsets = new VeinOffset[_config.ExtraVeinBlobsPerPlayer];
-            var random = new DeterministicRandom(_config.Seed);
-            for (int i = 0; i < extraOffsets.Length; i++)
-            {
-                double angle = random.NextFloat() * Math.PI * 2.0;
-                int distance = _config.CavityRadius + 4 + random.NextInt(0, 3);
-                TerrainCellType type = random.NextBool()
-                    ? TerrainCellType.GoldVein
-                    : TerrainCellType.MetalVein;
+            int distance = _config.CavityRadius + 4;
 
-                extraOffsets[i] = new VeinOffset(
-                    (int)Math.Round(Math.Cos(angle) * distance),
-                    (int)Math.Round(Math.Sin(angle) * distance),
-                    type);
-            }
-
-            int quarterTurnsPerPlayer = 4 / _config.PlayerCount;
             for (int player = 0; player < spawns.Length; player++)
             {
                 int quarterTurns = quarterTurnsPerPlayer * player;
                 TerrainSpawn spawn = spawns[player];
 
-                for (int i = 0; i < localOffsets.Length; i++)
+                for (int slot = 0; slot < guaranteedSlots; slot++)
                 {
-                    VeinOffset offset = Rotate(localOffsets[i], quarterTurns);
-                    PaintVeinBlob(grid, spawn.CellX + offset.Dx, spawn.CellY + offset.Dy, offset.Type);
-                }
+                    double angle = slot * Math.PI / 4.0;
+                    int offsetX = (int)Math.Round(Math.Cos(angle) * distance);
+                    int offsetY = (int)Math.Round(Math.Sin(angle) * distance);
+                    RotateOffset(ref offsetX, ref offsetY, quarterTurns);
 
-                for (int i = 0; i < extraOffsets.Length; i++)
-                {
-                    VeinOffset offset = Rotate(extraOffsets[i], quarterTurns);
-                    PaintVeinBlob(grid, spawn.CellX + offset.Dx, spawn.CellY + offset.Dy, offset.Type);
+                    TerrainCellType type = slot < _config.GoldVeinsPerPlayer
+                        ? TerrainCellType.GoldVein
+                        : TerrainCellType.MetalVein;
+
+                    shapes[slot]
+                        .Rotate(quarterTurns)
+                        .Paint(grid, spawn.CellX + offsetX, spawn.CellY + offsetY, type);
                 }
             }
         }
 
-        private void PaintVeinBlob(TerrainGrid grid, int centerX, int centerY, TerrainCellType type)
+        private void PlaceExtraVeins(TerrainGrid grid, int quarterTurnsPerPlayer)
         {
-            int radius = _config.VeinBlobRadius;
-            for (int y = centerY - radius; y <= centerY + radius; y++)
+            if (_config.ExtraVeinClustersPerPlayer <= 0)
             {
-                for (int x = centerX - radius; x <= centerX + radius; x++)
+                return;
+            }
+
+            float centerX = grid.Width * 0.5f;
+            float centerY = grid.Height * 0.5f;
+            float spawnRing = Math.Min(grid.Width, grid.Height) * 0.3f;
+            float mapRadius = Math.Min(grid.Width, grid.Height) * 0.5f;
+
+            for (int index = 0; index < _config.ExtraVeinClustersPerPlayer; index++)
+            {
+                TerrainShapeTemplate shape = CreateVeinShape(Salt(_config.Seed, 6000 + index * 29));
+                var positionRandom = new DeterministicRandom(Salt(_config.Seed, 7000 + index * 41));
+
+                for (int attempt = 0; attempt < MaxPlacementAttempts; attempt++)
                 {
-                    if (grid.InBounds(x, y) && grid.GetCell(x, y) == TerrainCellType.Earth)
+                    bool singlePlayer = _config.PlayerCount == 1;
+                    float baseAngle = singlePlayer
+                        ? positionRandom.NextFloat() * (float)(Math.PI * 2.0)
+                        : NextSectorAngle(positionRandom);
+                    float distance = singlePlayer
+                        ? mapRadius * (0.15f + positionRandom.NextFloat() * 0.6f)
+                        : spawnRing * (0.15f + positionRandom.NextFloat() * 0.8f);
+
+                    var placements = new List<Placement>(_config.PlayerCount);
+                    bool valid = true;
+
+                    for (int player = 0; player < _config.PlayerCount; player++)
                     {
-                        grid.SetCell(x, y, type);
-                    }
-                }
-            }
-        }
+                        float angle = singlePlayer
+                            ? baseAngle
+                            : baseAngle + (float)(Math.PI * 2.0 * player / _config.PlayerCount);
+                        int centerXCell = (int)Math.Round(centerX + Math.Cos(angle) * distance);
+                        int centerYCell = (int)Math.Round(centerY + Math.Sin(angle) * distance);
 
-        private static void CarveCircle(TerrainGrid grid, int centerX, int centerY, int radius)
-        {
-            int radiusSquared = radius * radius;
-            for (int y = -radius; y <= radius; y++)
-            {
-                for (int x = -radius; x <= radius; x++)
-                {
-                    if (x * x + y * y > radiusSquared)
+                        if (!grid.InBounds(centerXCell, centerYCell)
+                            || grid.GetCell(centerXCell, centerYCell) != TerrainCellType.Earth)
+                        {
+                            valid = false;
+                            break;
+                        }
+
+                        placements.Add(new Placement(
+                            shape.Rotate(quarterTurnsPerPlayer * player),
+                            centerXCell,
+                            centerYCell));
+                    }
+
+                    if (!valid)
                     {
                         continue;
                     }
 
-                    int cellX = centerX + x;
-                    int cellY = centerY + y;
-                    if (grid.InBounds(cellX, cellY) && grid.GetCell(cellX, cellY) != TerrainCellType.Bedrock)
+                    TerrainCellType type = positionRandom.NextBool()
+                        ? TerrainCellType.GoldVein
+                        : TerrainCellType.MetalVein;
+
+                    for (int i = 0; i < placements.Count; i++)
                     {
-                        grid.SetCell(cellX, cellY, TerrainCellType.Empty);
+                        placements[i].Shape.Paint(grid, placements[i].X, placements[i].Y, type);
                     }
+
+                    break;
                 }
+            }
+        }
+
+        private TerrainShapeTemplate CreateCavityShape(int seed, int radius)
+        {
+            int minRadius = Math.Max(2, radius - 3);
+            int maxRadius = radius + 3;
+            int targetCells = (int)Math.Round(Math.PI * radius * radius * 1.15);
+            return TerrainShapeTemplate.CreateOrganic(
+                new DeterministicRandom(seed),
+                minRadius,
+                maxRadius,
+                targetCells);
+        }
+
+        private TerrainShapeTemplate CreateExtraCavityShape(int index)
+        {
+            var random = new DeterministicRandom(Salt(_config.Seed, 4000 + index * 53));
+            int radius = random.NextInt(
+                _config.ExtraCavityMinRadius,
+                _config.ExtraCavityMaxRadius + 1);
+            int minRadius = Math.Max(1, radius - 1);
+            int maxRadius = radius + 2;
+            int targetCells = (int)Math.Round(Math.PI * radius * radius * 1.1);
+
+            return TerrainShapeTemplate.CreateOrganic(
+                random,
+                minRadius,
+                maxRadius,
+                targetCells);
+        }
+
+        private TerrainShapeTemplate CreateVeinShape(int seed)
+        {
+            int size = _config.VeinClusterSize;
+            int maxRadius = Math.Max(
+                1,
+                Math.Min(3, (int)Math.Ceiling(Math.Sqrt(size / Math.PI)) + 1));
+
+            return TerrainShapeTemplate.CreateOrganic(
+                new DeterministicRandom(seed),
+                1,
+                maxRadius,
+                size);
+        }
+
+        private float NextSectorAngle(DeterministicRandom random)
+        {
+            float halfSector = (float)(Math.PI / _config.PlayerCount) * 0.7f;
+            return (random.NextFloat() * 2f - 1f) * halfSector;
+        }
+
+        private static void RotateOffset(ref int x, ref int y, int quarterTurns)
+        {
+            int turns = ((quarterTurns % 4) + 4) % 4;
+            for (int turn = 0; turn < turns; turn++)
+            {
+                int temp = x;
+                x = -y;
+                y = temp;
             }
         }
 
@@ -165,18 +370,26 @@ namespace PvpRts.Core.Terrain
             }
         }
 
-        private static VeinOffset Rotate(VeinOffset offset, int quarterTurns)
+        private static int Salt(int seed, int salt)
         {
-            int dx = offset.Dx;
-            int dy = offset.Dy;
-            for (int i = 0; i < quarterTurns; i++)
+            unchecked
             {
-                int temp = dx;
-                dx = -dy;
-                dy = temp;
+                return (seed * 397) ^ salt;
             }
+        }
 
-            return new VeinOffset(dx, dy, offset.Type);
+        private readonly struct Placement
+        {
+            public TerrainShapeTemplate Shape { get; }
+            public int X { get; }
+            public int Y { get; }
+
+            public Placement(TerrainShapeTemplate shape, int x, int y)
+            {
+                Shape = shape;
+                X = x;
+                Y = y;
+            }
         }
 
         private static void ValidateConfig(TerrainGenerationConfig config)
@@ -201,9 +414,9 @@ namespace PvpRts.Core.Terrain
                 throw new ArgumentException("Player count must be 1, 2 or 4.", nameof(config));
             }
 
-            if (config.CavityRadius < 3)
+            if (config.CavityRadius < 3 || config.CavityRadius > MaxCavityRadius)
             {
-                throw new ArgumentException("Cavity radius must be at least 3 cells.", nameof(config));
+                throw new ArgumentException("Cavity radius must be between 3 and 20 cells.", nameof(config));
             }
 
             if (config.BorderThickness < 1)
@@ -221,17 +434,34 @@ namespace PvpRts.Core.Terrain
                 throw new ArgumentException("Too many starting veins; maximum is eight slots per player.", nameof(config));
             }
 
-            if (config.VeinBlobRadius < 0 || config.VeinBlobRadius > 3)
+            if (config.VeinClusterSize < 4 || config.VeinClusterSize > 40)
             {
-                throw new ArgumentException("Vein blob radius must be between 0 and 3.", nameof(config));
+                throw new ArgumentException("Vein cluster size must be between 4 and 40 cells.", nameof(config));
             }
 
-            if (config.ExtraVeinBlobsPerPlayer < 0)
+            if (config.ExtraVeinClustersPerPlayer < 0 || config.ExtraVeinClustersPerPlayer > 8)
             {
-                throw new ArgumentException("Extra vein blob count cannot be negative.", nameof(config));
+                throw new ArgumentException("Extra vein cluster count must be between 0 and 8.", nameof(config));
             }
 
-            int extent = config.BorderThickness + config.CavityRadius + 6 + config.VeinBlobRadius;
+            if (config.ExtraCavitiesPerPlayer < 0 || config.ExtraCavitiesPerPlayer > 8)
+            {
+                throw new ArgumentException("Extra cavity count must be between 0 and 8.", nameof(config));
+            }
+
+            if (config.ExtraCavityMinRadius < 1
+                || config.ExtraCavityMaxRadius > 10
+                || config.ExtraCavityMaxRadius < config.ExtraCavityMinRadius)
+            {
+                throw new ArgumentException("Extra cavity radii must satisfy 1 <= min <= max <= 10.", nameof(config));
+            }
+
+            if (config.CentralCavityRadius < 0 || config.CentralCavityRadius > 10)
+            {
+                throw new ArgumentException("Central cavity radius must be between 0 and 10.", nameof(config));
+            }
+
+            int extent = config.BorderThickness + config.CavityRadius + 4 + 3;
             float halfSize = Math.Min(config.Width, config.Height) * 0.5f;
             float anchorRadius = config.PlayerCount == 1
                 ? 0f
@@ -240,20 +470,6 @@ namespace PvpRts.Core.Terrain
             if (anchorRadius + extent >= halfSize)
             {
                 throw new ArgumentException("Map is too small for the requested cavity and vein sizes.", nameof(config));
-            }
-        }
-
-        private readonly struct VeinOffset
-        {
-            public int Dx { get; }
-            public int Dy { get; }
-            public TerrainCellType Type { get; }
-
-            public VeinOffset(int dx, int dy, TerrainCellType type)
-            {
-                Dx = dx;
-                Dy = dy;
-                Type = type;
             }
         }
     }

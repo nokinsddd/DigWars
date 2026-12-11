@@ -127,9 +127,9 @@ namespace PvpRts.Tests.EditMode.Terrain
                 int gold = 0;
                 int metal = 0;
 
-                for (int y = spawn.CellY - 14; y <= spawn.CellY + 14; y++)
+                for (int y = spawn.CellY - 18; y <= spawn.CellY + 18; y++)
                 {
-                    for (int x = spawn.CellX - 14; x <= spawn.CellX + 14; x++)
+                    for (int x = spawn.CellX - 18; x <= spawn.CellX + 18; x++)
                     {
                         if (!map.Grid.InBounds(x, y))
                         {
@@ -153,6 +153,15 @@ namespace PvpRts.Tests.EditMode.Terrain
             }
         }
 
+        [Test]
+        public void Generate_ExtraCavities_AreCreated()
+        {
+            TerrainMap map = CreateGenerator(303, 2).Generate();
+            int openRegions = TerrainTopology.CountOpenRegions(map.Grid);
+
+            Assert.GreaterOrEqual(openRegions, map.Spawns.Count + 1);
+        }
+
         private static TerrainGenerator CreateGenerator(int seed, int playerCount)
         {
             return new TerrainGenerator(CreateConfig(seed, playerCount));
@@ -172,8 +181,12 @@ namespace PvpRts.Tests.EditMode.Terrain
                 BorderThickness = 2,
                 GoldVeinsPerPlayer = 2,
                 MetalVeinsPerPlayer = 2,
-                VeinBlobRadius = 1,
-                ExtraVeinBlobsPerPlayer = 2
+                VeinClusterSize = 12,
+                ExtraVeinClustersPerPlayer = 4,
+                ExtraCavitiesPerPlayer = 3,
+                ExtraCavityMinRadius = 2,
+                ExtraCavityMaxRadius = 6,
+                CentralCavityRadius = 5
             };
         }
     }

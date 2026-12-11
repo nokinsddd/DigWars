@@ -17,6 +17,20 @@ namespace PvpRts.Tests.EditMode.Terrain
         }
 
         [Test]
+        public void Validate_ExtraEmptyCavity_Passes()
+        {
+            TerrainGrid grid = CreateValidGrid();
+            CarveCircle(grid, 16, 16, 5);
+            var spawns = new[] { TerrainSpawn.FromCell(grid, 0, 32, 32) };
+            var map = new TerrainMap(grid, spawns, 1);
+
+            TerrainValidationResult result = TerrainValidator.Validate(map, 1);
+
+            Assert.IsTrue(result.IsValid, result.ToString());
+            Assert.AreEqual(2, TerrainTopology.CountOpenRegions(grid));
+        }
+
+        [Test]
         public void Validate_TwoSpawnsInSameCavity_Fails()
         {
             TerrainGrid grid = CreateValidGrid();

@@ -11,11 +11,18 @@ namespace PvpRts.Core.Terrain
         public int ChunkSize { get; set; } = 32;
         public int Seed { get; set; } = 12345;
         public int PlayerCount { get; set; } = 2;
+
         public int CavityRadius { get; set; } = 7;
         public int BorderThickness { get; set; } = 2;
+
         public int GoldVeinsPerPlayer { get; set; } = 2;
         public int MetalVeinsPerPlayer { get; set; } = 2;
-        public int VeinBlobRadius { get; set; } = 1;
-        public int ExtraVeinBlobsPerPlayer { get; set; } = 2;
+        public int VeinClusterSize { get; set; } = 12;
+        public int ExtraVeinClustersPerPlayer { get; set; } = 4;
+
+        public int ExtraCavitiesPerPlayer { get; set; } = 3;
+        public int ExtraCavityMinRadius { get; set; } = 2;
+        public int ExtraCavityMaxRadius { get; set; } = 6;
+        public int CentralCavityRadius { get; set; } = 5;
     }
 }

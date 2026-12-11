@@ -8,7 +8,7 @@ namespace PvpRts.Core.Terrain
     /// </summary>
     public static class TerrainValidator
     {
-        private const int ResourceSearchRadius = 14;
+        private const int ResourceSearchRadius = 18;
         private const int SpawnClearRadius = 2;
 
         public static TerrainValidationResult Validate(TerrainMap map, int expectedPlayerCount)
@@ -155,6 +155,7 @@ namespace PvpRts.Core.Terrain
 
             var queue = new Queue<int>();
             int regionCount = 0;
+            int regionsWithSpawn = 0;
 
             for (int start = 0; start < cellCount; start++)
             {
@@ -186,15 +187,25 @@ namespace PvpRts.Core.Terrain
                     Visit(grid, regionIds, queue, x, y + 1, regionCount);
                 }
 
-                if (spawnsInRegion != 1)
+                if (spawnsInRegion > 1)
                 {
                     result.Add($"Open region {regionCount} contains {spawnsInRegion} spawns; expected exactly one.");
                 }
+
+                if (spawnsInRegion == 1)
+                {
+                    regionsWithSpawn++;
+                }
             }
 
-            if (regionCount != spawns.Count)
+            if (regionCount < spawns.Count)
             {
-                result.Add($"Found {regionCount} open regions for {spawns.Count} spawns; cavities must be isolated.");
+                result.Add($"Found {regionCount} open regions for {spawns.Count} spawns; each spawn needs its own cavity.");
+            }
+
+            if (regionsWithSpawn != spawns.Count)
+            {
+                result.Add($"Only {regionsWithSpawn} of {spawns.Count} spawns are inside open regions.");
             }
         }
 
