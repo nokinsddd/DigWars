@@ -23,12 +23,17 @@ namespace PvpRts.Editor.Terrain
         private int _borderThickness = 2;
         private int _goldVeins = 2;
         private int _metalVeins = 2;
-        private int _veinBlobRadius = 1;
-        private int _extraVeins = 3;
+        private int _veinClusterSize = 12;
+        private int _extraVeinClusters = 4;
+        private int _extraCavities = 3;
+        private int _extraCavityMinRadius = 2;
+        private int _extraCavityMaxRadius = 6;
+        private int _centralCavityRadius = 5;
 
         private Texture2D _preview;
         private TerrainMap _map;
         private TerrainValidationResult _validation;
+        private int _openRegions;
         private double _generationMs;
         private string _error;
         private Vector2 _scroll;
@@ -109,8 +114,17 @@ namespace PvpRts.Editor.Terrain
             _borderThickness = EditorGUILayout.IntSlider("Border", _borderThickness, 1, 8);
             _goldVeins = EditorGUILayout.IntSlider("Gold veins / player", _goldVeins, 1, 4);
             _metalVeins = EditorGUILayout.IntSlider("Metal veins / player", _metalVeins, 1, 4);
-            _veinBlobRadius = EditorGUILayout.IntSlider("Vein blob radius", _veinBlobRadius, 0, 3);
-            _extraVeins = EditorGUILayout.IntSlider("Extra vein blobs", _extraVeins, 0, 4);
+            _veinClusterSize = EditorGUILayout.IntSlider("Vein cluster size", _veinClusterSize, 4, 30);
+            _extraVeinClusters = EditorGUILayout.IntSlider("Extra veins / player", _extraVeinClusters, 0, 8);
+            _extraCavities = EditorGUILayout.IntSlider("Extra caves / player", _extraCavities, 0, 6);
+            _extraCavityMaxRadius = EditorGUILayout.IntSlider("Cave max radius", _extraCavityMaxRadius, 1, 10);
+            _extraCavityMinRadius = EditorGUILayout.IntSlider("Cave min radius", _extraCavityMinRadius, 1, 10);
+            if (_extraCavityMinRadius > _extraCavityMaxRadius)
+            {
+                _extraCavityMinRadius = _extraCavityMaxRadius;
+            }
+
+            _centralCavityRadius = EditorGUILayout.IntSlider("Central cave radius", _centralCavityRadius, 0, 10);
         }
 
         private void DrawActions()
@@ -226,6 +240,7 @@ namespace PvpRts.Editor.Terrain
             EditorGUILayout.LabelField("World", $"{grid.Width * grid.CellSize:0} × {grid.Height * grid.CellSize:0} m");
             EditorGUILayout.LabelField("Cell data", $"{grid.CellCount / 1024f:0.0} KB");
             EditorGUILayout.LabelField("Generated", $"{_generationMs:0.0} ms");
+            EditorGUILayout.LabelField("Open regions", _openRegions.ToString());
 
             if (_validation != null)
             {
@@ -266,12 +281,14 @@ namespace PvpRts.Editor.Terrain
 
                 _generationMs = stopwatch.Elapsed.TotalMilliseconds;
                 _validation = TerrainValidator.Validate(_map, config.PlayerCount);
+                _openRegions = TerrainTopology.CountOpenRegions(_map.Grid);
                 _preview = BuildPreviewTexture(_map);
             }
             catch (Exception exception)
             {
                 _map = null;
                 _validation = null;
+                _openRegions = 0;
                 _error = exception.Message;
             }
 
@@ -292,8 +309,12 @@ namespace PvpRts.Editor.Terrain
                 BorderThickness = _borderThickness,
                 GoldVeinsPerPlayer = _goldVeins,
                 MetalVeinsPerPlayer = _metalVeins,
-                VeinBlobRadius = _veinBlobRadius,
-                ExtraVeinBlobsPerPlayer = _extraVeins
+                VeinClusterSize = _veinClusterSize,
+                ExtraVeinClustersPerPlayer = _extraVeinClusters,
+                ExtraCavitiesPerPlayer = _extraCavities,
+                ExtraCavityMinRadius = _extraCavityMinRadius,
+                ExtraCavityMaxRadius = _extraCavityMaxRadius,
+                CentralCavityRadius = _centralCavityRadius
             };
         }
 

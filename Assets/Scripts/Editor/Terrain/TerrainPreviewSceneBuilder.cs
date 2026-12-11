@@ -33,8 +33,12 @@ namespace PvpRts.Editor.Terrain
                 BorderThickness = 2,
                 GoldVeinsPerPlayer = 2,
                 MetalVeinsPerPlayer = 2,
-                VeinBlobRadius = 1,
-                ExtraVeinBlobsPerPlayer = 3
+                VeinClusterSize = 12,
+                ExtraVeinClustersPerPlayer = 4,
+                ExtraCavitiesPerPlayer = 3,
+                ExtraCavityMinRadius = 2,
+                ExtraCavityMaxRadius = 6,
+                CentralCavityRadius = 5
             });
         }
 

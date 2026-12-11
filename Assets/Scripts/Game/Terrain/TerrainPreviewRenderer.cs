@@ -23,8 +23,12 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private int _borderThickness = 2;
         [SerializeField] private int _goldVeinsPerPlayer = 2;
         [SerializeField] private int _metalVeinsPerPlayer = 2;
-        [SerializeField] private int _veinBlobRadius = 1;
-        [SerializeField] private int _extraVeinBlobsPerPlayer = 2;
+        [SerializeField] private int _veinClusterSize = 12;
+        [SerializeField] private int _extraVeinClustersPerPlayer = 4;
+        [SerializeField] private int _extraCavitiesPerPlayer = 3;
+        [SerializeField] private int _extraCavityMinRadius = 2;
+        [SerializeField] private int _extraCavityMaxRadius = 6;
+        [SerializeField] private int _centralCavityRadius = 5;
 
         private MeshFilter _meshFilter;
         private MeshRenderer _meshRenderer;
@@ -99,8 +103,12 @@ namespace PvpRts.Game.Terrain
             _borderThickness = config.BorderThickness;
             _goldVeinsPerPlayer = config.GoldVeinsPerPlayer;
             _metalVeinsPerPlayer = config.MetalVeinsPerPlayer;
-            _veinBlobRadius = config.VeinBlobRadius;
-            _extraVeinBlobsPerPlayer = config.ExtraVeinBlobsPerPlayer;
+            _veinClusterSize = config.VeinClusterSize;
+            _extraVeinClustersPerPlayer = config.ExtraVeinClustersPerPlayer;
+            _extraCavitiesPerPlayer = config.ExtraCavitiesPerPlayer;
+            _extraCavityMinRadius = config.ExtraCavityMinRadius;
+            _extraCavityMaxRadius = config.ExtraCavityMaxRadius;
+            _centralCavityRadius = config.CentralCavityRadius;
             RebuildIfNeeded(true);
         }
 
@@ -168,8 +176,12 @@ namespace PvpRts.Game.Terrain
                 BorderThickness = _borderThickness,
                 GoldVeinsPerPlayer = _goldVeinsPerPlayer,
                 MetalVeinsPerPlayer = _metalVeinsPerPlayer,
-                VeinBlobRadius = _veinBlobRadius,
-                ExtraVeinBlobsPerPlayer = _extraVeinBlobsPerPlayer
+                VeinClusterSize = _veinClusterSize,
+                ExtraVeinClustersPerPlayer = _extraVeinClustersPerPlayer,
+                ExtraCavitiesPerPlayer = _extraCavitiesPerPlayer,
+                ExtraCavityMinRadius = _extraCavityMinRadius,
+                ExtraCavityMaxRadius = _extraCavityMaxRadius,
+                CentralCavityRadius = _centralCavityRadius
             };
         }
 
@@ -187,8 +199,12 @@ namespace PvpRts.Game.Terrain
                 hash = hash * 31 + _borderThickness;
                 hash = hash * 31 + _goldVeinsPerPlayer;
                 hash = hash * 31 + _metalVeinsPerPlayer;
-                hash = hash * 31 + _veinBlobRadius;
-                hash = hash * 31 + _extraVeinBlobsPerPlayer;
+                hash = hash * 31 + _veinClusterSize;
+                hash = hash * 31 + _extraVeinClustersPerPlayer;
+                hash = hash * 31 + _extraCavitiesPerPlayer;
+                hash = hash * 31 + _extraCavityMinRadius;
+                hash = hash * 31 + _extraCavityMaxRadius;
+                hash = hash * 31 + _centralCavityRadius;
                 hash = hash * 31 + _cellSize.GetHashCode();
                 return hash;
             }
