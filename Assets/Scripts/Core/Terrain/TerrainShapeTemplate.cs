@@ -130,6 +130,234 @@ namespace PvpRts.Core.Terrain
             return new TerrainShapeTemplate(offsets.ToArray(), maxRadius);
         }
 
+        public static TerrainShapeTemplate CreateRounded(DeterministicRandom random, int radius)
+        {
+            int minRadius = Math.Max(2, radius - 2);
+            int maxRadius = radius + 2;
+            int targetCells = (int)Math.Round(Math.PI * radius * radius);
+            return CreateOrganic(random, minRadius, maxRadius, targetCells);
+        }
+
+        public static TerrainShapeTemplate CreateCrescent(
+            DeterministicRandom random,
+            int outerRadius,
+            int thickness,
+            int spanDegrees,
+            float startAngle)
+        {
+            if (random == null)
+            {
+                throw new ArgumentNullException(nameof(random));
+            }
+
+            outerRadius = Math.Max(3, outerRadius);
+            thickness = Math.Max(2, Math.Min(thickness, outerRadius - 1));
+            int innerRadius = outerRadius - thickness;
+            int span = Math.Max(160, Math.Min(spanDegrees, 320));
+            float halfSpan = span * (float)(Math.PI / 180.0) * 0.5f;
+            float outerSquared = outerRadius * outerRadius;
+            float innerSquared = innerRadius * innerRadius;
+            var raw = new List<TerrainOffset>(outerRadius * outerRadius * 2);
+
+            for (int y = -outerRadius; y <= outerRadius; y++)
+            {
+                for (int x = -outerRadius; x <= outerRadius; x++)
+                {
+                    float distanceSquared = x * x + y * y;
+                    if (distanceSquared > outerSquared || distanceSquared < innerSquared)
+                    {
+                        continue;
+                    }
+
+                    float angle = (float)Math.Atan2(y, x);
+                    if (Math.Abs(NormalizeAngle(angle - startAngle)) > halfSpan)
+                    {
+                        continue;
+                    }
+
+                    float distance = (float)Math.Sqrt(distanceSquared);
+                    if (distance > outerRadius - 0.7f && random.NextFloat() < 0.16f)
+                    {
+                        continue;
+                    }
+
+                    if (distance < innerRadius + 0.7f && random.NextFloat() < 0.16f)
+                    {
+                        continue;
+                    }
+
+                    raw.Add(new TerrainOffset(x, y));
+                }
+            }
+
+            if (raw.Count < 12)
+            {
+                return CreateOrganic(random, 2, Math.Max(3, outerRadius), 20);
+            }
+
+            return FromOffsets(raw);
+        }
+
+        public static TerrainShapeTemplate CreateZigzag(
+            DeterministicRandom random,
+            int maxRadius,
+            int segments)
+        {
+            if (random == null)
+            {
+                throw new ArgumentNullException(nameof(random));
+            }
+
+            maxRadius = Math.Max(3, maxRadius);
+            segments = Math.Max(2, segments);
+
+            var directionX = new[] { 1, 1, 0, -1, -1, -1, 0, 1 };
+            var directionY = new[] { 0, 1, 1, 1, 0, -1, -1, -1 };
+            var cells = new HashSet<long>();
+
+            int x = 0;
+            int y = 0;
+            int direction = random.NextInt(0, 8);
+
+            for (int segment = 0; segment < segments; segment++)
+            {
+                int length = random.NextInt(2, 4);
+                bool blocked = false;
+
+                for (int step = 0; step < length; step++)
+                {
+                    if (Math.Abs(x) > maxRadius || Math.Abs(y) > maxRadius)
+                    {
+                        blocked = true;
+                        break;
+                    }
+
+                    StampCorridor(cells, x, y, maxRadius);
+                    x += directionX[direction];
+                    y += directionY[direction];
+                }
+
+                if (blocked)
+                {
+                    break;
+                }
+
+                int turn = random.NextBool() ? 1 : 7;
+                if (random.NextBool())
+                {
+                    turn = random.NextBool() ? 2 : 6;
+                }
+
+                direction = (direction + turn) & 7;
+            }
+
+            var raw = new List<TerrainOffset>(cells.Count);
+            foreach (long key in cells)
+            {
+                raw.Add(new TerrainOffset((int)(key >> 32), (int)(key & 0xFFFFFFFF)));
+            }
+
+            if (raw.Count < 12)
+            {
+                return CreateOrganic(random, 2, maxRadius, 20);
+            }
+
+            return FromOffsets(raw);
+        }
+
+        public static TerrainShapeTemplate FromOffsets(List<TerrainOffset> offsets)
+        {
+            if (offsets == null)
+            {
+                throw new ArgumentNullException(nameof(offsets));
+            }
+
+            if (offsets.Count == 0)
+            {
+                return new TerrainShapeTemplate(new[] { new TerrainOffset(0, 0) }, 0);
+            }
+
+            int minX = int.MaxValue;
+            int maxX = int.MinValue;
+            int minY = int.MaxValue;
+            int maxY = int.MinValue;
+
+            for (int i = 0; i < offsets.Count; i++)
+            {
+                minX = Math.Min(minX, offsets[i].X);
+                maxX = Math.Max(maxX, offsets[i].X);
+                minY = Math.Min(minY, offsets[i].Y);
+                maxY = Math.Max(maxY, offsets[i].Y);
+            }
+
+            int centerX = (minX + maxX) / 2;
+            int centerY = (minY + maxY) / 2;
+            var unique = new HashSet<long>();
+            var normalized = new List<TerrainOffset>(offsets.Count);
+
+            for (int i = 0; i < offsets.Count; i++)
+            {
+                int x = offsets[i].X - centerX;
+                int y = offsets[i].Y - centerY;
+                if (unique.Add(Pack(x, y)))
+                {
+                    normalized.Add(new TerrainOffset(x, y));
+                }
+            }
+
+            normalized.Sort(CompareOffsets);
+            int radius = 0;
+            for (int i = 0; i < normalized.Count; i++)
+            {
+                radius = Math.Max(radius, Math.Max(Math.Abs(normalized[i].X), Math.Abs(normalized[i].Y)));
+            }
+
+            return new TerrainShapeTemplate(normalized.ToArray(), radius);
+        }
+
+        private static void StampCorridor(HashSet<long> cells, int centerX, int centerY, int maxRadius)
+        {
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    int x = centerX + dx;
+                    int y = centerY + dy;
+                    if (Math.Abs(x) <= maxRadius && Math.Abs(y) <= maxRadius)
+                    {
+                        cells.Add(Pack(x, y));
+                    }
+                }
+            }
+        }
+
+        private static long Pack(int x, int y)
+        {
+            return ((long)x << 32) ^ (uint)y;
+        }
+
+        private static int CompareOffsets(TerrainOffset a, TerrainOffset b)
+        {
+            int y = a.Y.CompareTo(b.Y);
+            return y != 0 ? y : a.X.CompareTo(b.X);
+        }
+
+        private static float NormalizeAngle(float angle)
+        {
+            const float twoPi = (float)(Math.PI * 2.0);
+            while (angle > Math.PI)
+            {
+                angle -= twoPi;
+            }
+
+            while (angle < -Math.PI)
+            {
+                angle += twoPi;
+            }
+
+            return angle;
+        }
+
         public TerrainShapeTemplate Rotate(int quarterTurns)
         {
             int turns = ((quarterTurns % 4) + 4) % 4;

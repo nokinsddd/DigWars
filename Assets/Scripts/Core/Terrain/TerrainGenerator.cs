@@ -83,8 +83,9 @@ namespace PvpRts.Core.Terrain
                 return;
             }
 
-            TerrainShapeTemplate shape = CreateCavityShape(
+            TerrainShapeTemplate shape = CreateSideCavityShape(
                 Salt(_config.Seed, 2000),
+                Math.Max(1, _config.CentralCavityRadius / 2),
                 _config.CentralCavityRadius);
 
             int centerX = grid.Width / 2;
@@ -102,33 +103,26 @@ namespace PvpRts.Core.Terrain
                 return;
             }
 
-            if (_config.PlayerCount == 1)
-            {
-                CarveSinglePlayerExtraCavities(grid);
-                return;
-            }
-
             float centerX = grid.Width * 0.5f;
             float centerY = grid.Height * 0.5f;
-            float spawnRing = Math.Min(grid.Width, grid.Height) * 0.3f;
+            float mapRadius = Math.Min(grid.Width, grid.Height) * 0.5f;
+            int playerCount = _config.PlayerCount;
 
             for (int index = 0; index < _config.ExtraCavitiesPerPlayer; index++)
             {
                 TerrainShapeTemplate shape = CreateExtraCavityShape(index);
                 var positionRandom = new DeterministicRandom(Salt(_config.Seed, 3000 + index * 37));
-                bool placed = false;
 
-                for (int attempt = 0; attempt < MaxPlacementAttempts && !placed; attempt++)
+                for (int attempt = 0; attempt < MaxPlacementAttempts; attempt++)
                 {
-                    float baseAngle = NextSectorAngle(positionRandom);
-                    float distance = spawnRing * (0.2f + positionRandom.NextFloat() * 0.7f);
+                    SampleSidePosition(positionRandom, mapRadius, out float baseAngle, out float distance);
                     var reserved = new HashSet<int>();
-                    var placements = new List<Placement>(_config.PlayerCount);
+                    var placements = new List<Placement>(playerCount);
                     bool fits = true;
 
-                    for (int player = 0; player < _config.PlayerCount; player++)
+                    for (int player = 0; player < playerCount; player++)
                     {
-                        float angle = baseAngle + (float)(Math.PI * 2.0 * player / _config.PlayerCount);
+                        float angle = baseAngle + (float)(Math.PI * 2.0 * player / playerCount);
                         int centerXCell = (int)Math.Round(centerX + Math.Cos(angle) * distance);
                         int centerYCell = (int)Math.Round(centerY + Math.Sin(angle) * distance);
                         TerrainShapeTemplate rotated = shape.Rotate(quarterTurnsPerPlayer * player);
@@ -153,34 +147,7 @@ namespace PvpRts.Core.Terrain
                         placements[i].Shape.Carve(grid, placements[i].X, placements[i].Y);
                     }
 
-                    placed = true;
-                }
-            }
-        }
-
-        private void CarveSinglePlayerExtraCavities(TerrainGrid grid)
-        {
-            float centerX = grid.Width * 0.5f;
-            float centerY = grid.Height * 0.5f;
-            float mapRadius = Math.Min(grid.Width, grid.Height) * 0.5f;
-
-            for (int index = 0; index < _config.ExtraCavitiesPerPlayer; index++)
-            {
-                TerrainShapeTemplate shape = CreateExtraCavityShape(index);
-                var positionRandom = new DeterministicRandom(Salt(_config.Seed, 3000 + index * 37));
-
-                for (int attempt = 0; attempt < MaxPlacementAttempts; attempt++)
-                {
-                    float angle = positionRandom.NextFloat() * (float)(Math.PI * 2.0);
-                    float distance = mapRadius * (0.15f + positionRandom.NextFloat() * 0.55f);
-                    int centerXCell = (int)Math.Round(centerX + Math.Cos(angle) * distance);
-                    int centerYCell = (int)Math.Round(centerY + Math.Sin(angle) * distance);
-
-                    if (shape.Fits(grid, centerXCell, centerYCell, CavityMargin))
-                    {
-                        shape.Carve(grid, centerXCell, centerYCell);
-                        break;
-                    }
+                    break;
                 }
             }
         }
@@ -232,8 +199,8 @@ namespace PvpRts.Core.Terrain
 
             float centerX = grid.Width * 0.5f;
             float centerY = grid.Height * 0.5f;
-            float spawnRing = Math.Min(grid.Width, grid.Height) * 0.3f;
             float mapRadius = Math.Min(grid.Width, grid.Height) * 0.5f;
+            int playerCount = _config.PlayerCount;
 
             for (int index = 0; index < _config.ExtraVeinClustersPerPlayer; index++)
             {
@@ -242,22 +209,13 @@ namespace PvpRts.Core.Terrain
 
                 for (int attempt = 0; attempt < MaxPlacementAttempts; attempt++)
                 {
-                    bool singlePlayer = _config.PlayerCount == 1;
-                    float baseAngle = singlePlayer
-                        ? positionRandom.NextFloat() * (float)(Math.PI * 2.0)
-                        : NextSectorAngle(positionRandom);
-                    float distance = singlePlayer
-                        ? mapRadius * (0.15f + positionRandom.NextFloat() * 0.6f)
-                        : spawnRing * (0.15f + positionRandom.NextFloat() * 0.8f);
-
-                    var placements = new List<Placement>(_config.PlayerCount);
+                    SampleSidePosition(positionRandom, mapRadius, out float baseAngle, out float distance);
+                    var placements = new List<Placement>(playerCount);
                     bool valid = true;
 
-                    for (int player = 0; player < _config.PlayerCount; player++)
+                    for (int player = 0; player < playerCount; player++)
                     {
-                        float angle = singlePlayer
-                            ? baseAngle
-                            : baseAngle + (float)(Math.PI * 2.0 * player / _config.PlayerCount);
+                        float angle = baseAngle + (float)(Math.PI * 2.0 * player / playerCount);
                         int centerXCell = (int)Math.Round(centerX + Math.Cos(angle) * distance);
                         int centerYCell = (int)Math.Round(centerY + Math.Sin(angle) * distance);
 
@@ -293,33 +251,81 @@ namespace PvpRts.Core.Terrain
             }
         }
 
+        private void SampleSidePosition(
+            DeterministicRandom random,
+            float mapRadius,
+            out float angle,
+            out float distance)
+        {
+            if (_config.PlayerCount == 1)
+            {
+                angle = random.NextFloat() * (float)(Math.PI * 2.0);
+            }
+            else if (_config.PlayerCount == 2)
+            {
+                angle = (float)(-Math.PI * 0.5) + random.NextFloat() * (float)Math.PI;
+            }
+            else
+            {
+                angle = random.NextFloat() * (float)(Math.PI * 0.5);
+            }
+
+            float radiusFactor = 0.08f + 0.87f * (float)Math.Sqrt(random.NextFloat());
+            distance = mapRadius * radiusFactor;
+        }
+
         private TerrainShapeTemplate CreateCavityShape(int seed, int radius)
         {
-            int minRadius = Math.Max(2, radius - 3);
-            int maxRadius = radius + 3;
-            int targetCells = (int)Math.Round(Math.PI * radius * radius * 1.15);
-            return TerrainShapeTemplate.CreateOrganic(
-                new DeterministicRandom(seed),
-                minRadius,
-                maxRadius,
-                targetCells);
+            return TerrainShapeTemplate.CreateRounded(new DeterministicRandom(seed), radius);
         }
 
         private TerrainShapeTemplate CreateExtraCavityShape(int index)
         {
-            var random = new DeterministicRandom(Salt(_config.Seed, 4000 + index * 53));
-            int radius = random.NextInt(
+            return CreateSideCavityShape(
+                Salt(_config.Seed, 4000 + index * 53),
                 _config.ExtraCavityMinRadius,
-                _config.ExtraCavityMaxRadius + 1);
-            int minRadius = Math.Max(1, radius - 1);
-            int maxRadius = radius + 2;
-            int targetCells = (int)Math.Round(Math.PI * radius * radius * 1.1);
+                _config.ExtraCavityMaxRadius);
+        }
 
-            return TerrainShapeTemplate.CreateOrganic(
-                random,
-                minRadius,
-                maxRadius,
-                targetCells);
+        private TerrainShapeTemplate CreateSideCavityShape(int seed, int minRadius, int maxRadius)
+        {
+            minRadius = Math.Max(1, minRadius);
+            maxRadius = Math.Max(minRadius, maxRadius);
+            var random = new DeterministicRandom(seed);
+            int archetype = maxRadius < 3 ? 0 : random.NextInt(0, 3);
+
+            switch (archetype)
+            {
+                case 1:
+                    int outerRadius = random.NextInt(
+                        Math.Max(3, minRadius),
+                        Math.Max(3, maxRadius) + 1);
+                    int thickness = random.NextInt(2, 4);
+                    int span = random.NextInt(200, 321);
+                    float startAngle = random.NextFloat() * (float)(Math.PI * 2.0);
+                    return TerrainShapeTemplate.CreateCrescent(
+                        random,
+                        outerRadius,
+                        thickness,
+                        span,
+                        startAngle);
+
+                case 2:
+                    int zigzagRadius = Math.Max(3, maxRadius);
+                    int segments = random.NextInt(3, 6);
+                    return TerrainShapeTemplate.CreateZigzag(random, zigzagRadius, segments);
+
+                default:
+                    int radius = random.NextInt(minRadius, maxRadius + 1);
+                    int innerRadius = Math.Max(1, radius - 1);
+                    int outerBlobRadius = radius + 2;
+                    int targetCells = (int)Math.Round(Math.PI * radius * radius * 1.1);
+                    return TerrainShapeTemplate.CreateOrganic(
+                        random,
+                        innerRadius,
+                        outerBlobRadius,
+                        targetCells);
+            }
         }
 
         private TerrainShapeTemplate CreateVeinShape(int seed)
@@ -334,12 +340,6 @@ namespace PvpRts.Core.Terrain
                 1,
                 maxRadius,
                 size);
-        }
-
-        private float NextSectorAngle(DeterministicRandom random)
-        {
-            float halfSector = (float)(Math.PI / _config.PlayerCount) * 0.7f;
-            return (random.NextFloat() * 2f - 1f) * halfSector;
         }
 
         private static void RotateOffset(ref int x, ref int y, int quarterTurns)
