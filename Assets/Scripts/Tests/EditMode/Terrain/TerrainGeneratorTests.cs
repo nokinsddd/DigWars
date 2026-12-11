@@ -162,6 +162,20 @@ namespace PvpRts.Tests.EditMode.Terrain
             Assert.GreaterOrEqual(openRegions, map.Spawns.Count + 1);
         }
 
+        [Test]
+        public void Generate_LargeSideCaves_AreValid()
+        {
+            TerrainGenerationConfig config = CreateConfig(304, 2);
+            config.ExtraCavityMaxRadius = 12;
+            config.ExtraCavitiesPerPlayer = 4;
+            config.CentralCavityRadius = 8;
+
+            TerrainMap map = new TerrainGenerator(config).Generate();
+            TerrainValidationResult result = TerrainValidator.Validate(map, 2);
+
+            Assert.IsTrue(result.IsValid, result.ToString());
+        }
+
         private static TerrainGenerator CreateGenerator(int seed, int playerCount)
         {
             return new TerrainGenerator(CreateConfig(seed, playerCount));

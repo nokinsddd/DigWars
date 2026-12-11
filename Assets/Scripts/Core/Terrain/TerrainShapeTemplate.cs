@@ -16,9 +16,10 @@ namespace PvpRts.Core.Terrain
     }
 
     /// <summary>
-    /// Шаблон органической формы: набор смещений от центра.
-    /// Форма растёт от маленького диска случайными шагами, поэтому получается неровной,
-    /// но всегда связной. Один шаблон можно поворачивать на 90° для симметрии игроков.
+    /// Шаблон формы полости: набор смещений от центра.
+    /// Формы не задаются архетипами: процедурный генератор пускает нескольких «ходоков»,
+    /// которые прокладывают коридоры и камеры, поэтому C-формы, зигзаги, петли и ветвления
+    /// возникают сами, а не выбираются из списка.
     /// </summary>
     internal sealed class TerrainShapeTemplate
     {
@@ -37,6 +38,165 @@ namespace PvpRts.Core.Terrain
             Radius = radius;
         }
 
+        /// <summary>
+        /// Компактная, почти круглая полость для старта: растёт от большого диска,
+        /// поэтому не даёт длинных отростков.
+        /// </summary>
+        public static TerrainShapeTemplate CreateRounded(DeterministicRandom random, int radius)
+        {
+            int minRadius = Math.Max(2, radius - 2);
+            int maxRadius = radius + 2;
+            int targetCells = (int)Math.Round(Math.PI * radius * radius);
+            return CreateOrganic(random, minRadius, maxRadius, targetCells);
+        }
+
+        /// <summary>
+        /// Настоящая процедурная пещера: несколько ходоков со случайными поворотами,
+        /// толщиной кисти и ветвлением. Результат ограничен только maxRadius.
+        /// </summary>
+        public static TerrainShapeTemplate CreateProceduralCave(
+            DeterministicRandom random,
+            int maxRadius)
+        {
+            if (random == null)
+            {
+                throw new ArgumentNullException(nameof(random));
+            }
+
+            maxRadius = Math.Max(3, maxRadius);
+            int size = maxRadius * 2 + 1;
+            var filled = new bool[size * size];
+            var cells = new List<int>(size * size / 2);
+            int center = maxRadius;
+
+            int initialRadius = Math.Max(1, maxRadius / 5);
+            CarveDisk(filled, cells, size, center, center, initialRadius);
+
+            int targetCells = (int)(Math.PI * maxRadius * maxRadius
+                * (0.45 + random.NextFloat() * 0.25));
+            targetCells = Math.Max(12, targetCells);
+
+            int walkerCount = random.NextInt(1, Math.Min(4, maxRadius / 3 + 2));
+            var walkers = new List<Walker>(walkerCount);
+
+            for (int i = 0; i < walkerCount; i++)
+            {
+                float startX = 0f;
+                float startY = 0f;
+                if (i > 0 && cells.Count > 0)
+                {
+                    int pick = cells[random.NextInt(0, cells.Count)];
+                    startX = pick % size - center;
+                    startY = pick / size - center;
+                }
+
+                walkers.Add(new Walker(
+                    startX,
+                    startY,
+                    random.NextFloat() * (float)(Math.PI * 2.0),
+                    random.NextInt(1, 4),
+                    (random.NextFloat() * 2f - 1f) * 0.18f));
+            }
+
+            int steps = 30 + maxRadius * 10 + random.NextInt(0, 30);
+            int maxWalkers = Math.Min(5, 2 + maxRadius / 4);
+            const float stepLength = 0.9f;
+
+            for (int step = 0; step < steps; step++)
+            {
+                if (cells.Count >= targetCells)
+                {
+                    break;
+                }
+
+                for (int w = 0; w < walkers.Count; w++)
+                {
+                    if (cells.Count >= targetCells)
+                    {
+                        break;
+                    }
+
+                    Walker walker = walkers[w];
+                    CarveDisk(
+                        filled,
+                        cells,
+                        size,
+                        center + (int)Math.Round(walker.X),
+                        center + (int)Math.Round(walker.Y),
+                        walker.Brush);
+
+                    float turn = (random.NextFloat() * 2f - 1f) * 0.55f + walker.TurnBias;
+                    walker.Angle += turn;
+                    walker.X += (float)Math.Cos(walker.Angle) * stepLength;
+                    walker.Y += (float)Math.Sin(walker.Angle) * stepLength;
+
+                    if (Math.Abs(walker.X) > maxRadius || Math.Abs(walker.Y) > maxRadius)
+                    {
+                        walker.Angle = (float)Math.Atan2(-walker.Y, -walker.X)
+                            + (random.NextFloat() * 2f - 1f) * 0.5f;
+                        walker.X = Math.Max(-maxRadius, Math.Min(maxRadius, walker.X));
+                        walker.Y = Math.Max(-maxRadius, Math.Min(maxRadius, walker.Y));
+                    }
+
+                    if (random.NextFloat() < 0.05f)
+                    {
+                        walker.Brush = random.NextInt(1, 4);
+                    }
+
+                    if (walkers.Count < maxWalkers && random.NextFloat() < 0.04f)
+                    {
+                        walkers.Add(new Walker(
+                            walker.X,
+                            walker.Y,
+                            random.NextFloat() * (float)(Math.PI * 2.0),
+                            1,
+                            (random.NextFloat() * 2f - 1f) * 0.18f));
+                    }
+
+                    walkers[w] = walker;
+                }
+            }
+
+            int roomCount = cells.Count < targetCells ? random.NextInt(1, 4) : 0;
+            for (int i = 0; i < roomCount && cells.Count > 0; i++)
+            {
+                int pick = cells[random.NextInt(0, cells.Count)];
+                int roomX = pick % size - center;
+                int roomY = pick / size - center;
+                CarveDisk(
+                    filled,
+                    cells,
+                    size,
+                    center + roomX,
+                    center + roomY,
+                    random.NextInt(2, 4));
+            }
+
+            Roughen(filled, size, random, maxRadius >= 8 ? 2 : 1);
+            KeepLargestComponent(filled, size);
+
+            var offsets = new List<TerrainOffset>(cells.Count);
+            for (int i = 0; i < filled.Length; i++)
+            {
+                if (!filled[i])
+                {
+                    continue;
+                }
+
+                offsets.Add(new TerrainOffset(i % size - center, i / size - center));
+            }
+
+            if (offsets.Count < 12)
+            {
+                return CreateOrganic(random, 2, maxRadius, 24);
+            }
+
+            return FromOffsets(offsets);
+        }
+
+        /// <summary>
+        /// Случайный рост от диска: используется для компактных стартовых полостей и жил.
+        /// </summary>
         public static TerrainShapeTemplate CreateOrganic(
             DeterministicRandom random,
             int minRadius,
@@ -130,141 +290,6 @@ namespace PvpRts.Core.Terrain
             return new TerrainShapeTemplate(offsets.ToArray(), maxRadius);
         }
 
-        public static TerrainShapeTemplate CreateRounded(DeterministicRandom random, int radius)
-        {
-            int minRadius = Math.Max(2, radius - 2);
-            int maxRadius = radius + 2;
-            int targetCells = (int)Math.Round(Math.PI * radius * radius);
-            return CreateOrganic(random, minRadius, maxRadius, targetCells);
-        }
-
-        public static TerrainShapeTemplate CreateCrescent(
-            DeterministicRandom random,
-            int outerRadius,
-            int thickness,
-            int spanDegrees,
-            float startAngle)
-        {
-            if (random == null)
-            {
-                throw new ArgumentNullException(nameof(random));
-            }
-
-            outerRadius = Math.Max(3, outerRadius);
-            thickness = Math.Max(2, Math.Min(thickness, outerRadius - 1));
-            int innerRadius = outerRadius - thickness;
-            int span = Math.Max(160, Math.Min(spanDegrees, 320));
-            float halfSpan = span * (float)(Math.PI / 180.0) * 0.5f;
-            float outerSquared = outerRadius * outerRadius;
-            float innerSquared = innerRadius * innerRadius;
-            var raw = new List<TerrainOffset>(outerRadius * outerRadius * 2);
-
-            for (int y = -outerRadius; y <= outerRadius; y++)
-            {
-                for (int x = -outerRadius; x <= outerRadius; x++)
-                {
-                    float distanceSquared = x * x + y * y;
-                    if (distanceSquared > outerSquared || distanceSquared < innerSquared)
-                    {
-                        continue;
-                    }
-
-                    float angle = (float)Math.Atan2(y, x);
-                    if (Math.Abs(NormalizeAngle(angle - startAngle)) > halfSpan)
-                    {
-                        continue;
-                    }
-
-                    float distance = (float)Math.Sqrt(distanceSquared);
-                    if (distance > outerRadius - 0.7f && random.NextFloat() < 0.16f)
-                    {
-                        continue;
-                    }
-
-                    if (distance < innerRadius + 0.7f && random.NextFloat() < 0.16f)
-                    {
-                        continue;
-                    }
-
-                    raw.Add(new TerrainOffset(x, y));
-                }
-            }
-
-            if (raw.Count < 12)
-            {
-                return CreateOrganic(random, 2, Math.Max(3, outerRadius), 20);
-            }
-
-            return FromOffsets(raw);
-        }
-
-        public static TerrainShapeTemplate CreateZigzag(
-            DeterministicRandom random,
-            int maxRadius,
-            int segments)
-        {
-            if (random == null)
-            {
-                throw new ArgumentNullException(nameof(random));
-            }
-
-            maxRadius = Math.Max(3, maxRadius);
-            segments = Math.Max(2, segments);
-
-            var directionX = new[] { 1, 1, 0, -1, -1, -1, 0, 1 };
-            var directionY = new[] { 0, 1, 1, 1, 0, -1, -1, -1 };
-            var cells = new HashSet<long>();
-
-            int x = 0;
-            int y = 0;
-            int direction = random.NextInt(0, 8);
-
-            for (int segment = 0; segment < segments; segment++)
-            {
-                int length = random.NextInt(2, 4);
-                bool blocked = false;
-
-                for (int step = 0; step < length; step++)
-                {
-                    if (Math.Abs(x) > maxRadius || Math.Abs(y) > maxRadius)
-                    {
-                        blocked = true;
-                        break;
-                    }
-
-                    StampCorridor(cells, x, y, maxRadius);
-                    x += directionX[direction];
-                    y += directionY[direction];
-                }
-
-                if (blocked)
-                {
-                    break;
-                }
-
-                int turn = random.NextBool() ? 1 : 7;
-                if (random.NextBool())
-                {
-                    turn = random.NextBool() ? 2 : 6;
-                }
-
-                direction = (direction + turn) & 7;
-            }
-
-            var raw = new List<TerrainOffset>(cells.Count);
-            foreach (long key in cells)
-            {
-                raw.Add(new TerrainOffset((int)(key >> 32), (int)(key & 0xFFFFFFFF)));
-            }
-
-            if (raw.Count < 12)
-            {
-                return CreateOrganic(random, 2, maxRadius, 20);
-            }
-
-            return FromOffsets(raw);
-        }
-
         public static TerrainShapeTemplate FromOffsets(List<TerrainOffset> offsets)
         {
             if (offsets == null)
@@ -313,49 +338,6 @@ namespace PvpRts.Core.Terrain
             }
 
             return new TerrainShapeTemplate(normalized.ToArray(), radius);
-        }
-
-        private static void StampCorridor(HashSet<long> cells, int centerX, int centerY, int maxRadius)
-        {
-            for (int dy = -1; dy <= 1; dy++)
-            {
-                for (int dx = -1; dx <= 1; dx++)
-                {
-                    int x = centerX + dx;
-                    int y = centerY + dy;
-                    if (Math.Abs(x) <= maxRadius && Math.Abs(y) <= maxRadius)
-                    {
-                        cells.Add(Pack(x, y));
-                    }
-                }
-            }
-        }
-
-        private static long Pack(int x, int y)
-        {
-            return ((long)x << 32) ^ (uint)y;
-        }
-
-        private static int CompareOffsets(TerrainOffset a, TerrainOffset b)
-        {
-            int y = a.Y.CompareTo(b.Y);
-            return y != 0 ? y : a.X.CompareTo(b.X);
-        }
-
-        private static float NormalizeAngle(float angle)
-        {
-            const float twoPi = (float)(Math.PI * 2.0);
-            while (angle > Math.PI)
-            {
-                angle -= twoPi;
-            }
-
-            while (angle < -Math.PI)
-            {
-                angle += twoPi;
-            }
-
-            return angle;
         }
 
         public TerrainShapeTemplate Rotate(int quarterTurns)
@@ -480,6 +462,173 @@ namespace PvpRts.Core.Terrain
             }
         }
 
+        private static void Roughen(
+            bool[] filled,
+            int size,
+            DeterministicRandom random,
+            int iterations)
+        {
+            var snapshot = new bool[filled.Length];
+
+            for (int iteration = 0; iteration < iterations; iteration++)
+            {
+                Array.Copy(filled, snapshot, filled.Length);
+
+                for (int y = 1; y < size - 1; y++)
+                {
+                    for (int x = 1; x < size - 1; x++)
+                    {
+                        int index = y * size + x;
+                        int neighbors = 0;
+
+                        for (int dy = -1; dy <= 1; dy++)
+                        {
+                            for (int dx = -1; dx <= 1; dx++)
+                            {
+                                if ((dx != 0 || dy != 0)
+                                    && snapshot[(y + dy) * size + (x + dx)])
+                                {
+                                    neighbors++;
+                                }
+                            }
+                        }
+
+                        if (snapshot[index])
+                        {
+                            if (neighbors <= 2
+                                || (neighbors <= 4 && random.NextFloat() < 0.22f))
+                            {
+                                filled[index] = false;
+                            }
+                        }
+                        else if (neighbors >= 6 && random.NextFloat() < 0.18f)
+                        {
+                            filled[index] = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        private static void KeepLargestComponent(bool[] filled, int size)
+        {
+            var visited = new bool[filled.Length];
+            var queue = new Queue<int>();
+            var best = new List<int>();
+            var current = new List<int>();
+
+            for (int start = 0; start < filled.Length; start++)
+            {
+                if (!filled[start] || visited[start])
+                {
+                    continue;
+                }
+
+                current.Clear();
+                visited[start] = true;
+                queue.Enqueue(start);
+
+                while (queue.Count > 0)
+                {
+                    int index = queue.Dequeue();
+                    current.Add(index);
+                    int x = index % size;
+                    int y = index / size;
+                    VisitComponent(filled, visited, queue, size, x - 1, y);
+                    VisitComponent(filled, visited, queue, size, x + 1, y);
+                    VisitComponent(filled, visited, queue, size, x, y - 1);
+                    VisitComponent(filled, visited, queue, size, x, y + 1);
+                }
+
+                if (current.Count > best.Count)
+                {
+                    best.Clear();
+                    best.AddRange(current);
+                }
+            }
+
+            if (best.Count == 0)
+            {
+                return;
+            }
+
+            var keep = new bool[filled.Length];
+            for (int i = 0; i < best.Count; i++)
+            {
+                keep[best[i]] = true;
+            }
+
+            for (int i = 0; i < filled.Length; i++)
+            {
+                if (filled[i] && !keep[i])
+                {
+                    filled[i] = false;
+                }
+            }
+        }
+
+        private static void VisitComponent(
+            bool[] filled,
+            bool[] visited,
+            Queue<int> queue,
+            int size,
+            int x,
+            int y)
+        {
+            if (x < 0 || y < 0 || x >= size || y >= size)
+            {
+                return;
+            }
+
+            int index = y * size + x;
+            if (!filled[index] || visited[index])
+            {
+                return;
+            }
+
+            visited[index] = true;
+            queue.Enqueue(index);
+        }
+
+        private static void CarveDisk(
+            bool[] filled,
+            List<int> cells,
+            int size,
+            int centerX,
+            int centerY,
+            int radius)
+        {
+            radius = Math.Max(1, radius);
+            int radiusSquared = radius * radius;
+
+            for (int y = -radius; y <= radius; y++)
+            {
+                for (int x = -radius; x <= radius; x++)
+                {
+                    if (x * x + y * y > radiusSquared)
+                    {
+                        continue;
+                    }
+
+                    int cellX = centerX + x;
+                    int cellY = centerY + y;
+                    if (cellX < 0 || cellY < 0 || cellX >= size || cellY >= size)
+                    {
+                        continue;
+                    }
+
+                    int index = cellY * size + cellX;
+                    if (filled[index])
+                    {
+                        continue;
+                    }
+
+                    filled[index] = true;
+                    cells.Add(index);
+                }
+            }
+        }
+
         private static bool FitsCell(TerrainGrid grid, int x, int y, int margin)
         {
             for (int dy = -margin; dy <= margin; dy++)
@@ -555,6 +704,35 @@ namespace PvpRts.Core.Terrain
 
                     frontier.Add(neighborIndex);
                 }
+            }
+        }
+
+        private static long Pack(int x, int y)
+        {
+            return ((long)x << 32) ^ (uint)y;
+        }
+
+        private static int CompareOffsets(TerrainOffset a, TerrainOffset b)
+        {
+            int y = a.Y.CompareTo(b.Y);
+            return y != 0 ? y : a.X.CompareTo(b.X);
+        }
+
+        private struct Walker
+        {
+            public float X;
+            public float Y;
+            public float Angle;
+            public int Brush;
+            public float TurnBias;
+
+            public Walker(float x, float y, float angle, int brush, float turnBias)
+            {
+                X = x;
+                Y = y;
+                Angle = angle;
+                Brush = brush;
+                TurnBias = turnBias;
             }
         }
     }

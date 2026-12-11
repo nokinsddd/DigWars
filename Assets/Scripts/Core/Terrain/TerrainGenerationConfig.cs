@@ -22,7 +22,7 @@ namespace PvpRts.Core.Terrain
 
         public int ExtraCavitiesPerPlayer { get; set; } = 3;
         public int ExtraCavityMinRadius { get; set; } = 2;
-        public int ExtraCavityMaxRadius { get; set; } = 6;
-        public int CentralCavityRadius { get; set; } = 5;
+        public int ExtraCavityMaxRadius { get; set; } = 14;
+        public int CentralCavityRadius { get; set; } = 8;
     }
 }
