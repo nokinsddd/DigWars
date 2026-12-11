@@ -1,0 +1,180 @@
+using System;
+using System.Linq;
+using NUnit.Framework;
+using PvpRts.Core.Terrain;
+
+namespace PvpRts.Tests.EditMode.Terrain
+{
+    [TestFixture]
+    public sealed class TerrainGeneratorTests
+    {
+        [Test]
+        public void Generate_OnePlayer_IsValid()
+        {
+            TerrainMap map = CreateGenerator(101, 1).Generate();
+            TerrainValidationResult result = TerrainValidator.Validate(map, 1);
+
+            Assert.IsTrue(result.IsValid, result.ToString());
+            Assert.AreEqual(1, map.Spawns.Count);
+        }
+
+        [Test]
+        public void Generate_TwoPlayers_IsValid()
+        {
+            TerrainMap map = CreateGenerator(102, 2).Generate();
+            TerrainValidationResult result = TerrainValidator.Validate(map, 2);
+
+            Assert.IsTrue(result.IsValid, result.ToString());
+            Assert.AreEqual(2, map.Spawns.Count);
+        }
+
+        [Test]
+        public void Generate_FourPlayers_IsValid()
+        {
+            TerrainMap map = CreateGenerator(103, 4).Generate();
+            TerrainValidationResult result = TerrainValidator.Validate(map, 4);
+
+            Assert.IsTrue(result.IsValid, result.ToString());
+            Assert.AreEqual(4, map.Spawns.Count);
+        }
+
+        [Test]
+        public void Generate_UnsupportedPlayerCount_Throws()
+        {
+            Assert.Throws<ArgumentException>(() => CreateGenerator(104, 3));
+        }
+
+        [Test]
+        public void Generate_TooSmallMap_Throws()
+        {
+            TerrainGenerationConfig config = CreateConfig(105, 2);
+            config.Width = 48;
+            config.Height = 48;
+
+            Assert.Throws<ArgumentException>(() => new TerrainGenerator(config));
+        }
+
+        [Test]
+        public void Generate_SameSeed_ProducesIdenticalGrid()
+        {
+            TerrainMap first = CreateGenerator(777, 2).Generate();
+            TerrainMap second = CreateGenerator(777, 2).Generate();
+
+            CollectionAssert.AreEqual(first.Grid.CopyCells(), second.Grid.CopyCells());
+        }
+
+        [Test]
+        public void Generate_DifferentSeed_ProducesDifferentGrid()
+        {
+            TerrainMap first = CreateGenerator(777, 2).Generate();
+            TerrainMap second = CreateGenerator(778, 2).Generate();
+
+            Assert.IsFalse(first.Grid.CopyCells().SequenceEqual(second.Grid.CopyCells()));
+        }
+
+        [Test]
+        public void Generate_BorderIsBedrock()
+        {
+            TerrainGrid grid = CreateGenerator(200, 4).Generate().Grid;
+
+            for (int x = 0; x < grid.Width; x++)
+            {
+                Assert.AreEqual(TerrainCellType.Bedrock, grid.GetCell(x, 0));
+                Assert.AreEqual(TerrainCellType.Bedrock, grid.GetCell(x, grid.Height - 1));
+            }
+
+            for (int y = 0; y < grid.Height; y++)
+            {
+                Assert.AreEqual(TerrainCellType.Bedrock, grid.GetCell(0, y));
+                Assert.AreEqual(TerrainCellType.Bedrock, grid.GetCell(grid.Width - 1, y));
+            }
+        }
+
+        [Test]
+        public void Generate_SpawnCellsAreEmpty()
+        {
+            TerrainMap map = CreateGenerator(300, 4).Generate();
+
+            foreach (TerrainSpawn spawn in map.Spawns)
+            {
+                Assert.AreEqual(TerrainCellType.Empty, map.Grid.GetCell(spawn.CellX, spawn.CellY));
+            }
+        }
+
+        [Test]
+        public void Generate_SpawnsAreDistinct()
+        {
+            TerrainMap map = CreateGenerator(301, 4).Generate();
+
+            for (int i = 0; i < map.Spawns.Count; i++)
+            {
+                for (int j = i + 1; j < map.Spawns.Count; j++)
+                {
+                    Assert.IsFalse(
+                        map.Spawns[i].CellX == map.Spawns[j].CellX
+                        && map.Spawns[i].CellY == map.Spawns[j].CellY);
+                }
+            }
+        }
+
+        [Test]
+        public void Generate_EachSpawnHasGoldAndMetalNearby()
+        {
+            TerrainMap map = CreateGenerator(302, 4).Generate();
+
+            foreach (TerrainSpawn spawn in map.Spawns)
+            {
+                int gold = 0;
+                int metal = 0;
+
+                for (int y = spawn.CellY - 14; y <= spawn.CellY + 14; y++)
+                {
+                    for (int x = spawn.CellX - 14; x <= spawn.CellX + 14; x++)
+                    {
+                        if (!map.Grid.InBounds(x, y))
+                        {
+                            continue;
+                        }
+
+                        TerrainCellType cell = map.Grid.GetCell(x, y);
+                        if (cell == TerrainCellType.GoldVein)
+                        {
+                            gold++;
+                        }
+                        else if (cell == TerrainCellType.MetalVein)
+                        {
+                            metal++;
+                        }
+                    }
+                }
+
+                Assert.Greater(gold, 0, $"Player {spawn.PlayerIndex} has no gold nearby.");
+                Assert.Greater(metal, 0, $"Player {spawn.PlayerIndex} has no metal nearby.");
+            }
+        }
+
+        private static TerrainGenerator CreateGenerator(int seed, int playerCount)
+        {
+            return new TerrainGenerator(CreateConfig(seed, playerCount));
+        }
+
+        private static TerrainGenerationConfig CreateConfig(int seed, int playerCount)
+        {
+            return new TerrainGenerationConfig
+            {
+                Width = 128,
+                Height = 128,
+                CellSize = 2f,
+                ChunkSize = 32,
+                Seed = seed,
+                PlayerCount = playerCount,
+                CavityRadius = 7,
+                BorderThickness = 2,
+                GoldVeinsPerPlayer = 2,
+                MetalVeinsPerPlayer = 2,
+                VeinBlobRadius = 1,
+                ExtraVeinBlobsPerPlayer = 2
+            };
+        }
+    }
+}

@@ -1,0 +1,142 @@
+using System;
+using NUnit.Framework;
+using PvpRts.Core.Terrain;
+
+namespace PvpRts.Tests.EditMode.Terrain
+{
+    [TestFixture]
+    public sealed class TerrainGridTests
+    {
+        [Test]
+        public void Constructor_InvalidArguments_Throws()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new TerrainGrid(0, 10));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new TerrainGrid(10, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new TerrainGrid(10, 10, 0f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new TerrainGrid(10, 10, 2f, 0));
+        }
+
+        [Test]
+        public void SetCell_RoundTripsValue()
+        {
+            var grid = new TerrainGrid(8, 8);
+            grid.SetCell(3, 5, TerrainCellType.MetalVein);
+            Assert.AreEqual(TerrainCellType.MetalVein, grid.GetCell(3, 5));
+        }
+
+        [Test]
+        public void SetCell_OutOfBounds_Throws()
+        {
+            var grid = new TerrainGrid(8, 8);
+            Assert.Throws<ArgumentOutOfRangeException>(() => grid.SetCell(-1, 0, TerrainCellType.Earth));
+            Assert.Throws<ArgumentOutOfRangeException>(() => grid.SetCell(8, 0, TerrainCellType.Earth));
+        }
+
+        [Test]
+        public void SetCell_BumpsOnlyAffectedChunkVersion()
+        {
+            var grid = new TerrainGrid(64, 64, 2f, 32);
+
+            grid.SetCell(0, 0, TerrainCellType.Earth);
+            Assert.AreEqual(1, grid.GetChunkVersion(0, 0));
+            Assert.AreEqual(0, grid.GetChunkVersion(1, 0));
+            Assert.AreEqual(0, grid.GetChunkVersion(0, 1));
+
+            grid.SetCell(40, 40, TerrainCellType.Earth);
+            Assert.AreEqual(1, grid.GetChunkVersion(1, 1));
+        }
+
+        [Test]
+        public void SetCell_SameValue_DoesNotBumpVersion()
+        {
+            var grid = new TerrainGrid(16, 16);
+            grid.SetCell(1, 1, TerrainCellType.Earth);
+            int version = grid.GetChunkVersion(0, 0);
+
+            grid.SetCell(1, 1, TerrainCellType.Earth);
+            Assert.AreEqual(version, grid.GetChunkVersion(0, 0));
+        }
+
+        [Test]
+        public void TryDig_Vein_RemovesCellAndReportsType()
+        {
+            var grid = new TerrainGrid(8, 8);
+            grid.SetCell(2, 2, TerrainCellType.GoldVein);
+
+            bool dug = grid.TryDig(2, 2, out TerrainCellType dugCell);
+
+            Assert.IsTrue(dug);
+            Assert.AreEqual(TerrainCellType.GoldVein, dugCell);
+            Assert.AreEqual(TerrainCellType.Empty, grid.GetCell(2, 2));
+        }
+
+        [Test]
+        public void TryDig_Bedrock_ReturnsFalse()
+        {
+            var grid = new TerrainGrid(8, 8);
+            grid.SetCell(2, 2, TerrainCellType.Bedrock);
+
+            Assert.IsFalse(grid.TryDig(2, 2, out _));
+            Assert.AreEqual(TerrainCellType.Bedrock, grid.GetCell(2, 2));
+        }
+
+        [Test]
+        public void TryDig_Empty_ReturnsFalse()
+        {
+            var grid = new TerrainGrid(8, 8);
+            Assert.IsFalse(grid.TryDig(2, 2, out _));
+        }
+
+        [Test]
+        public void CellToWorld_CenterUsesOriginAndHalfCell()
+        {
+            var grid = new TerrainGrid(10, 10, 2f);
+
+            Assert.AreEqual(-9f, grid.CellToWorldX(0), 0.0001f);
+            Assert.AreEqual(-9f, grid.CellToWorldY(0), 0.0001f);
+            Assert.AreEqual(9f, grid.CellToWorldX(9), 0.0001f);
+        }
+
+        [Test]
+        public void WorldToCell_RoundTripsCellCenter()
+        {
+            var grid = new TerrainGrid(16, 16, 2f);
+
+            for (int y = 0; y < grid.Height; y++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    Assert.AreEqual(x, grid.WorldToCellX(grid.CellToWorldX(x)));
+                    Assert.AreEqual(y, grid.WorldToCellY(grid.CellToWorldY(y)));
+                }
+            }
+        }
+
+        [Test]
+        public void Fill_SetsEveryCell()
+        {
+            var grid = new TerrainGrid(8, 8);
+            grid.Fill(TerrainCellType.Earth);
+
+            for (int y = 0; y < grid.Height; y++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    Assert.AreEqual(TerrainCellType.Earth, grid.GetCell(x, y));
+                }
+            }
+        }
+
+        [Test]
+        public void CopyCells_ReturnsIndependentSnapshot()
+        {
+            var grid = new TerrainGrid(4, 4);
+            grid.SetCell(0, 0, TerrainCellType.Earth);
+
+            byte[] snapshot = grid.CopyCells();
+            grid.SetCell(0, 0, TerrainCellType.Bedrock);
+
+            Assert.AreEqual((byte)TerrainCellType.Earth, snapshot[0]);
+        }
+    }
+}
