@@ -16,11 +16,18 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private float _zoomStep = 25f;
         [SerializeField] private float _minZoom = 60f;
         [SerializeField] private float _maxZoom = 420f;
+        private bool _digMode;
 
         public void Configure(TerrainSandboxController controller, Camera targetCamera)
         {
             _controller = controller;
             _camera = targetCamera;
+        }
+
+        public void SetZoomRange(float minZoom, float maxZoom)
+        {
+            _minZoom = minZoom;
+            _maxZoom = maxZoom;
         }
 
         private void Start()
@@ -52,9 +59,14 @@ namespace PvpRts.Game.Terrain
 
             UpdateCamera(keyboard, mouse);
 
+            if (keyboard.xKey.wasPressedThisFrame)
+            {
+                _digMode = !_digMode;
+            }
+
             if (mouse.leftButton.wasPressedThisFrame)
             {
-                HandleLeftClick(mouse, keyboard);
+                HandleLeftClick(mouse);
             }
 
             if (mouse.rightButton.wasPressedThisFrame)
@@ -64,6 +76,7 @@ namespace PvpRts.Game.Terrain
 
             if (keyboard.escapeKey.wasPressedThisFrame)
             {
+                _digMode = false;
                 _controller.ClearSelection();
             }
         }
@@ -116,7 +129,7 @@ namespace PvpRts.Game.Terrain
             }
         }
 
-        private void HandleLeftClick(Mouse mouse, Keyboard keyboard)
+        private void HandleLeftClick(Mouse mouse)
         {
             if (!TryRaycast(mouse, out RaycastHit hit))
             {
@@ -124,21 +137,20 @@ namespace PvpRts.Game.Terrain
                 return;
             }
 
-            if (keyboard.xKey.isPressed)
+            WorkerView worker = hit.collider.GetComponentInParent<WorkerView>();
+            if (worker != null)
+            {
+                _controller.SelectWorker(worker);
+                return;
+            }
+
+            if (_digMode)
             {
                 _controller.IssueDig(hit.point);
                 return;
             }
 
-            WorkerView worker = hit.collider.GetComponentInParent<WorkerView>();
-            if (worker != null)
-            {
-                _controller.SelectWorker(worker);
-            }
-            else
-            {
-                _controller.ClearSelection();
-            }
+            _controller.ClearSelection();
         }
 
         private void HandleRightClick(Mouse mouse)

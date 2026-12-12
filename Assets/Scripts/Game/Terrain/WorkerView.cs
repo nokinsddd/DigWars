@@ -10,6 +10,7 @@ namespace PvpRts.Game.Terrain
     {
         private WorkerState _worker;
         private Vector3 _baseScale;
+        private const float BodyHeight = 2.1f;
 
         public WorkerState Worker
         {
@@ -21,7 +22,7 @@ namespace PvpRts.Game.Terrain
             GameObject workerObject = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             workerObject.name = $"Worker {worker.Id} P{worker.Team + 1}";
             workerObject.transform.SetParent(parent, false);
-            workerObject.transform.localScale = new Vector3(1.1f, 1.8f, 1.1f);
+            workerObject.transform.localScale = new Vector3(1.4f, BodyHeight, 1.4f);
 
             MeshRenderer renderer = workerObject.GetComponent<MeshRenderer>();
             if (material != null)
@@ -43,12 +44,14 @@ namespace PvpRts.Game.Terrain
                 return;
             }
 
-            transform.position = new Vector3(_worker.WorldX, 1.8f, _worker.WorldZ);
+            transform.position = new Vector3(_worker.WorldX, BodyHeight, _worker.WorldZ);
         }
 
         public void SetSelected(bool selected)
         {
-            transform.localScale = selected ? _baseScale * 1.25f : _baseScale;
+            transform.localScale = selected
+                ? new Vector3(_baseScale.x * 1.25f, _baseScale.y, _baseScale.z * 1.25f)
+                : _baseScale;
         }
     }
 }

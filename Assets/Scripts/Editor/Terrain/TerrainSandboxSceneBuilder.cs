@@ -7,11 +7,12 @@ using UnityEngine.SceneManagement;
 namespace PvpRts.Editor.Terrain
 {
     /// <summary>
-    /// Создаёт игровую сцену-песочницу: камера, контроллер, ввод.
+    /// Создаёт игровые сцены: общую песочницу и тестовую сцену с одним юнитом.
     /// </summary>
     public static class TerrainSandboxSceneBuilder
     {
         public const string ScenePath = "Assets/Scenes/TerrainSandbox.unity";
+        public const string UnitTestScenePath = "Assets/Scenes/UnitTestScene.unity";
 
         private const string MaterialPath = "Assets/Art/Materials/M_TerrainPreview.mat";
         private const string ShaderName = "PvpRts/TerrainVertexColor";
@@ -22,11 +23,43 @@ namespace PvpRts.Editor.Terrain
             RebuildScene();
         }
 
+        [MenuItem("Tools/PvpRts/Rebuild Unit Test Scene")]
+        public static void RebuildUnitTestScene()
+        {
+            BuildScene(UnitTestScenePath, true);
+        }
+
         public static void RebuildScene()
+        {
+            BuildScene(ScenePath, false);
+        }
+
+        public static void OpenScene()
+        {
+            OpenOrRebuild(ScenePath, false);
+        }
+
+        public static void OpenUnitTestScene()
+        {
+            OpenOrRebuild(UnitTestScenePath, true);
+        }
+
+        private static void OpenOrRebuild(string path, bool singleWorker)
+        {
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(path) != null)
+            {
+                EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                return;
+            }
+
+            BuildScene(path, singleWorker);
+        }
+
+        private static void BuildScene(string path, bool singleWorker)
         {
             if (EditorApplication.isPlaying)
             {
-                Debug.LogWarning("Exit Play Mode before rebuilding the sandbox scene.");
+                Debug.LogWarning("Exit Play Mode before rebuilding the scene.");
                 return;
             }
 
@@ -37,30 +70,40 @@ namespace PvpRts.Editor.Terrain
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            var root = new GameObject("Terrain Sandbox");
+            var root = new GameObject(singleWorker ? "Unit Test" : "Terrain Sandbox");
             var controller = root.AddComponent<TerrainSandboxController>();
             controller.SetMaterial(EnsureMaterial());
+            controller.SetSingleWorker(singleWorker);
 
-            var cameraObject = new GameObject("Sandbox Camera");
+            Vector3 focus = singleWorker
+                ? controller.GetFirstSpawnWorldPosition()
+                : Vector3.zero;
+            float size = singleWorker ? 45f : 205f;
+            Vector3 cameraPosition = singleWorker
+                ? focus + new Vector3(35f, 55f, -35f)
+                : new Vector3(230f, 280f, -230f);
+
+            var cameraObject = new GameObject(singleWorker ? "Unit Camera" : "Sandbox Camera");
             cameraObject.tag = "MainCamera";
             var camera = cameraObject.AddComponent<Camera>();
             camera.orthographic = true;
-            camera.orthographicSize = 205f;
+            camera.orthographicSize = size;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color32(14, 13, 12, 255);
             camera.nearClipPlane = 0.1f;
             camera.farClipPlane = 2000f;
-            cameraObject.transform.position = new Vector3(230f, 280f, -230f);
-            cameraObject.transform.LookAt(Vector3.zero);
+            cameraObject.transform.position = cameraPosition;
+            cameraObject.transform.LookAt(focus);
             cameraObject.AddComponent<AudioListener>();
 
             var input = cameraObject.AddComponent<SandboxInputRouter>();
             input.Configure(controller, camera);
+            input.SetZoomRange(singleWorker ? 20f : 60f, singleWorker ? 300f : 420f);
 
             RenderSettings.ambientLight = new Color(0.35f, 0.33f, 0.3f);
 
             EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorSceneManager.SaveScene(scene, path);
             AssetDatabase.SaveAssets();
 
             Selection.activeGameObject = root;
@@ -68,23 +111,12 @@ namespace PvpRts.Editor.Terrain
             SceneView view = SceneView.lastActiveSceneView;
             if (view != null)
             {
-                view.pivot = Vector3.zero;
+                view.pivot = focus;
                 view.rotation = Quaternion.Euler(50f, 45f, 0f);
-                view.size = 205f;
+                view.size = size;
                 view.orthographic = true;
                 view.Repaint();
             }
-        }
-
-        public static void OpenScene()
-        {
-            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null)
-            {
-                EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-                return;
-            }
-
-            RebuildFromMenu();
         }
 
         private static Material EnsureMaterial()

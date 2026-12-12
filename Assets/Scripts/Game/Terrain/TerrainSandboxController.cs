@@ -25,6 +25,7 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private int _extraCavityMinRadius = 2;
         [SerializeField] private int _extraCavityMaxRadius = 14;
         [SerializeField] private int _centralCavityRadius = 8;
+        [SerializeField] private bool _singleWorker;
         [SerializeField] private Material _terrainMaterial;
 
         private readonly List<WorkerView> _workerViews = new List<WorkerView>();
@@ -65,6 +66,38 @@ namespace PvpRts.Game.Terrain
         public void SetMaterial(Material material)
         {
             _terrainMaterial = material;
+        }
+
+        public void SetSingleWorker(bool singleWorker)
+        {
+            _singleWorker = singleWorker;
+        }
+
+        public Vector3 GetFirstSpawnWorldPosition()
+        {
+            float centerX = _width * 0.5f;
+            float centerY = _height * 0.5f;
+            int cellX;
+            int cellY;
+
+            if (_playerCount <= 1)
+            {
+                cellX = _width / 2;
+                cellY = _height / 2;
+            }
+            else
+            {
+                float ring = Mathf.Min(_width, _height) * 0.3f;
+                cellX = Mathf.RoundToInt(centerX + ring);
+                cellY = Mathf.RoundToInt(centerY);
+            }
+
+            float originX = -_width * _cellSize * 0.5f;
+            float originZ = -_height * _cellSize * 0.5f;
+            return new Vector3(
+                originX + (cellX + 0.5f) * _cellSize,
+                0f,
+                originZ + (cellY + 0.5f) * _cellSize);
         }
 
         private void Start()
@@ -191,7 +224,8 @@ namespace PvpRts.Game.Terrain
 
         private void SpawnWorkers(TerrainMap map)
         {
-            for (int i = 0; i < map.Spawns.Count; i++)
+            int count = _singleWorker ? Mathf.Min(1, map.Spawns.Count) : map.Spawns.Count;
+            for (int i = 0; i < count; i++)
             {
                 TerrainSpawn spawn = map.Spawns[i];
                 WorkerState worker = _sandbox.SpawnWorker(
@@ -199,14 +233,17 @@ namespace PvpRts.Game.Terrain
                     spawn.CellX,
                     spawn.CellY);
 
-                Material material = _teamMaterials[spawn.PlayerIndex % _teamMaterials.Count];
-                _workerViews.Add(WorkerView.Create(transform, worker, material));
-            }
+                Color teamColor = TerrainPreviewPalette.GetSpawnColor(spawn.PlayerIndex);
+                Color bodyColor = Color.Lerp(teamColor, Color.white, 0.55f);
+                Material bodyMaterial = CreateColoredMaterial(bodyColor);
+                _teamMaterials.Add(bodyMaterial);
+                _workerViews.Add(WorkerView.Create(transform, worker, bodyMaterial));            }
         }
 
         private void CreateSpawnPads(TerrainMap map)
         {
-            for (int i = 0; i < map.Spawns.Count; i++)
+            int count = _singleWorker ? Mathf.Min(1, map.Spawns.Count) : map.Spawns.Count;
+            for (int i = 0; i < count; i++)
             {
                 TerrainSpawn spawn = map.Spawns[i];
                 GameObject pad = GameObject.CreatePrimitive(PrimitiveType.Cube);
