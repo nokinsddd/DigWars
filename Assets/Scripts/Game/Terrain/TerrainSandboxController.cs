@@ -30,6 +30,7 @@ namespace PvpRts.Game.Terrain
 
         private readonly List<WorkerView> _workerViews = new List<WorkerView>();
         private readonly List<Material> _teamMaterials = new List<Material>();
+        private readonly List<WorkerAction> _lastActions = new List<WorkerAction>();
         private TerrainChunkRenderer _chunkRenderer;
         private TerrainSandbox _sandbox;
         private LineRenderer _pathLine;
@@ -122,12 +123,18 @@ namespace PvpRts.Game.Terrain
             }
 
             _chunkRenderer.RefreshDirtyChunks(2);
+            TrackWorkerActions();
             UpdateWorkerViews();
             UpdatePathLine();
         }
 
         private void OnDestroy()
         {
+            if (_sandbox != null)
+            {
+                _sandbox.CellDug -= OnCellDug;
+            }
+
             _chunkRenderer?.Dispose();
 
             for (int i = 0; i < _teamMaterials.Count; i++)
@@ -154,6 +161,12 @@ namespace PvpRts.Game.Terrain
             if (_selectedView != null)
             {
                 _selectedView.SetSelected(true);
+                SandboxDebug.Log(
+                    $"Selected worker {_selectedView.Worker.Id} (P{_selectedView.Worker.Team + 1})");
+            }
+            else
+            {
+                SandboxDebug.Log("Selection cleared");
             }
 
             UpdatePathLine();
@@ -166,29 +179,70 @@ namespace PvpRts.Game.Terrain
 
         public bool IssueMove(Vector3 worldPoint)
         {
-            if (_selectedView == null || !TryGetCell(worldPoint, out int cellX, out int cellY))
+            if (_selectedView == null)
             {
+                SandboxDebug.Warn("MOVE ignored: no selected worker");
                 return false;
             }
 
-            bool issued = _sandbox.MoveWorker(_selectedView.Worker.Id, cellX, cellY);
+            if (!TryGetCell(worldPoint, out int cellX, out int cellY))
+            {
+                SandboxDebug.Warn("MOVE ignored: point is outside the map");
+                return false;
+            }
+
+            WorkerState worker = _selectedView.Worker;
+            SandboxDebug.Log($"MOVE worker {worker.Id} -> cell ({cellX}, {cellY})");
+
+            bool issued = _sandbox.MoveWorker(worker.Id, cellX, cellY);
+            if (issued)
+            {
+                SandboxDebug.Log(
+                    $"  accepted: path {worker.CurrentPath.Count} cells, action {worker.Action}");
+            }
+            else
+            {
+                SandboxDebug.Warn("  rejected: target is blocked or unreachable");
+            }
+
             UpdatePathLine();
             return issued;
         }
 
         public bool IssueDig(Vector3 worldPoint)
         {
-            if (_selectedView == null || !TryGetCell(worldPoint, out int cellX, out int cellY))
+            if (_selectedView == null)
             {
+                SandboxDebug.Warn("DIG ignored: no selected worker");
                 return false;
             }
 
+            if (!TryGetCell(worldPoint, out int cellX, out int cellY))
+            {
+                SandboxDebug.Warn("DIG ignored: point is outside the map");
+                return false;
+            }
+
+            TerrainGrid grid = Grid;
+            TerrainCellType cell = grid.GetCell(cellX, cellY);
+            SandboxDebug.Log($"DIG worker {_selectedView.Worker.Id} -> cell ({cellX}, {cellY}) [{cell}]");
+
             bool issued = _sandbox.DigWorker(_selectedView.Worker.Id, cellX, cellY);
+            if (issued)
+            {
+                SandboxDebug.Log(
+                    $"  accepted: path {_selectedView.Worker.CurrentPath.Count} cells, action {_selectedView.Worker.Action}");
+            }
+            else
+            {
+                SandboxDebug.Warn("  rejected: not diggable or no walkable approach");
+            }
+
             UpdatePathLine();
             return issued;
         }
 
-        private bool TryGetCell(Vector3 worldPoint, out int cellX, out int cellY)
+        public bool TryGetCell(Vector3 worldPoint, out int cellX, out int cellY)
         {
             TerrainGrid grid = Grid;
             cellX = grid.WorldToCellX(worldPoint.x);
@@ -198,8 +252,22 @@ namespace PvpRts.Game.Terrain
 
         private void Initialize()
         {
+            SandboxDebug.Log(
+                $"Generating map: seed={_seed}, {_width}x{_height}, cell={_cellSize}m, players={_playerCount}");
+
             TerrainMap map = new TerrainGenerator(CreateConfig()).Generate();
             _sandbox = new TerrainSandbox(map);
+            _sandbox.CellDug += OnCellDug;
+
+            SandboxDebug.Log(
+                $"Map ready: {map.Spawns.Count} spawns, {map.Grid.CellCount} cells");
+
+            for (int i = 0; i < map.Spawns.Count; i++)
+            {
+                TerrainSpawn spawn = map.Spawns[i];
+                SandboxDebug.Log(
+                    $"Spawn P{spawn.PlayerIndex + 1}: cell ({spawn.CellX}, {spawn.CellY}), world ({spawn.WorldX:0}, {spawn.WorldY:0})");
+            }
 
             if (_terrainMaterial == null)
             {
@@ -220,6 +288,7 @@ namespace PvpRts.Game.Terrain
             }
 
             _initialized = true;
+            SandboxDebug.Log("Sandbox initialized");
         }
 
         private void SpawnWorkers(TerrainMap map)
@@ -237,7 +306,12 @@ namespace PvpRts.Game.Terrain
                 Color bodyColor = Color.Lerp(teamColor, Color.white, 0.55f);
                 Material bodyMaterial = CreateColoredMaterial(bodyColor);
                 _teamMaterials.Add(bodyMaterial);
-                _workerViews.Add(WorkerView.Create(transform, worker, bodyMaterial));            }
+                _workerViews.Add(WorkerView.Create(transform, worker, bodyMaterial));
+                _lastActions.Add(worker.Action);
+
+                SandboxDebug.Log(
+                    $"Spawned worker {worker.Id} (P{spawn.PlayerIndex + 1}) at ({spawn.CellX}, {spawn.CellY})");
+            }
         }
 
         private void CreateSpawnPads(TerrainMap map)
@@ -303,6 +377,54 @@ namespace PvpRts.Game.Terrain
             {
                 _workerViews[i].UpdateView();
             }
+        }
+
+        private void TrackWorkerActions()
+        {
+            IReadOnlyList<WorkerState> workers = _sandbox.Workers;
+
+            for (int i = 0; i < workers.Count; i++)
+            {
+                WorkerState worker = workers[i];
+                if (i >= _lastActions.Count)
+                {
+                    _lastActions.Add(worker.Action);
+                    continue;
+                }
+
+                if (worker.Action == _lastActions[i])
+                {
+                    continue;
+                }
+
+                _lastActions[i] = worker.Action;
+
+                switch (worker.Action)
+                {
+                    case WorkerAction.Moving:
+                        SandboxDebug.Log(
+                            $"Worker {worker.Id}: moving, path {worker.CurrentPath.Count} cells");
+                        break;
+                    case WorkerAction.MovingToDig:
+                        SandboxDebug.Log(
+                            $"Worker {worker.Id}: moving to dig cell ({worker.DigCellX}, {worker.DigCellY})");
+                        break;
+                    case WorkerAction.Digging:
+                        SandboxDebug.Log(
+                            $"Worker {worker.Id}: digging cell ({worker.DigCellX}, {worker.DigCellY})");
+                        break;
+                    case WorkerAction.Idle:
+                        SandboxDebug.Log(
+                            $"Worker {worker.Id}: idle at ({worker.CellX}, {worker.CellY})");
+                        break;
+                }
+            }
+        }
+
+        private void OnCellDug(WorkerState worker, TerrainCellType cell)
+        {
+            SandboxDebug.Log(
+                $"Worker {worker.Id}: dug {cell} at ({worker.DigCellX}, {worker.DigCellY})");
         }
 
         private void UpdatePathLine()

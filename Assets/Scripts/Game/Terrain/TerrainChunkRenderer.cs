@@ -22,6 +22,7 @@ namespace PvpRts.Game.Terrain
 
         private TerrainGrid _grid;
         private ChunkView[] _chunks;
+        private bool _suppressRebuildLog;
 
         public void Initialize(TerrainGrid grid, Material material, Transform parent)
         {
@@ -32,6 +33,10 @@ namespace PvpRts.Game.Terrain
             {
                 root.transform.SetParent(parent, false);
             }
+
+            SandboxDebug.Log(
+                $"Chunks: {grid.ChunkCountX}x{grid.ChunkCountY}, size {grid.ChunkSize} cells");
+            _suppressRebuildLog = true;
 
             int chunkCount = grid.ChunkCountX * grid.ChunkCountY;
             _chunks = new ChunkView[chunkCount];
@@ -64,6 +69,8 @@ namespace PvpRts.Game.Terrain
             }
 
             RefreshDirtyChunks(int.MaxValue);
+            _suppressRebuildLog = false;
+            SandboxDebug.Log("Terrain chunks ready");
         }
 
         public void RefreshDirtyChunks(int maxPerFrame)
@@ -86,6 +93,12 @@ namespace PvpRts.Game.Terrain
                 RebuildChunk(chunk);
                 chunk.Version = version;
                 rebuilt++;
+
+                if (!_suppressRebuildLog)
+                {
+                    SandboxDebug.Log(
+                        $"Chunk {chunk.ChunkX}_{chunk.ChunkY} rebuilt (v{version}, verts {chunk.Mesh.vertexCount})");
+                }
 
                 if (rebuilt >= maxPerFrame)
                 {

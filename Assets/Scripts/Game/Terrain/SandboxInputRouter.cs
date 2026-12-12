@@ -62,6 +62,7 @@ namespace PvpRts.Game.Terrain
             if (keyboard.xKey.wasPressedThisFrame)
             {
                 _digMode = !_digMode;
+                SandboxDebug.Log(_digMode ? "Dig mode ON" : "Dig mode OFF");
             }
 
             if (mouse.leftButton.wasPressedThisFrame)
@@ -133,6 +134,7 @@ namespace PvpRts.Game.Terrain
         {
             if (!TryRaycast(mouse, out RaycastHit hit))
             {
+                SandboxDebug.Log("Click: nothing under cursor");
                 _controller.ClearSelection();
                 return;
             }
@@ -140,16 +142,23 @@ namespace PvpRts.Game.Terrain
             WorkerView worker = hit.collider.GetComponentInParent<WorkerView>();
             if (worker != null)
             {
+                SandboxDebug.Log($"Click: worker {worker.Worker.Id}");
                 _controller.SelectWorker(worker);
                 return;
             }
 
             if (_digMode)
             {
+                if (_controller.TryGetCell(hit.point, out int cellX, out int cellY))
+                {
+                    SandboxDebug.Log($"Click: DIG target cell ({cellX}, {cellY})");
+                }
+
                 _controller.IssueDig(hit.point);
                 return;
             }
 
+            SandboxDebug.Log("Click: ground, selection cleared");
             _controller.ClearSelection();
         }
 
@@ -157,13 +166,22 @@ namespace PvpRts.Game.Terrain
         {
             if (!TryRaycast(mouse, out RaycastHit hit))
             {
+                SandboxDebug.Log("Right click: nothing under cursor");
                 return;
             }
 
-            if (hit.collider.GetComponentInParent<WorkerView>() == null)
+            if (hit.collider.GetComponentInParent<WorkerView>() != null)
             {
-                _controller.IssueMove(hit.point);
+                SandboxDebug.Log("Right click: hit worker, ignored");
+                return;
             }
+
+            if (_controller.TryGetCell(hit.point, out int cellX, out int cellY))
+            {
+                SandboxDebug.Log($"Right click: MOVE target cell ({cellX}, {cellY})");
+            }
+
+            _controller.IssueMove(hit.point);
         }
 
         private bool TryRaycast(Mouse mouse, out RaycastHit hit)
