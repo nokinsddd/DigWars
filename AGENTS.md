@@ -25,7 +25,7 @@
 | Ресурсы | золото, металл + энергия |
 | Карта | 2D-план сегментов + 3D-визуал, полости, тоннели |
 
-**Текущее состояние:** URP-шаблон + каркас террейна, навигации и песочницы. Есть `PvpRts.Core` (`TerrainGrid`, генератор, валидатор, A*, рабочие), чанковый рендер, сцены `TerrainPreview` и `TerrainSandbox`, EditorWindow. Сети, экономики и контента дворфов ещё нет. 54 EditMode-теста. `SampleScene` и `TutorialInfo` — временные, не основа проекта.
+**Текущее состояние:** URP-шаблон + каркас террейна, навигации и песочницы. Есть `PvpRts.Core` (`TerrainGrid`, генератор, валидатор, A*, рабочие), чанковый рендер, сцены `TerrainPreview`, `TerrainSandbox` и `UnitTestScene`, EditorWindow. Сети, экономики и контента дворфов ещё нет. 54 EditMode-теста. `SampleScene` и `TutorialInfo` — временные, не основа проекта.
 
 **Сеть пока не установлена.** `com.unity.netcode.gameobjects` и транспорт добавляются отдельным согласованным шагом (см. §15).
 
@@ -494,7 +494,7 @@ InputRouter → CommandQueue → Net → Validate (server) → World.Apply(tick)
 - До любого приказа — не больше 3 кликов.
 - Клавиши переназначаются; `InputActions` — единый источник правды.
 
-**Песочница `TerrainSandbox.unity`:** ЛКМ — выбрать рабочего, ПКМ — идти, `X` + ЛКМ — копать, `WASD`/стрелки — камера, колесо — зум, `Esc` — снять выделение.
+**Песочница `TerrainSandbox.unity`:** ЛКМ — выбрать рабочего, ПКМ — идти, `X` — включить/выключить режим копания, ЛКМ в режиме копания — копать, `WASD`/стрелки — камера, колесо — зум, `Esc` — снять выделение и выйти из режима копания.
 
 ---
 
@@ -543,7 +543,7 @@ InputRouter → CommandQueue → Net → Validate (server) → World.Apply(tick)
 5. Прогнать тесты (`test_run` с фильтром); для сетевых изменений — smoke на двух инстансах.
 6. Завершить: `editor_save_all`, чистая консоль, отчёт: что сделано, почему, чем проверено, какие риски.
 
-**Инструменты:** `Tools/PvpRts/Terrain Preview`, `Tools/PvpRts/Rebuild Terrain Preview Scene`, `Tools/PvpRts/Rebuild Terrain Sandbox Scene`. Песочница проверяется в Play Mode: рабочие, путь, копание и обновление чанков.
+**Инструменты:** `Tools/PvpRts/Terrain Preview`, `Tools/PvpRts/Rebuild Terrain Preview Scene`, `Tools/PvpRts/Rebuild Terrain Sandbox Scene`, `Tools/PvpRts/Rebuild Unit Test Scene`. Песочница проверяется в Play Mode: рабочие, путь, копание и обновление чанков. `UnitTestScene.unity` — один рабочий и камера, сфокусированная на нём.
 
 **Запрещено без явного согласия:**
 
