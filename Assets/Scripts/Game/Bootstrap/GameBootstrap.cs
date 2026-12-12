@@ -1,0 +1,85 @@
+using PvpRts.Core.Sim;
+using UnityEngine;
+
+namespace PvpRts.Game.Bootstrap
+{
+    /// <summary>
+    /// Композиционный корень игровой сцены: создаёт World, собирает системы
+    /// и прогоняет фиксированный тик 20 Гц.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class GameBootstrap : MonoBehaviour
+    {
+        private const int MaxTicksPerFrame = 8;
+
+        [SerializeField] private int _entityCapacity = 1024;
+        [SerializeField] private int _eventCapacity = 512;
+        [SerializeField] private float _tickSeconds = 0.05f;
+
+        private World _world;
+        private GameLoop _loop;
+
+        public World World
+        {
+            get { return _world; }
+        }
+
+        public SimulationPipeline Pipeline
+        {
+            get { return _loop != null ? _loop.Pipeline : null; }
+        }
+
+        public SimEventQueue Events
+        {
+            get { return _world != null ? _world.Events : null; }
+        }
+
+        private void Awake()
+        {
+            if (_tickSeconds <= 0f)
+            {
+                Debug.LogError("GameBootstrap: tick interval must be positive.", this);
+                enabled = false;
+                return;
+            }
+
+            if (_entityCapacity <= 0 || _eventCapacity <= 0)
+            {
+                Debug.LogError("GameBootstrap: capacities must be positive.", this);
+                enabled = false;
+                return;
+            }
+
+            Initialize();
+        }
+
+        private void Update()
+        {
+            if (_loop == null)
+            {
+                return;
+            }
+
+            _loop.Advance(Time.deltaTime);
+        }
+
+        public void Initialize()
+        {
+            if (_world != null)
+            {
+                return;
+            }
+
+            _world = new World(_entityCapacity, _eventCapacity);
+            var pipeline = new SimulationPipeline(_world);
+            RegisterSystems(pipeline);
+            _loop = new GameLoop(pipeline, _tickSeconds, MaxTicksPerFrame);
+        }
+
+        private void RegisterSystems(SimulationPipeline pipeline)
+        {
+            // Системы добавляются по мере появления геймплея:
+            // движение, копание, экономика, производство, бой, AI.
+        }
+    }
+}
