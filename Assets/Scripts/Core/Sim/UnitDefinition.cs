@@ -14,6 +14,7 @@ namespace PvpRts.Core.Sim
         public float MoveSpeedCellsPerSecond { get; }
         public float RadiusCells { get; }
         public int CargoCapacity { get; }
+        public float DigSeconds { get; }
 
         public UnitDefinition(
             string id,
@@ -21,7 +22,8 @@ namespace PvpRts.Core.Sim
             float maxHealth,
             float moveSpeedCellsPerSecond,
             float radiusCells,
-            int cargoCapacity = 0)
+            int cargoCapacity = 0,
+            float digSeconds = 0f)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -53,12 +55,20 @@ namespace PvpRts.Core.Sim
                 throw new ArgumentOutOfRangeException(nameof(cargoCapacity));
             }
 
+            if (digSeconds < 0f
+                || float.IsNaN(digSeconds)
+                || float.IsInfinity(digSeconds))
+            {
+                throw new ArgumentOutOfRangeException(nameof(digSeconds));
+            }
+
             Id = id;
             Type = type;
             MaxHealth = maxHealth;
             MoveSpeedCellsPerSecond = moveSpeedCellsPerSecond;
             RadiusCells = radiusCells;
             CargoCapacity = cargoCapacity;
+            DigSeconds = digSeconds;
         }
 
         private static bool IsPositiveFinite(float value)

@@ -25,7 +25,7 @@ namespace PvpRts.Core.Sim
 
         public GameLoop(
             SimulationPipeline pipeline,
-            float tickSeconds = 0.05f,
+            float tickSeconds = SimulationTime.TickSeconds,
             int maxTicksPerFrame = 8)
         {
             if (tickSeconds <= 0f

@@ -25,7 +25,7 @@
 | Ресурсы | золото, металл + энергия |
 | Карта | 2D-план гексов + 3D-визуал, полости, тоннели |
 
-**Текущее состояние:** URP-шаблон + каркас террейна, навигации и песочницы. Есть `PvpRts.Core` (`TerrainGrid`, гексагональная сетка, генератор, валидатор, A*, рабочие) и каркас симуляции (`World`, `EntityId`, `GameLoop`, `SimulationPipeline`, `SimEventQueue`, `UnitState`, `UnitFactory`, `SimCommandQueue`, `UnitCommandSystem`), чанковый рендер, сцены `TerrainPreview`, `TerrainSandbox` и `UnitTestScene`, EditorWindow. Сети, экономики и контента дворфов ещё нет. 139 EditMode-тестов. `SampleScene` и `TutorialInfo` — временные, не основа проекта.
+**Текущее состояние:** URP-шаблон + каркас террейна, навигации и песочницы. Есть `PvpRts.Core` (`TerrainGrid`, гексагональная сетка, генератор, валидатор, A*, рабочие) и каркас симуляции (`World`, `EntityId`, `GameLoop`, `SimulationPipeline`, `SimEventQueue`, `UnitState`, `UnitFactory`, `SimCommandQueue`, `UnitCommandSystem`, `WorkerMovementSystem`, `TerrainDigSystem`), чанковый рендер, сцены `TerrainPreview`, `TerrainSandbox`, `UnitTestScene` и `SimulationSandbox`, EditorWindow. Сети и экономики ещё нет; контент дворфов ограничен тестовым рабочим. 148 EditMode-тестов. `SampleScene` и `TutorialInfo` — временные, не основа проекта.
 
 **Сеть пока не установлена.** `com.unity.netcode.gameobjects` и транспорт добавляются отдельным согласованным шагом (см. §15).
 
@@ -539,6 +539,8 @@ InputRouter → CommandQueue → Net → Validate (server) → World.Apply(tick)
 
 **Песочница `TerrainSandbox.unity`:** ЛКМ — выбрать рабочего, ПКМ — идти, `X` — режим копания, ЛКМ или рамка ЛКМ — назначить область раскопок, `C` — режим отмены назначений рамкой, `Backspace` — снять все назначения, `WASD`/стрелки — камера, колесо — зум, `Esc` — снять выделение и выйти из режимов. Свободные рабочие сами берут ближайшие доступные клетки из назначенной области.
 
+**Игровой полигон `SimulationSandbox.unity`:** новая симуляция на `World` + системах. ЛКМ — выбрать юнита, ПКМ — Move, `X` — режим Dig (ЛКМ по цели), `Backspace` — Stop, `Esc` — снять выделение, `WASD`/стрелки — камера, колесо — зум. Юнит и путь отрисовываются view-слоем; террейн перестраивается чанками после копания.
+
 ---
 
 ## 11. Тесты
@@ -549,6 +551,7 @@ InputRouter → CommandQueue → Net → Validate (server) → World.Apply(tick)
 - **Террейн:** копание удаляет сегмент, обновляет связность, не ломает проходимость; жила отдаёт корректный тип ресурса; `Bedrock` не копается.
 - **Гексы:** 6 уникальных соседей, обратное направление возвращает в исходную клетку, distance = 1 у соседей, world ↔ offset round-trip для каждой клетки; клик по верхней грани попадает в свою клетку.
 - **Приказы:** очередь FIFO и кольцевой буфер; `Move`/`Dig`/`Stop` применяются к своему живому юниту; чужие и мёртвые юниты игнорируются; последний приказ в тике побеждает.
+- **Движение и копание:** `WorkerMovementSystem` строит путь по `TerrainPathfinder` и ведёт юнита со скоростью из `UnitDefinition`; `TerrainDigSystem` подходит к цели, копает жилу или прокладывает тоннель, публикует `CellDug`; копание меняет `TerrainGrid` и чанки.
 - **Навигация:** A* находит кратчайший путь, обходит стены, возвращает false при недостижимости, детерминирован; после копания путь сокращается.
 - **Рабочий:** движение по пути и остановка в цели; копание с подходом к 6-соседней клетке; нельзя копать `Bedrock` или клетку без проходимого подхода.
 - **Автокопание:** назначенная область раскладывается на клетки; свободные рабочие берут ближайшие доступные, не дублируют одну клетку и продолжают работу до опустошения назначения.
@@ -591,9 +594,9 @@ InputRouter → CommandQueue → Net → Validate (server) → World.Apply(tick)
 5. Прогнать тесты (`test_run` с фильтром); для сетевых изменений — smoke на двух инстансах.
 6. Завершить: `editor_save_all`, чистая консоль, отчёт: что сделано, почему, чем проверено, какие риски.
 
-**Инструменты:** `Tools/PvpRts/Terrain Preview`, `Tools/PvpRts/Rebuild Terrain Preview Scene`, `Tools/PvpRts/Rebuild Terrain Sandbox Scene`, `Tools/PvpRts/Rebuild Unit Test Scene`. Песочница проверяется в Play Mode: рабочие, путь, копание и обновление чанков. `UnitTestScene.unity` — один рабочий и камера, сфокусированная на нём.
+**Инструменты:** `Tools/PvpRts/Terrain Preview`, `Tools/PvpRts/Rebuild Terrain Preview Scene`, `Tools/PvpRts/Rebuild Terrain Sandbox Scene`, `Tools/PvpRts/Rebuild Unit Test Scene`, `Tools/PvpRts/Rebuild Simulation Sandbox Scene`, `Tools/PvpRts/Open Simulation Sandbox`. Песочница проверяется в Play Mode: рабочие, путь, копание и обновление чанков. `UnitTestScene.unity` — один рабочий и камера, сфокусированная на нём. `SimulationSandbox.unity` — новая симуляция с юнитами и командами; контент юнита лежит в `Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfMiner.asset`.
 
-**Логи песочницы:** префикс `[Sandbox]` в Console — генерация карты, спавны, команды, смена состояний рабочего, копание и перестройка чанков. Логи идут через `SandboxDebug` под `[Conditional("UNITY_EDITOR")]` и в билд не попадают; в Update/тике логируем только смену состояния, а не каждый кадр.
+**Логи песочницы:** префикс `[Sandbox]` в Console — старая песочница; `[Sim]` — новая симуляция (`SimulationDebug`). Генерация карты, спавны, команды, смена состояний юнита, копание и перестройка чанков. Логи идут через `[Conditional("UNITY_EDITOR")]` и в билд не попадают; в Update/тике логируем только смену состояния, а не каждый кадр.
 
 **Запрещено без явного согласия:**
 
@@ -675,3 +678,4 @@ InputRouter → CommandQueue → Net → Validate (server) → World.Apply(tick)
 | D29 | 2026-12-12 | Определения + `Modifier Pipeline` вместо фракционных ветвлений | Асимметрия фракций через данные, а не через `if (faction == ...)` в `Core` |
 | D30 | 2026-12-12 | UI на MVP-презентерах, view через пулы | UI не знает внутренностей симуляции; представление не создаёт мусор каждый кадр |
 | D31 | 2026-12-12 | Юниты — плотный массив `UnitState`, статы — в `UnitDefinitionCatalog`, создание — через `UnitFactory` | Итерация без аллокаций и стабильные поколенческие ID; баланс остаётся данными, а не кодом |
+| D32 | 2026-12-12 | Приказы исполняются системами `WorkerMovementSystem` и `TerrainDigSystem`; пути хранятся в `UnitPathStore` | Команды, движение и копание разделены; путь переиспользуется и не аллоцируется в тике |

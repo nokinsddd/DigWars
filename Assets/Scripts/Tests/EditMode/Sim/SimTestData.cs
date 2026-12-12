@@ -14,7 +14,8 @@ namespace PvpRts.Tests.EditMode.Sim
                 maxHealth: 100f,
                 moveSpeedCellsPerSecond: 2f,
                 radiusCells: 0.5f,
-                cargoCapacity: 10);
+                cargoCapacity: 10,
+                digSeconds: 1.2f);
         }
 
         public static UnitDefinitionCatalog WorkerCatalog()

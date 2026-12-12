@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6899e30118960f408f43b0b28cd9530, type: 3}
+  m_Name: SO_Unit_DwarfMiner
+  m_EditorClassIdentifier: PvpRts.Game::PvpRts.Game.Data.UnitDefinitionAsset
+  _id: unit.dwarf_miner
+  _type: 1
+  _maxHealth: 100
+  _moveSpeedCellsPerSecond: 2.5
+  _radiusCells: 0.5
+  _cargoCapacity: 30
+  _digSeconds: 1.2

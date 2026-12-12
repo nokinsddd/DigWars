@@ -15,6 +15,17 @@ namespace PvpRts.Core.Sim
         public int CellX;
         public int CellY;
         public UnitOrder Order;
+        public UnitActivity Activity;
+        public int TargetCellX;
+        public int TargetCellY;
+        public int DigCellX;
+        public int DigCellY;
+        public int PathIndex;
+        public float MoveProgress;
+        public float DigProgress;
+        public float WorldX;
+        public float WorldZ;
+        public bool IsTunneling;
 
         public bool IsAlive
         {

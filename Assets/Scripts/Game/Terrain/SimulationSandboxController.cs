@@ -1,0 +1,594 @@
+using System.Collections.Generic;
+using PvpRts.Core.Sim;
+using PvpRts.Core.Terrain;
+using PvpRts.Game.Bootstrap;
+using PvpRts.Game.Data;
+using UnityEngine;
+using EntityId = PvpRts.Core.Sim.EntityId;
+
+namespace PvpRts.Game.Terrain
+{
+    /// <summary>
+    /// Игровой полигон новой симуляции: карта, World, юниты, системы движения/копания
+    /// и визуальные представления. Старый TerrainSandbox остаётся прототипом.
+    /// </summary>
+    public sealed class SimulationSandboxController : MonoBehaviour
+    {
+        [SerializeField] private int _seed = 12345;
+        [SerializeField] private int _playerCount = 2;
+        [SerializeField] private int _width = 128;
+        [SerializeField] private int _height = 128;
+        [SerializeField] private float _cellSize = 4f;
+        [SerializeField] private int _chunkSize = 32;
+        [SerializeField] private int _cavityRadius = 10;
+        [SerializeField] private int _borderThickness = 2;
+        [SerializeField] private int _goldVeins = 2;
+        [SerializeField] private int _metalVeins = 2;
+        [SerializeField] private int _veinClusterSize = 12;
+        [SerializeField] private int _extraVeinClusters = 5;
+        [SerializeField] private int _extraCavities = 3;
+        [SerializeField] private int _extraCavityMinRadius = 2;
+        [SerializeField] private int _extraCavityMaxRadius = 14;
+        [SerializeField] private int _centralCavityRadius = 8;
+        [SerializeField] private Material _terrainMaterial;
+        [SerializeField] private UnitDefinitionAsset _workerDefinition;
+        [SerializeField] private GameBootstrap _bootstrap;
+
+        private readonly List<UnitView> _unitViews = new List<UnitView>();
+        private readonly List<UnitActivity> _lastActivities = new List<UnitActivity>();
+        private readonly List<Material> _teamMaterials = new List<Material>();
+
+        private TerrainMap _map;
+        private TerrainChunkRenderer _chunkRenderer;
+        private UnitDefinitionCatalog _catalog;
+        private UnitFactory _factory;
+        private TerrainPathfinder _pathfinderShared;
+        private UnitPathStore _movementPaths;
+        private UnitPathStore _digPaths;
+        private WorkerMovementSystem _movementSystem;
+        private TerrainDigSystem _digSystem;
+        private LineRenderer _pathLine;
+        private Material _pathMaterial;
+        private UnitView _selectedView;
+        private bool _initialized;
+
+        public World World
+        {
+            get { return _bootstrap != null ? _bootstrap.World : null; }
+        }
+
+        public TerrainGrid Grid
+        {
+            get { return _map != null ? _map.Grid : null; }
+        }
+
+        public TerrainMap Map
+        {
+            get { return _map; }
+        }
+
+        public SimCommandQueue Commands
+        {
+            get { return _bootstrap != null ? _bootstrap.Commands : null; }
+        }
+
+        public UnitView SelectedView
+        {
+            get { return _selectedView; }
+        }
+
+        public float MapSize
+        {
+            get { return Mathf.Max(MapWorldWidth, MapWorldHeight) * 0.5f; }
+        }
+
+        private float MapWorldWidth
+        {
+            get { return TerrainHex.Sqrt3 * _cellSize * (_width + 0.5f); }
+        }
+
+        private float MapWorldHeight
+        {
+            get { return 1.5f * _cellSize * (_height - 1) + 2f * _cellSize; }
+        }
+
+        public void SetMaterial(Material material)
+        {
+            _terrainMaterial = material;
+        }
+
+        public void SetWorkerDefinition(UnitDefinitionAsset definition)
+        {
+            _workerDefinition = definition;
+        }
+
+        public Vector3 GetFirstSpawnWorldPosition()
+        {
+            float centerX = _width * 0.5f;
+            float centerY = _height * 0.5f;
+            int cellX;
+            int cellY;
+
+            if (_playerCount <= 1)
+            {
+                cellX = _width / 2;
+                cellY = _height / 2;
+            }
+            else
+            {
+                float ring = Mathf.Min(_width, _height) * 0.3f;
+                cellX = Mathf.RoundToInt(centerX + ring);
+                cellY = Mathf.RoundToInt(centerY);
+            }
+
+            float originX = -TerrainHex.Sqrt3 * _cellSize * (_width - 0.5f) * 0.5f;
+            float originZ = -1.5f * _cellSize * (_height - 1) * 0.5f;
+            TerrainHex.OffsetToWorld(
+                cellX,
+                cellY,
+                _cellSize,
+                originX,
+                originZ,
+                out float worldX,
+                out float worldZ);
+            return new Vector3(worldX, 0f, worldZ);
+        }
+
+        private void Start()
+        {
+            Initialize();
+        }
+
+        private void Update()
+        {
+            if (!_initialized)
+            {
+                return;
+            }
+
+            _chunkRenderer.RefreshDirtyChunks(2);
+            DrainEvents();
+            UpdateUnitViews();
+            TrackActivities();
+            UpdatePathLine();
+        }
+
+        private void OnDestroy()
+        {
+            _chunkRenderer?.Dispose();
+            DestroySafe(_pathMaterial);
+
+            for (int i = 0; i < _teamMaterials.Count; i++)
+            {
+                DestroySafe(_teamMaterials[i]);
+            }
+        }
+
+        public void SelectUnit(UnitView view)
+        {
+            if (_selectedView == view)
+            {
+                return;
+            }
+
+            if (_selectedView != null)
+            {
+                _selectedView.SetSelected(false);
+            }
+
+            _selectedView = view;
+            if (_selectedView != null)
+            {
+                _selectedView.SetSelected(true);
+                SimulationDebug.Log(
+                    $"Selected unit {_selectedView.UnitId.Index} (P{_selectedView.OwnerPlayer + 1})");
+            }
+            else
+            {
+                SimulationDebug.Log("Selection cleared");
+            }
+
+            UpdatePathLine();
+        }
+
+        public void ClearSelection()
+        {
+            SelectUnit(null);
+        }
+
+        public bool IssueMove(Vector3 worldPoint)
+        {
+            if (_selectedView == null)
+            {
+                SimulationDebug.Warn("MOVE ignored: no selected unit");
+                return false;
+            }
+
+            if (!TryGetCell(worldPoint, out int cellX, out int cellY)
+                || !Grid.IsWalkable(cellX, cellY))
+            {
+                SimulationDebug.Warn("MOVE ignored: target is outside or blocked");
+                return false;
+            }
+
+            Commands.Enqueue(SimCommand.Move(
+                _selectedView.UnitId,
+                _selectedView.OwnerPlayer,
+                cellX,
+                cellY));
+            SimulationDebug.Log(
+                $"MOVE unit {_selectedView.UnitId.Index} -> cell ({cellX}, {cellY})");
+            return true;
+        }
+
+        public bool IssueDig(Vector3 worldPoint)
+        {
+            if (_selectedView == null)
+            {
+                SimulationDebug.Warn("DIG ignored: no selected unit");
+                return false;
+            }
+
+            if (!TryGetCell(worldPoint, out int cellX, out int cellY)
+                || !Grid.IsDiggable(cellX, cellY))
+            {
+                SimulationDebug.Warn("DIG ignored: target is outside or not diggable");
+                return false;
+            }
+
+            Commands.Enqueue(SimCommand.Dig(
+                _selectedView.UnitId,
+                _selectedView.OwnerPlayer,
+                cellX,
+                cellY));
+            SimulationDebug.Log(
+                $"DIG unit {_selectedView.UnitId.Index} -> cell ({cellX}, {cellY})");
+            return true;
+        }
+
+        public bool IssueStop()
+        {
+            if (_selectedView == null)
+            {
+                return false;
+            }
+
+            Commands.Enqueue(SimCommand.Stop(
+                _selectedView.UnitId,
+                _selectedView.OwnerPlayer));
+            SimulationDebug.Log($"STOP unit {_selectedView.UnitId.Index}");
+            return true;
+        }
+
+        public bool TryGetCell(Vector3 worldPoint, out int cellX, out int cellY)
+        {
+            TerrainGrid grid = Grid;
+            if (grid == null)
+            {
+                cellX = -1;
+                cellY = -1;
+                return false;
+            }
+
+            grid.WorldToCell(worldPoint.x, worldPoint.z, out cellX, out cellY);
+            return grid.InBounds(cellX, cellY);
+        }
+
+        private void Initialize()
+        {
+            _bootstrap = _bootstrap != null ? _bootstrap : GetComponent<GameBootstrap>();
+            if (_bootstrap == null)
+            {
+                _bootstrap = gameObject.AddComponent<GameBootstrap>();
+            }
+
+            _bootstrap.Initialize();
+
+            if (_workerDefinition == null)
+            {
+                Debug.LogError(
+                    "SimulationSandboxController: worker definition asset is not assigned.",
+                    this);
+                enabled = false;
+                return;
+            }
+
+            SimulationDebug.Log(
+                $"Generating map: seed={_seed}, {_width}x{_height}, cell={_cellSize}m, players={_playerCount}");
+
+            _map = new TerrainGenerator(CreateConfig()).Generate();
+            TerrainGrid grid = _map.Grid;
+
+            _catalog = new UnitDefinitionCatalog(new[] { _workerDefinition.ToDefinition() });
+            _factory = new UnitFactory(_catalog);
+            _movementPaths = new UnitPathStore(grid.CellCount);
+            _digPaths = new UnitPathStore(grid.CellCount);
+            _pathfinderShared = new TerrainPathfinder(grid);
+            _movementSystem = new WorkerMovementSystem(
+                grid,
+                _pathfinderShared,
+                _catalog,
+                _movementPaths);
+            _digSystem = new TerrainDigSystem(
+                grid,
+                _pathfinderShared,
+                _catalog,
+                _digPaths);
+
+            _bootstrap.Pipeline.AddSystem(_movementSystem);
+            _bootstrap.Pipeline.AddSystem(_digSystem);
+
+            if (_terrainMaterial == null)
+            {
+                _terrainMaterial = CreateFallbackTerrainMaterial();
+            }
+
+            _chunkRenderer = new TerrainChunkRenderer();
+            _chunkRenderer.Initialize(grid, _terrainMaterial, transform);
+
+            CreateTeamMaterials();
+            CreatePathLine();
+            SpawnUnits(_map);
+
+            if (_unitViews.Count > 0)
+            {
+                SelectUnit(_unitViews[0]);
+            }
+
+            _initialized = true;
+            SimulationDebug.Log(
+                $"Simulation ready: {_map.Spawns.Count} spawns, {World.UnitCount} units, tick={SimulationTime.TickSeconds:0.00}s");
+        }
+
+        private void SpawnUnits(TerrainMap map)
+        {
+            for (int i = 0; i < map.Spawns.Count; i++)
+            {
+                TerrainSpawn spawn = map.Spawns[i];
+                EntityId id = _factory.CreateUnit(
+                    World,
+                    _workerDefinition.Id,
+                    spawn.PlayerIndex,
+                    spawn.CellX,
+                    spawn.CellY);
+
+                ref UnitState unit = ref World.GetUnitRef(id);
+                unit.WorldX = spawn.WorldX;
+                unit.WorldZ = spawn.WorldY;
+
+                Material bodyMaterial = _teamMaterials[spawn.PlayerIndex % _teamMaterials.Count];
+                UnitView view = UnitView.Create(transform, id, spawn.PlayerIndex, bodyMaterial);
+                view.UpdateView(unit);
+                _unitViews.Add(view);
+                _lastActivities.Add(UnitActivity.Idle);
+
+                SimulationDebug.Log(
+                    $"Spawned unit {id.Index} (P{spawn.PlayerIndex + 1}) at ({spawn.CellX}, {spawn.CellY})");
+            }
+        }
+
+        private void CreateTeamMaterials()
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                Color teamColor = TerrainPreviewPalette.GetSpawnColor(i);
+                _teamMaterials.Add(CreateColoredMaterial(Color.Lerp(teamColor, Color.white, 0.55f)));
+            }
+        }
+
+        private void CreatePathLine()
+        {
+            var lineObject = new GameObject("Unit Path");
+            lineObject.transform.SetParent(transform, false);
+
+            _pathLine = lineObject.AddComponent<LineRenderer>();
+            _pathMaterial = CreateColoredMaterial(new Color(1f, 0.82f, 0.28f, 0.9f));
+            _pathLine.sharedMaterial = _pathMaterial;
+            _pathLine.useWorldSpace = true;
+            _pathLine.widthMultiplier = 0.45f;
+            _pathLine.startColor = new Color(1f, 0.82f, 0.28f, 0.9f);
+            _pathLine.endColor = new Color(1f, 0.82f, 0.28f, 0.9f);
+            _pathLine.numCapVertices = 0;
+            _pathLine.enabled = false;
+        }
+
+        private void UpdateUnitViews()
+        {
+            for (int i = 0; i < _unitViews.Count; i++)
+            {
+                UnitView view = _unitViews[i];
+                if (World.TryGetUnit(view.UnitId, out UnitState unit))
+                {
+                    view.UpdateView(unit);
+                }
+            }
+        }
+
+        private void TrackActivities()
+        {
+            for (int i = 0; i < _unitViews.Count; i++)
+            {
+                UnitView view = _unitViews[i];
+                if (!World.TryGetUnit(view.UnitId, out UnitState unit))
+                {
+                    continue;
+                }
+
+                if (_lastActivities[i] == unit.Activity)
+                {
+                    continue;
+                }
+
+                _lastActivities[i] = unit.Activity;
+
+                switch (unit.Activity)
+                {
+                    case UnitActivity.Moving:
+                        SimulationDebug.Log(
+                            $"Unit {unit.Id.Index}: moving to ({unit.TargetCellX}, {unit.TargetCellY})");
+                        break;
+                    case UnitActivity.MovingToDig:
+                        SimulationDebug.Log(
+                            $"Unit {unit.Id.Index}: moving to dig ({unit.DigCellX}, {unit.DigCellY})");
+                        break;
+                    case UnitActivity.Digging:
+                        SimulationDebug.Log(
+                            $"Unit {unit.Id.Index}: digging ({unit.DigCellX}, {unit.DigCellY})");
+                        break;
+                    case UnitActivity.Idle:
+                        SimulationDebug.Log(
+                            $"Unit {unit.Id.Index}: idle at ({unit.CellX}, {unit.CellY})");
+                        break;
+                }
+            }
+        }
+
+        private void DrainEvents()
+        {
+            SimEventQueue events = _bootstrap.Events;
+            while (events.TryDequeue(out SimEvent simEvent))
+            {
+                if (simEvent.Type == SimEventType.CellDug)
+                {
+                    SimulationDebug.Log(
+                        $"Unit {simEvent.Entity.Index}: dug {(TerrainCellType)simEvent.Value} at ({simEvent.CellX}, {simEvent.CellY})");
+                }
+            }
+        }
+
+        private void UpdatePathLine()
+        {
+            if (_pathLine == null || _selectedView == null)
+            {
+                if (_pathLine != null)
+                {
+                    _pathLine.enabled = false;
+                }
+
+                return;
+            }
+
+            if (!World.TryGetUnit(_selectedView.UnitId, out UnitState unit))
+            {
+                _pathLine.enabled = false;
+                return;
+            }
+
+            IReadOnlyList<TerrainPathStep> path;
+            switch (unit.Activity)
+            {
+                case UnitActivity.Moving:
+                    path = _movementSystem.Paths.ReadOnlyPath(unit.Id);
+                    break;
+                case UnitActivity.MovingToDig:
+                case UnitActivity.Digging:
+                    path = _digSystem.Paths.ReadOnlyPath(unit.Id);
+                    break;
+                default:
+                    _pathLine.enabled = false;
+                    return;
+            }
+
+            if (path.Count == 0)
+            {
+                _pathLine.enabled = false;
+                return;
+            }
+
+            TerrainGrid grid = Grid;
+            _pathLine.enabled = true;
+            _pathLine.positionCount = path.Count;
+
+            for (int i = 0; i < path.Count; i++)
+            {
+                TerrainPathStep step = path[i];
+                _pathLine.SetPosition(
+                    i,
+                    new Vector3(
+                        grid.CellToWorldX(step.X, step.Y),
+                        0.35f,
+                        grid.CellToWorldZ(step.X, step.Y)));
+            }
+        }
+
+        private TerrainGenerationConfig CreateConfig()
+        {
+            return new TerrainGenerationConfig
+            {
+                Seed = _seed,
+                PlayerCount = _playerCount,
+                Width = _width,
+                Height = _height,
+                CellSize = _cellSize,
+                ChunkSize = _chunkSize,
+                CavityRadius = _cavityRadius,
+                BorderThickness = _borderThickness,
+                GoldVeinsPerPlayer = _goldVeins,
+                MetalVeinsPerPlayer = _metalVeins,
+                VeinClusterSize = _veinClusterSize,
+                ExtraVeinClustersPerPlayer = _extraVeinClusters,
+                ExtraCavitiesPerPlayer = _extraCavities,
+                ExtraCavityMinRadius = _extraCavityMinRadius,
+                ExtraCavityMaxRadius = _extraCavityMaxRadius,
+                CentralCavityRadius = _centralCavityRadius
+            };
+        }
+
+        private static Material CreateFallbackTerrainMaterial()
+        {
+            Shader shader = Shader.Find("PvpRts/TerrainVertexColor");
+            if (shader == null)
+            {
+                shader = Shader.Find("Unlit/Color");
+            }
+
+            return new Material(shader)
+            {
+                hideFlags = HideFlags.DontSave
+            };
+        }
+
+        private static Material CreateColoredMaterial(Color color)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null)
+            {
+                shader = Shader.Find("Unlit/Color");
+            }
+
+            var material = new Material(shader)
+            {
+                hideFlags = HideFlags.DontSave
+            };
+
+            if (material.HasProperty("_BaseColor"))
+            {
+                material.SetColor("_BaseColor", color);
+            }
+
+            if (material.HasProperty("_Color"))
+            {
+                material.SetColor("_Color", color);
+            }
+
+            return material;
+        }
+
+        private static void DestroySafe(Object target)
+        {
+            if (target == null)
+            {
+                return;
+            }
+
+            if (Application.isPlaying)
+            {
+                Destroy(target);
+            }
+            else
+            {
+                DestroyImmediate(target);
+            }
+        }
+    }
+}

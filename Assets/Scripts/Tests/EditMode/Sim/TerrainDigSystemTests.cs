@@ -1,0 +1,110 @@
+using NUnit.Framework;
+using PvpRts.Core.Sim;
+using PvpRts.Core.Terrain;
+
+namespace PvpRts.Tests.EditMode.Sim
+{
+    [TestFixture]
+    public sealed class TerrainDigSystemTests
+    {
+        [Test]
+        public void Tick_DigAdjacentCell_DigsAndClearsOrder()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            grid.SetCell(3, 2, TerrainCellType.Earth);
+            var world = new World(8, 8);
+            EntityId id = world.CreateUnit(SimTestData.WorkerState(cellX: 2, cellY: 2));
+            var system = new TerrainDigSystem(
+                grid,
+                new TerrainPathfinder(grid),
+                SimTestData.WorkerCatalog());
+
+            world.GetUnitRef(id).Order = new UnitOrder(UnitOrderType.Dig, 3, 2);
+
+            for (int i = 0; i < 40; i++)
+            {
+                system.Tick(world);
+            }
+
+            UnitState unit = world.GetUnitRef(id);
+            Assert.AreEqual(TerrainCellType.Empty, grid.GetCell(3, 2));
+            Assert.AreEqual(UnitActivity.Idle, unit.Activity);
+            Assert.IsFalse(unit.Order.HasOrder);
+        }
+
+        [Test]
+        public void Tick_DigPublishesCellDugEvent()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            grid.SetCell(3, 2, TerrainCellType.GoldVein);
+            var world = new World(8, 8);
+            EntityId id = world.CreateUnit(SimTestData.WorkerState(cellX: 2, cellY: 2));
+            var system = new TerrainDigSystem(
+                grid,
+                new TerrainPathfinder(grid),
+                SimTestData.WorkerCatalog());
+
+            world.GetUnitRef(id).Order = new UnitOrder(UnitOrderType.Dig, 3, 2);
+
+            for (int i = 0; i < 40; i++)
+            {
+                system.Tick(world);
+            }
+
+            Assert.IsTrue(world.Events.TryDequeue(out SimEvent simEvent));
+            Assert.AreEqual(SimEventType.CellDug, simEvent.Type);
+            Assert.AreEqual(3, simEvent.CellX);
+            Assert.AreEqual(2, simEvent.CellY);
+            Assert.AreEqual((int)TerrainCellType.GoldVein, simEvent.Value);
+        }
+
+        [Test]
+        public void Tick_UnreachableTarget_TunnelsThroughWall()
+        {
+            var grid = new TerrainGrid(10, 10, 4f, 8);
+            for (int y = 0; y < grid.Height; y++)
+            {
+                grid.SetCell(5, y, TerrainCellType.Earth);
+            }
+
+            grid.SetCell(6, 2, TerrainCellType.Earth);
+            var world = new World(8, 8);
+            EntityId id = world.CreateUnit(SimTestData.WorkerState(cellX: 2, cellY: 2));
+            var system = new TerrainDigSystem(
+                grid,
+                new TerrainPathfinder(grid),
+                SimTestData.WorkerCatalog());
+
+            world.GetUnitRef(id).Order = new UnitOrder(UnitOrderType.Dig, 6, 2);
+
+            for (int i = 0; i < 400; i++)
+            {
+                system.Tick(world);
+            }
+
+            UnitState unit = world.GetUnitRef(id);
+            Assert.AreEqual(TerrainCellType.Empty, grid.GetCell(6, 2));
+            Assert.AreEqual(UnitActivity.Idle, unit.Activity);
+            Assert.IsFalse(unit.Order.HasOrder);
+        }
+
+        [Test]
+        public void Tick_NonDigOrder_DoesNotDig()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            grid.SetCell(3, 2, TerrainCellType.Earth);
+            var world = new World(8, 8);
+            EntityId id = world.CreateUnit(SimTestData.WorkerState(cellX: 2, cellY: 2));
+            var system = new TerrainDigSystem(
+                grid,
+                new TerrainPathfinder(grid),
+                SimTestData.WorkerCatalog());
+
+            world.GetUnitRef(id).Order = new UnitOrder(UnitOrderType.Move, 3, 2);
+            system.Tick(world);
+
+            Assert.AreEqual(TerrainCellType.Earth, grid.GetCell(3, 2));
+            Assert.AreEqual(UnitActivity.Idle, world.GetUnitRef(id).Activity);
+        }
+    }
+}
