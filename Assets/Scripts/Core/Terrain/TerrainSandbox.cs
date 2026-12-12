@@ -210,6 +210,7 @@ namespace PvpRts.Core.Terrain
                 worker.PathIndex = 0;
                 worker.MoveProgress = 0f;
                 worker.DigProgress = 0f;
+                worker.IsTunneling = false;
                 worker.DigCellX = -1;
                 worker.DigCellY = -1;
                 UpdateWorldPosition(worker);
@@ -268,6 +269,7 @@ namespace PvpRts.Core.Terrain
             worker.DigCellY = -1;
             worker.DigProgress = 0f;
             worker.MoveProgress = 0f;
+            worker.IsTunneling = false;
 
             if (worker.Path.Count <= 1)
             {
@@ -309,6 +311,7 @@ namespace PvpRts.Core.Terrain
             worker.DigCellY = targetY;
             worker.DigProgress = 0f;
             worker.MoveProgress = 0f;
+            worker.IsTunneling = false;
 
             if (worker.Path.Count <= 1)
             {
@@ -342,7 +345,31 @@ namespace PvpRts.Core.Terrain
             TryDigStandFrom(worker, targetX, targetY - 1, ref bestLength, ref standX, ref standY, ref found);
             TryDigStandFrom(worker, targetX, targetY + 1, ref bestLength, ref standX, ref standY, ref found);
 
-            return found;
+            if (found)
+            {
+                return true;
+            }
+
+            if (!_grid.IsDiggable(targetX, targetY))
+            {
+                return false;
+            }
+
+            if (!_pathfinder.FindPathAllowingDig(
+                    worker.CellX,
+                    worker.CellY,
+                    targetX,
+                    targetY,
+                    _pathBuffer))
+            {
+                return false;
+            }
+
+            _bestDigPath.Clear();
+            _bestDigPath.AddRange(_pathBuffer);
+            standX = targetX;
+            standY = targetY;
+            return true;
         }
 
         private void TryDigStandFrom(
@@ -477,6 +504,7 @@ namespace PvpRts.Core.Terrain
                 worker.Action = worker.Path.Count <= 1
                     ? WorkerAction.Digging
                     : WorkerAction.MovingToDig;
+                worker.IsTunneling = false;
                 worker.AssignedDigCell = bestCell;
                 _assignedWorkerByCell[bestCell] = worker.Id;
                 UpdateWorldPosition(worker);
@@ -521,9 +549,27 @@ namespace PvpRts.Core.Terrain
             if (worker.Path.Count <= 1 || worker.PathIndex >= worker.Path.Count)
             {
                 worker.Action = WorkerAction.Idle;
+                worker.IsTunneling = false;
                 worker.MoveProgress = 0f;
                 UpdateWorldPosition(worker);
                 return;
+            }
+
+            int nextIndex = worker.PathIndex + 1;
+            if (nextIndex < worker.Path.Count)
+            {
+                TerrainPathStep next = worker.Path[nextIndex];
+                if (!_grid.IsWalkable(next.X, next.Y))
+                {
+                    bool isFinalTarget = nextIndex == worker.Path.Count - 1;
+                    worker.DigCellX = next.X;
+                    worker.DigCellY = next.Y;
+                    worker.Action = WorkerAction.Digging;
+                    worker.IsTunneling = !isFinalTarget;
+                    worker.DigProgress = 0f;
+                    worker.MoveProgress = 0f;
+                    return;
+                }
             }
 
             worker.MoveProgress += MoveSpeedCellsPerSecond * FixedDelta;
@@ -540,6 +586,7 @@ namespace PvpRts.Core.Terrain
             if (worker.PathIndex >= worker.Path.Count - 1)
             {
                 worker.MoveProgress = 0f;
+                worker.IsTunneling = false;
                 worker.Action = worker.Action == WorkerAction.MovingToDig
                     ? WorkerAction.Digging
                     : WorkerAction.Idle;
@@ -557,13 +604,34 @@ namespace PvpRts.Core.Terrain
             }
 
             worker.DigProgress = 0f;
+            bool wasTunneling = worker.IsTunneling;
+            worker.IsTunneling = false;
             int cellIndex = _grid.IndexOf(worker.DigCellX, worker.DigCellY);
-            ClearAssignment(worker);
+
+            if (!wasTunneling)
+            {
+                ClearAssignment(worker);
+            }
+
             RemoveDesignation(cellIndex);
 
             if (_grid.TryDig(worker.DigCellX, worker.DigCellY, out TerrainCellType dugCell))
             {
                 CellDug?.Invoke(worker, dugCell);
+            }
+
+            if (wasTunneling && worker.PathIndex + 1 < worker.Path.Count)
+            {
+                worker.PathIndex++;
+                TerrainPathStep step = worker.Path[worker.PathIndex];
+                worker.CellX = step.X;
+                worker.CellY = step.Y;
+                worker.MoveProgress = 0f;
+                worker.Action = WorkerAction.MovingToDig;
+                worker.DigCellX = -1;
+                worker.DigCellY = -1;
+                UpdateWorldPosition(worker);
+                return;
             }
 
             worker.Action = WorkerAction.Idle;

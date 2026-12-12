@@ -632,8 +632,14 @@ namespace PvpRts.Game.Terrain
                             $"Worker {worker.Id}: moving, path {worker.CurrentPath.Count} cells");
                         break;
                     case WorkerAction.MovingToDig:
+                        int digX = worker.DigCellX >= 0
+                            ? worker.DigCellX
+                            : worker.TargetCellX;
+                        int digY = worker.DigCellY >= 0
+                            ? worker.DigCellY
+                            : worker.TargetCellY;
                         SandboxDebug.Log(
-                            $"Worker {worker.Id}: moving to dig cell ({worker.DigCellX}, {worker.DigCellY})");
+                            $"Worker {worker.Id}: moving to dig cell ({digX}, {digY})");
                         break;
                     case WorkerAction.Digging:
                         SandboxDebug.Log(

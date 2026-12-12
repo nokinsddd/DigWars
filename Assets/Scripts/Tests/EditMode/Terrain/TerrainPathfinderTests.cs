@@ -114,6 +114,24 @@ namespace PvpRts.Tests.EditMode.Terrain
         }
 
         [Test]
+        public void FindPathAllowingDig_ThroughWall_ReturnsTunnelPath()
+        {
+            var grid = new TerrainGrid(10, 10, 2f, 8);
+            for (int y = 0; y < grid.Height; y++)
+            {
+                grid.SetCell(5, y, TerrainCellType.Earth);
+            }
+
+            var pathfinder = new TerrainPathfinder(grid);
+            var normal = new List<TerrainPathStep>();
+            var tunnel = new List<TerrainPathStep>();
+
+            Assert.IsFalse(pathfinder.FindPath(2, 3, 8, 3, normal));
+            Assert.IsTrue(pathfinder.FindPathAllowingDig(2, 3, 8, 3, tunnel));
+            Assert.Greater(tunnel.Count, 6);
+        }
+
+        [Test]
         public void TryFindNearestWalkable_FindsAdjacentCell()
         {
             var grid = new TerrainGrid(8, 8, 2f, 8);

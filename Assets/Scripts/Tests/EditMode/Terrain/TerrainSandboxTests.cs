@@ -91,7 +91,7 @@ namespace PvpRts.Tests.EditMode.Terrain
         }
 
         [Test]
-        public void DigWorker_NoAdjacentWalkableCell_ReturnsFalse()
+        public void DigWorker_NoAdjacentWalkableCell_TunnelsToTarget()
         {
             TerrainSandbox sandbox = CreateSandbox(out TerrainGrid grid);
             WorkerState worker = sandbox.SpawnWorker(0, 2, 2);
@@ -102,7 +102,39 @@ namespace PvpRts.Tests.EditMode.Terrain
             grid.SetCell(6, 1, TerrainCellType.Earth);
             grid.SetCell(6, 3, TerrainCellType.Earth);
 
-            Assert.IsFalse(sandbox.DigWorker(worker.Id, 6, 2));
+            Assert.IsTrue(sandbox.DigWorker(worker.Id, 6, 2));
+
+            for (int i = 0; i < 400; i++)
+            {
+                sandbox.Tick();
+            }
+
+            Assert.AreEqual(TerrainCellType.Empty, grid.GetCell(6, 2));
+            Assert.AreEqual(WorkerAction.Idle, worker.Action);
+        }
+
+        [Test]
+        public void DesignateDigArea_UnreachableTarget_TunnelsToIt()
+        {
+            TerrainSandbox sandbox = CreateSandbox(out TerrainGrid grid);
+            WorkerState worker = sandbox.SpawnWorker(0, 2, 2);
+
+            grid.SetCell(6, 2, TerrainCellType.Earth);
+            grid.SetCell(5, 2, TerrainCellType.Earth);
+            grid.SetCell(7, 2, TerrainCellType.Earth);
+            grid.SetCell(6, 1, TerrainCellType.Earth);
+            grid.SetCell(6, 3, TerrainCellType.Earth);
+
+            Assert.AreEqual(1, sandbox.DesignateDigArea(6, 2, 6, 2));
+
+            for (int i = 0; i < 400; i++)
+            {
+                sandbox.Tick();
+            }
+
+            Assert.AreEqual(TerrainCellType.Empty, grid.GetCell(6, 2));
+            Assert.AreEqual(WorkerAction.Idle, worker.Action);
+            Assert.AreEqual(0, sandbox.DesignationCount);
         }
 
         [Test]

@@ -27,6 +27,7 @@ namespace PvpRts.Core.Terrain
         public int CarriedAmount { get; internal set; }
 
         internal int AssignedDigCell { get; set; } = -1;
+        internal bool IsTunneling { get; set; }
 
         internal readonly List<TerrainPathStep> Path = new List<TerrainPathStep>();
         internal int PathIndex;

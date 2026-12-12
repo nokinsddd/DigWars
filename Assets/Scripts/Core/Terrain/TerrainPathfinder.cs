@@ -10,6 +10,7 @@ namespace PvpRts.Core.Terrain
     public sealed class TerrainPathfinder
     {
         private const int MaxExpandedNodes = 200000;
+        private const int DigCost = 4;
 
         private readonly TerrainGrid _grid;
         private readonly int[] _gScore;
@@ -47,6 +48,31 @@ namespace PvpRts.Core.Terrain
             int goalY,
             List<TerrainPathStep> path)
         {
+            return FindPathInternal(startX, startY, goalX, goalY, path, false);
+        }
+
+        /// <summary>
+        /// Путь с прокладкой через грунт: пустая клетка стоит 1, копаемая — DigCost.
+        /// Нужен рабочему, когда до цели нельзя дойти по готовым тоннелям.
+        /// </summary>
+        public bool FindPathAllowingDig(
+            int startX,
+            int startY,
+            int goalX,
+            int goalY,
+            List<TerrainPathStep> path)
+        {
+            return FindPathInternal(startX, startY, goalX, goalY, path, true);
+        }
+
+        private bool FindPathInternal(
+            int startX,
+            int startY,
+            int goalX,
+            int goalY,
+            List<TerrainPathStep> path,
+            bool allowDig)
+        {
             if (path == null)
             {
                 throw new ArgumentNullException(nameof(path));
@@ -56,8 +82,16 @@ namespace PvpRts.Core.Terrain
 
             if (!_grid.InBounds(startX, startY)
                 || !_grid.InBounds(goalX, goalY)
-                || !_grid.IsWalkable(startX, startY)
-                || !_grid.IsWalkable(goalX, goalY))
+                || !_grid.IsWalkable(startX, startY))
+            {
+                return false;
+            }
+
+            bool goalIsValid = allowDig
+                ? _grid.IsWalkable(goalX, goalY) || _grid.IsDiggable(goalX, goalY)
+                : _grid.IsWalkable(goalX, goalY);
+
+            if (!goalIsValid)
             {
                 return false;
             }
@@ -103,10 +137,10 @@ namespace PvpRts.Core.Terrain
 
                 int x = current % _grid.Width;
                 int y = current / _grid.Width;
-                TryRelax(current, x - 1, y, goalX, goalY);
-                TryRelax(current, x + 1, y, goalX, goalY);
-                TryRelax(current, x, y - 1, goalX, goalY);
-                TryRelax(current, x, y + 1, goalX, goalY);
+                TryRelax(current, x - 1, y, goalX, goalY, allowDig);
+                TryRelax(current, x + 1, y, goalX, goalY, allowDig);
+                TryRelax(current, x, y - 1, goalX, goalY, allowDig);
+                TryRelax(current, x, y + 1, goalX, goalY, allowDig);
             }
 
             return false;
@@ -174,9 +208,31 @@ namespace PvpRts.Core.Terrain
             return false;
         }
 
-        private void TryRelax(int current, int x, int y, int goalX, int goalY)
+        private void TryRelax(
+            int current,
+            int x,
+            int y,
+            int goalX,
+            int goalY,
+            bool allowDig)
         {
-            if (!_grid.InBounds(x, y) || !_grid.IsWalkable(x, y))
+            if (!_grid.InBounds(x, y))
+            {
+                return;
+            }
+
+            TerrainCellType cell = _grid.GetCell(x, y);
+            int stepCost;
+
+            if (cell == TerrainCellType.Empty)
+            {
+                stepCost = 1;
+            }
+            else if (allowDig && cell.IsDiggable())
+            {
+                stepCost = DigCost;
+            }
+            else
             {
                 return;
             }
@@ -187,7 +243,7 @@ namespace PvpRts.Core.Terrain
                 return;
             }
 
-            int tentative = _gScore[current] + 1;
+            int tentative = _gScore[current] + stepCost;
             if (tentative >= _gScore[index])
             {
                 return;
