@@ -8,6 +8,8 @@ namespace PvpRts.Core.Sim
         Idle = 0,
         Moving = 1,
         MovingToDig = 2,
-        Digging = 3
+        Digging = 3,
+        MovingToBuild = 4,
+        Building = 5
     }
 }

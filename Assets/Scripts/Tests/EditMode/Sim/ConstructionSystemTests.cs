@@ -9,7 +9,7 @@ namespace PvpRts.Tests.EditMode.Sim
     public sealed class ConstructionSystemTests
     {
         [Test]
-        public void PlaceBuilding_SpendsResourcesAndBuildsOverTime()
+        public void PlaceBuilding_SpendsResourcesAndCreatesFoundation()
         {
             var grid = new TerrainGrid(16, 16, 4f, 8);
             var world = new World(16, 8);
@@ -31,13 +31,49 @@ namespace PvpRts.Tests.EditMode.Sim
             Assert.AreEqual(50, world.GetResource(0, ResourceType.Gold));
             Assert.AreEqual(25, world.GetResource(0, ResourceType.Metal));
             Assert.IsFalse(world.GetBuildingRef(buildingId).IsConstructed);
+            Assert.AreEqual(0f, world.GetBuildingRef(buildingId).ConstructionProgress);
+        }
 
-            for (int i = 0; i < 320; i++)
+        [Test]
+        public void WorkerBuildSystem_WorkerBuildsBarracks()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var catalog = SimTestData.BuildingCatalog();
+            var factory = new BuildingFactory(catalog);
+            var construction = new ConstructionSystem(grid, catalog, factory);
+            world.AddResource(0, ResourceType.Gold, 200);
+            world.AddResource(0, ResourceType.Metal, 100);
+
+            EntityId worker = world.CreateUnit(SimTestData.WorkerState(cellX: 2, cellY: 2));
+            Assert.IsTrue(construction.TryPlaceBuilding(
+                world,
+                SimTestData.BarracksId,
+                0,
+                5,
+                5,
+                out EntityId buildingId));
+            ref UnitState unit = ref world.GetUnitRef(worker);
+            unit.Order = new UnitOrder(
+                UnitOrderType.Build,
+                5,
+                5,
+                buildingId);
+
+            var unitCatalog = SimTestData.WorkerCatalog();
+            var buildSystem = new WorkerBuildSystem(
+                grid,
+                new TerrainPathfinder(grid),
+                unitCatalog,
+                catalog);
+
+            for (int i = 0; i < 500; i++)
             {
-                system.Tick(world);
+                buildSystem.Tick(world);
             }
 
             Assert.IsTrue(world.GetBuildingRef(buildingId).IsConstructed);
+            Assert.IsFalse(world.GetUnitRef(worker).Order.HasOrder);
         }
 
         [Test]

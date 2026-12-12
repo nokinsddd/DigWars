@@ -22,7 +22,8 @@ namespace PvpRts.Tests.EditMode.Sim
                 digSeconds: 1.2f,
                 goldCost: 50,
                 metalCost: 0,
-                productionSeconds: 6f);
+                productionSeconds: 6f,
+                buildPower: 1f);
         }
 
         public static UnitDefinitionCatalog WorkerCatalog()

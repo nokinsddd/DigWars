@@ -173,6 +173,12 @@ namespace PvpRts.Editor.Terrain
                 productionSeconds.floatValue = 6f;
             }
 
+            SerializedProperty buildPower = serialized.FindProperty("_buildPower");
+            if (buildPower != null)
+            {
+                buildPower.floatValue = 1f;
+            }
+
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();

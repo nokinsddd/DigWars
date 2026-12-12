@@ -52,6 +52,7 @@ namespace PvpRts.Game.Terrain
         private readonly List<UnitView> _selectedViews = new List<UnitView>();
         private readonly List<UnitView> _selectionCandidates = new List<UnitView>();
         private readonly List<UnitView> _selectionBuffer = new List<UnitView>();
+        private readonly List<EntityId> _builders = new List<EntityId>(2);
         private readonly List<UnitActivity> _lastActivities = new List<UnitActivity>();
         private readonly List<Material> _teamMaterials = new List<Material>();
         private readonly List<int> _designationBuffer = new List<int>();
@@ -70,9 +71,11 @@ namespace PvpRts.Game.Terrain
         private TerrainDigPlanner _digPlanner;
         private UnitPathStore _movementPaths;
         private UnitPathStore _digPaths;
+        private UnitPathStore _buildPaths;
         private WorkerMovementSystem _movementSystem;
         private TerrainDigSystem _digSystem;
         private DigDesignationSystem _designationSystem;
+        private WorkerBuildSystem _buildSystem;
         private WorkerHaulSystem _haulSystem;
         private RefineryConversionSystem _conversionSystem;
         private ProductionSystem _productionSystem;
@@ -546,9 +549,73 @@ namespace PvpRts.Game.Terrain
                 player,
                 cellX,
                 cellY);
+            AssignBuilders(buildingId, player, cellX, cellY);
             SimulationDebug.Log(
                 $"Barracks {buildingId.Index} construction started at ({cellX}, {cellY})");
             return true;
+        }
+
+        private void AssignBuilders(
+            EntityId buildingId,
+            int player,
+            int cellX,
+            int cellY)
+        {
+            _builders.Clear();
+
+            for (int i = 0; i < _selectedViews.Count && _builders.Count < 4; i++)
+            {
+                UnitView view = _selectedViews[i];
+                if (view != null && view.OwnerPlayer == player)
+                {
+                    _builders.Add(view.UnitId);
+                }
+            }
+
+            if (_builders.Count == 0)
+            {
+                for (int i = 0; i < World.UnitCount && _builders.Count < 2; i++)
+                {
+                    UnitState unit = World.GetUnitAt(i);
+                    if (unit.OwnerPlayer != player
+                        || !unit.IsAlive
+                        || unit.Order.HasOrder
+                        || unit.CargoAmount > 0)
+                    {
+                        continue;
+                    }
+
+                    _builders.Add(unit.Id);
+                }
+            }
+
+            for (int i = 0; i < _builders.Count; i++)
+            {
+                EntityId unitId = _builders[i];
+                if (!World.TryGetUnit(unitId, out UnitState unit)
+                    || !unit.IsAlive)
+                {
+                    continue;
+                }
+
+                ref UnitState unitRef = ref World.GetUnitRef(unitId);
+                unitRef.Order = new UnitOrder(
+                    UnitOrderType.Build,
+                    cellX,
+                    cellY,
+                    buildingId);
+                unitRef.IsHauling = false;
+                unitRef.TargetCellX = cellX;
+                unitRef.TargetCellY = cellY;
+
+                SimulationDebug.Log(
+                    $"Unit {unitId.Index}: assigned to build building {buildingId.Index}");
+            }
+
+            if (_builders.Count == 0)
+            {
+                SimulationDebug.Warn("No free workers available to build barracks");
+            }
         }
 
         private EntityId FindBuilding(int player, BuildingType type)
@@ -833,6 +900,7 @@ namespace PvpRts.Game.Terrain
             _resourceYield = _economySettings.ToResourceYield();
             _movementPaths = new UnitPathStore(grid.CellCount);
             _digPaths = new UnitPathStore(grid.CellCount);
+            _buildPaths = new UnitPathStore(grid.CellCount);
             _pathfinderShared = new TerrainPathfinder(grid);
             _digPlanner = new TerrainDigPlanner(grid, _pathfinderShared);
             _movementSystem = new WorkerMovementSystem(
@@ -856,6 +924,12 @@ namespace PvpRts.Game.Terrain
                 _pathfinderShared,
                 _buildingCatalog,
                 _designationSystem);
+            _buildSystem = new WorkerBuildSystem(
+                grid,
+                _pathfinderShared,
+                _catalog,
+                _buildingCatalog,
+                _buildPaths);
             _conversionSystem = new RefineryConversionSystem(_buildingCatalog);
             _productionSystem = new ProductionSystem(
                 grid,
@@ -867,11 +941,11 @@ namespace PvpRts.Game.Terrain
                 _buildingCatalog,
                 _buildingFactory);
 
-            _bootstrap.Pipeline.AddSystem(_constructionSystem);
             _bootstrap.Pipeline.AddSystem(_productionSystem);
             _bootstrap.Pipeline.AddSystem(_designationSystem);
             _bootstrap.Pipeline.AddSystem(_movementSystem);
             _bootstrap.Pipeline.AddSystem(_digSystem);
+            _bootstrap.Pipeline.AddSystem(_buildSystem);
             _bootstrap.Pipeline.AddSystem(_haulSystem);
             _bootstrap.Pipeline.AddSystem(_conversionSystem);
 
@@ -1239,6 +1313,14 @@ namespace PvpRts.Game.Terrain
                     case UnitActivity.Digging:
                         SimulationDebug.Log(
                             $"Unit {unit.Id.Index}: digging ({unit.DigCellX}, {unit.DigCellY})");
+                        break;
+                    case UnitActivity.MovingToBuild:
+                        SimulationDebug.Log(
+                            $"Unit {unit.Id.Index}: moving to build ({unit.Order.CellX}, {unit.Order.CellY})");
+                        break;
+                    case UnitActivity.Building:
+                        SimulationDebug.Log(
+                            $"Unit {unit.Id.Index}: building ({unit.Order.CellX}, {unit.Order.CellY})");
                         break;
                     case UnitActivity.Idle:
                         SimulationDebug.Log(

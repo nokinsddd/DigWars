@@ -18,6 +18,7 @@ namespace PvpRts.Core.Sim
         public int GoldCost { get; }
         public int MetalCost { get; }
         public float ProductionSeconds { get; }
+        public float BuildPower { get; }
 
         public UnitDefinition(
             string id,
@@ -29,7 +30,8 @@ namespace PvpRts.Core.Sim
             float digSeconds = 0f,
             int goldCost = 0,
             int metalCost = 0,
-            float productionSeconds = 0f)
+            float productionSeconds = 0f,
+            float buildPower = 0f)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -85,6 +87,13 @@ namespace PvpRts.Core.Sim
                 throw new ArgumentOutOfRangeException(nameof(productionSeconds));
             }
 
+            if (buildPower < 0f
+                || float.IsNaN(buildPower)
+                || float.IsInfinity(buildPower))
+            {
+                throw new ArgumentOutOfRangeException(nameof(buildPower));
+            }
+
             Id = id;
             Type = type;
             MaxHealth = maxHealth;
@@ -95,6 +104,7 @@ namespace PvpRts.Core.Sim
             GoldCost = goldCost;
             MetalCost = metalCost;
             ProductionSeconds = productionSeconds;
+            BuildPower = buildPower;
         }
 
         private static bool IsPositiveFinite(float value)

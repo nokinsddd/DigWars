@@ -5,10 +5,10 @@ using PvpRts.Core.Terrain;
 namespace PvpRts.Core.Sim
 {
     /// <summary>
-    /// Постановка зданий и постепенное строительство.
-    /// В текущем MVP строительство идёт по времени; рабочие-строители — следующий шаг.
+    /// Постановка зданий. Проверяет клетку, занятость и стоимость;
+    /// прогресс строительства ведут рабочие через WorkerBuildSystem.
     /// </summary>
-    public sealed class ConstructionSystem : ISimSystem
+    public sealed class ConstructionSystem
     {
         private readonly TerrainGrid _grid;
         private readonly BuildingDefinitionCatalog _catalog;
@@ -62,39 +62,6 @@ namespace PvpRts.Core.Sim
                 cellY,
                 definition.BuildSeconds <= 0f);
             return true;
-        }
-
-        public void Tick(World world)
-        {
-            ReadOnlySpan<BuildingState> buildings = world.Buildings;
-
-            for (int i = 0; i < buildings.Length; i++)
-            {
-                BuildingState snapshot = buildings[i];
-                if (!snapshot.IsAlive || snapshot.IsConstructed)
-                {
-                    continue;
-                }
-
-                BuildingDefinition definition = _catalog.Get(snapshot.DefinitionIndex);
-                ref BuildingState building = ref world.GetBuildingRef(snapshot.Id);
-
-                if (definition.BuildSeconds <= 0f)
-                {
-                    building.IsConstructed = true;
-                    building.ConstructionProgress = 1f;
-                    continue;
-                }
-
-                building.ConstructionProgress += SimulationTime.TickSeconds
-                    / definition.BuildSeconds;
-
-                if (building.ConstructionProgress >= 1f)
-                {
-                    building.ConstructionProgress = 1f;
-                    building.IsConstructed = true;
-                }
-            }
         }
 
         private static bool HasBuildingAt(World world, int cellX, int cellY)

@@ -22,3 +22,4 @@ MonoBehaviour:
   _goldCost: 50
   _metalCost: 0
   _productionSeconds: 6
+  _buildPower: 1

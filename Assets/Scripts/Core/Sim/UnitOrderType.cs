@@ -7,6 +7,7 @@ namespace PvpRts.Core.Sim
     {
         None = 0,
         Move = 1,
-        Dig = 2
+        Dig = 2,
+        Build = 3
     }
 }

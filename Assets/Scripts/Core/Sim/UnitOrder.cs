@@ -11,17 +11,23 @@ namespace PvpRts.Core.Sim
         public UnitOrderType Type { get; }
         public int CellX { get; }
         public int CellY { get; }
+        public EntityId Building { get; }
 
         public bool HasOrder
         {
             get { return Type != UnitOrderType.None; }
         }
 
-        public UnitOrder(UnitOrderType type, int cellX, int cellY)
+        public UnitOrder(
+            UnitOrderType type,
+            int cellX,
+            int cellY,
+            EntityId building = default)
         {
             Type = type;
             CellX = cellX;
             CellY = cellY;
+            Building = building;
         }
     }
 }
