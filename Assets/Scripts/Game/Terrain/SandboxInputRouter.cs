@@ -17,6 +17,11 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private float _minZoom = 60f;
         [SerializeField] private float _maxZoom = 420f;
         private bool _digMode;
+        private bool _draggingDig;
+        private int _dragStartX;
+        private int _dragStartY;
+        private int _dragEndX;
+        private int _dragEndY;
 
         public void Configure(TerrainSandboxController controller, Camera targetCamera)
         {
@@ -63,11 +68,28 @@ namespace PvpRts.Game.Terrain
             {
                 _digMode = !_digMode;
                 SandboxDebug.Log(_digMode ? "Dig mode ON" : "Dig mode OFF");
+
+                if (!_digMode)
+                {
+                    CancelDigDrag();
+                }
             }
 
-            if (mouse.leftButton.wasPressedThisFrame)
+            if (_digMode)
             {
-                HandleLeftClick(mouse);
+                HandleDigDrag(mouse);
+            }
+            else
+            {
+                if (mouse.leftButton.wasPressedThisFrame)
+                {
+                    HandleLeftClick(mouse);
+                }
+
+                if (_draggingDig)
+                {
+                    CancelDigDrag();
+                }
             }
 
             if (mouse.rightButton.wasPressedThisFrame)
@@ -78,6 +100,7 @@ namespace PvpRts.Game.Terrain
             if (keyboard.escapeKey.wasPressedThisFrame)
             {
                 _digMode = false;
+                CancelDigDrag();
                 _controller.ClearSelection();
             }
         }
@@ -130,6 +153,85 @@ namespace PvpRts.Game.Terrain
             }
         }
 
+        private void HandleDigDrag(Mouse mouse)
+        {
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                BeginDigDrag(mouse);
+            }
+            else if (_draggingDig && mouse.leftButton.isPressed)
+            {
+                UpdateDigDrag(mouse);
+            }
+
+            if (_draggingDig && mouse.leftButton.wasReleasedThisFrame)
+            {
+                EndDigDrag();
+            }
+        }
+
+        private void BeginDigDrag(Mouse mouse)
+        {
+            if (!TryRaycast(mouse, out RaycastHit hit)
+                || hit.collider.GetComponentInParent<WorkerView>() != null
+                || !_controller.TryGetCell(hit.point, out int cellX, out int cellY))
+            {
+                SandboxDebug.Log("Dig drag: no valid terrain cell under cursor");
+                return;
+            }
+
+            _draggingDig = true;
+            _dragStartX = cellX;
+            _dragStartY = cellY;
+            _dragEndX = cellX;
+            _dragEndY = cellY;
+            _controller.ShowDigDrag(_dragStartX, _dragStartY, _dragEndX, _dragEndY);
+            SandboxDebug.Log($"Dig drag start: ({cellX}, {cellY})");
+        }
+
+        private void UpdateDigDrag(Mouse mouse)
+        {
+            if (!TryRaycast(mouse, out RaycastHit hit)
+                || !_controller.TryGetCell(hit.point, out int cellX, out int cellY))
+            {
+                return;
+            }
+
+            _dragEndX = cellX;
+            _dragEndY = cellY;
+            _controller.ShowDigDrag(_dragStartX, _dragStartY, _dragEndX, _dragEndY);
+        }
+
+        private void EndDigDrag()
+        {
+            if (!_draggingDig)
+            {
+                return;
+            }
+
+            _draggingDig = false;
+            _controller.DesignateDigArea(
+                _dragStartX,
+                _dragStartY,
+                _dragEndX,
+                _dragEndY);
+            _controller.HideDigDrag();
+            SandboxDebug.Log(
+                $"Dig drag finished: ({_dragStartX}, {_dragStartY}) -> ({_dragEndX}, {_dragEndY})");
+        }
+
+        private void CancelDigDrag()
+        {
+            if (!_draggingDig)
+            {
+                return;
+            }
+
+            _draggingDig = false;
+            _controller.HideDigDrag();
+            SandboxDebug.Log("Dig drag cancelled");
+        }
+
         private void HandleLeftClick(Mouse mouse)
         {
             if (!TryRaycast(mouse, out RaycastHit hit))
@@ -144,17 +246,6 @@ namespace PvpRts.Game.Terrain
             {
                 SandboxDebug.Log($"Click: worker {worker.Worker.Id}");
                 _controller.SelectWorker(worker);
-                return;
-            }
-
-            if (_digMode)
-            {
-                if (_controller.TryGetCell(hit.point, out int cellX, out int cellY))
-                {
-                    SandboxDebug.Log($"Click: DIG target cell ({cellX}, {cellY})");
-                }
-
-                _controller.IssueDig(hit.point);
                 return;
             }
 

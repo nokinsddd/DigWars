@@ -34,7 +34,11 @@ namespace PvpRts.Game.Terrain
         private TerrainChunkRenderer _chunkRenderer;
         private TerrainSandbox _sandbox;
         private LineRenderer _pathLine;
+        private LineRenderer _digDragLine;
         private Material _pathMaterial;
+        private TerrainDigOverlay _digOverlay;
+        private readonly List<int> _designationBuffer = new List<int>();
+        private int _lastDesignationVersion = -1;
         private WorkerView _selectedView;
         private float _accumulator;
         private bool _initialized;
@@ -126,10 +130,13 @@ namespace PvpRts.Game.Terrain
             TrackWorkerActions();
             UpdateWorkerViews();
             UpdatePathLine();
+            RefreshDigOverlayIfNeeded();
         }
 
         private void OnDestroy()
         {
+            _digOverlay?.Dispose();
+
             if (_sandbox != null)
             {
                 _sandbox.CellDug -= OnCellDug;
@@ -242,6 +249,76 @@ namespace PvpRts.Game.Terrain
             return issued;
         }
 
+        public int DesignateDigArea(int startX, int startY, int endX, int endY)
+        {
+            HideDigDrag();
+            int added = _sandbox.DesignateDigArea(startX, startY, endX, endY);
+            _lastDesignationVersion = -1;
+            RefreshDigOverlayIfNeeded();
+
+            SandboxDebug.Log(
+                $"Dig designation: +{added} cells, {_sandbox.DesignationCount} total");
+
+            if (added == 0)
+            {
+                SandboxDebug.Warn("Dig designation: no diggable cells in the selected area");
+            }
+
+            return added;
+        }
+
+        public void ShowDigDrag(int startX, int startY, int endX, int endY)
+        {
+            if (_digDragLine == null || Grid == null)
+            {
+                return;
+            }
+
+            int minX = Mathf.Min(startX, endX);
+            int maxX = Mathf.Max(startX, endX);
+            int minY = Mathf.Min(startY, endY);
+            int maxY = Mathf.Max(startY, endY);
+            TerrainGrid grid = Grid;
+
+            float x0 = grid.OriginX + minX * grid.CellSize;
+            float x1 = grid.OriginX + (maxX + 1) * grid.CellSize;
+            float z0 = grid.OriginY + minY * grid.CellSize;
+            float z1 = grid.OriginY + (maxY + 1) * grid.CellSize;
+            const float height = 0.35f;
+
+            _digDragLine.positionCount = 4;
+            _digDragLine.SetPosition(0, new Vector3(x0, height, z0));
+            _digDragLine.SetPosition(1, new Vector3(x0, height, z1));
+            _digDragLine.SetPosition(2, new Vector3(x1, height, z1));
+            _digDragLine.SetPosition(3, new Vector3(x1, height, z0));
+            _digDragLine.enabled = true;
+        }
+
+        public void HideDigDrag()
+        {
+            if (_digDragLine != null)
+            {
+                _digDragLine.enabled = false;
+            }
+        }
+
+        private void RefreshDigOverlayIfNeeded()
+        {
+            if (_sandbox == null || _digOverlay == null)
+            {
+                return;
+            }
+
+            if (_lastDesignationVersion == _sandbox.DesignationVersion)
+            {
+                return;
+            }
+
+            _lastDesignationVersion = _sandbox.DesignationVersion;
+            _sandbox.CopyDesignatedCells(_designationBuffer);
+            _digOverlay.Refresh(Grid, _designationBuffer);
+        }
+
         public bool TryGetCell(Vector3 worldPoint, out int cellX, out int cellY)
         {
             TerrainGrid grid = Grid;
@@ -281,6 +358,10 @@ namespace PvpRts.Game.Terrain
             CreateSpawnPads(map);
             SpawnWorkers(map);
             CreatePathLine();
+            CreateDigDragLine();
+
+            _digOverlay = new TerrainDigOverlay();
+            _digOverlay.Initialize(transform);
 
             if (_workerViews.Count > 0)
             {
@@ -369,6 +450,22 @@ namespace PvpRts.Game.Terrain
             _pathLine.endColor = new Color(1f, 0.82f, 0.28f, 0.9f);
             _pathLine.numCapVertices = 0;
             _pathLine.enabled = false;
+        }
+
+        private void CreateDigDragLine()
+        {
+            var lineObject = new GameObject("Dig Drag");
+            lineObject.transform.SetParent(transform, false);
+
+            _digDragLine = lineObject.AddComponent<LineRenderer>();
+            _digDragLine.sharedMaterial = _pathMaterial;
+            _digDragLine.useWorldSpace = true;
+            _digDragLine.loop = true;
+            _digDragLine.widthMultiplier = 0.35f;
+            _digDragLine.startColor = new Color(1f, 0.75f, 0.25f, 1f);
+            _digDragLine.endColor = new Color(1f, 0.75f, 0.25f, 1f);
+            _digDragLine.positionCount = 4;
+            _digDragLine.enabled = false;
         }
 
         private void UpdateWorkerViews()
