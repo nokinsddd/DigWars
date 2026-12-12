@@ -12,6 +12,7 @@ namespace PvpRts.Game.Terrain
         private const float BodyHeight = 2.6f;
 
         private Vector3 _baseScale;
+        private GameObject _selectionRing;
 
         public EntityId UnitId { get; private set; }
         public int OwnerPlayer { get; private set; }
@@ -20,7 +21,8 @@ namespace PvpRts.Game.Terrain
             Transform parent,
             EntityId unitId,
             int ownerPlayer,
-            Material material)
+            Material material,
+            Material selectionMaterial)
         {
             GameObject unitObject = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             unitObject.name = $"Unit {unitId.Index} P{ownerPlayer + 1}";
@@ -37,6 +39,33 @@ namespace PvpRts.Game.Terrain
             view.UnitId = unitId;
             view.OwnerPlayer = ownerPlayer;
             view._baseScale = unitObject.transform.localScale;
+
+            GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            ring.name = "Selection Ring";
+            ring.transform.SetParent(unitObject.transform, false);
+            ring.transform.localPosition = new Vector3(
+                0f,
+                -1f + 0.06f / BodyHeight,
+                0f);
+            ring.transform.localScale = new Vector3(
+                1.8f,
+                0.03f / BodyHeight,
+                1.8f);
+
+            Collider ringCollider = ring.GetComponent<Collider>();
+            if (ringCollider != null)
+            {
+                Object.Destroy(ringCollider);
+            }
+
+            MeshRenderer ringRenderer = ring.GetComponent<MeshRenderer>();
+            if (ringRenderer != null && selectionMaterial != null)
+            {
+                ringRenderer.sharedMaterial = selectionMaterial;
+            }
+
+            ring.SetActive(false);
+            view._selectionRing = ring;
             return view;
         }
 
@@ -50,6 +79,11 @@ namespace PvpRts.Game.Terrain
             transform.localScale = selected
                 ? new Vector3(_baseScale.x * 1.25f, _baseScale.y, _baseScale.z * 1.25f)
                 : _baseScale;
+
+            if (_selectionRing != null)
+            {
+                _selectionRing.SetActive(selected);
+            }
         }
     }
 }

@@ -30,6 +30,7 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private int _extraCavityMinRadius = 2;
         [SerializeField] private int _extraCavityMaxRadius = 14;
         [SerializeField] private int _centralCavityRadius = 8;
+        [SerializeField] private int _workersPerPlayer = 3;
         [SerializeField] private Material _terrainMaterial;
         [SerializeField] private UnitDefinitionAsset _workerDefinition;
         [SerializeField] private GameBootstrap _bootstrap;
@@ -37,6 +38,9 @@ namespace PvpRts.Game.Terrain
         private Camera _camera;
 
         private readonly List<UnitView> _unitViews = new List<UnitView>();
+        private readonly List<UnitView> _selectedViews = new List<UnitView>();
+        private readonly List<UnitView> _selectionCandidates = new List<UnitView>();
+        private readonly List<UnitView> _selectionBuffer = new List<UnitView>();
         private readonly List<UnitActivity> _lastActivities = new List<UnitActivity>();
         private readonly List<Material> _teamMaterials = new List<Material>();
         private readonly List<int> _designationBuffer = new List<int>();
@@ -57,12 +61,15 @@ namespace PvpRts.Game.Terrain
         private DigDesignationSystem _designationSystem;
         private LineRenderer _pathLine;
         private LineRenderer _digDragLine;
+        private LineRenderer _selectionDragLine;
         private Material _pathMaterial;
+        private Material _selectionMaterial;
         private TerrainDigOverlay _digOverlay;
         private TerrainDigOverlay _digPreviewOverlay;
         private TerrainDigOverlay _cancelPreviewOverlay;
         private int _lastDesignationVersion = -1;
-        private UnitView _selectedView;
+        private UnitView _primaryView;
+        private int _activeOwnerPlayer;
         private bool _initialized;
 
         public World World
@@ -87,7 +94,12 @@ namespace PvpRts.Game.Terrain
 
         public UnitView SelectedView
         {
-            get { return _selectedView; }
+            get { return _primaryView; }
+        }
+
+        public int SelectedCount
+        {
+            get { return _selectedViews.Count; }
         }
 
         public float MapSize
@@ -179,6 +191,7 @@ namespace PvpRts.Game.Terrain
             _cancelPreviewOverlay?.Dispose();
             _chunkRenderer?.Dispose();
             DestroySafe(_pathMaterial);
+            DestroySafe(_selectionMaterial);
 
             for (int i = 0; i < _teamMaterials.Count; i++)
             {
@@ -188,41 +201,151 @@ namespace PvpRts.Game.Terrain
 
         public void SelectUnit(UnitView view)
         {
-            if (_selectedView == view)
+            if (view == null)
+            {
+                ClearSelection();
+                return;
+            }
+
+            _selectionBuffer.Clear();
+            _selectionBuffer.Add(view);
+            ApplySelection(_selectionBuffer, view.OwnerPlayer);
+        }
+
+        public void SelectUnitsInRect(Vector2 screenStart, Vector2 screenEnd)
+        {
+            if (_camera == null)
             {
                 return;
             }
 
-            if (_selectedView != null)
+            float minX = Mathf.Min(screenStart.x, screenEnd.x);
+            float maxX = Mathf.Max(screenStart.x, screenEnd.x);
+            float minY = Mathf.Min(screenStart.y, screenEnd.y);
+            float maxY = Mathf.Max(screenStart.y, screenEnd.y);
+            var rect = Rect.MinMaxRect(minX, minY, maxX, maxY);
+
+            _selectionCandidates.Clear();
+            for (int i = 0; i < _unitViews.Count; i++)
             {
-                _selectedView.SetSelected(false);
+                UnitView view = _unitViews[i];
+                if (!World.TryGetUnit(view.UnitId, out UnitState unit))
+                {
+                    continue;
+                }
+
+                Vector3 screen = _camera.WorldToScreenPoint(
+                    new Vector3(unit.WorldX, view.transform.position.y, unit.WorldZ));
+                if (screen.z <= 0f
+                    || screen.x < rect.xMin
+                    || screen.x > rect.xMax
+                    || screen.y < rect.yMin
+                    || screen.y > rect.yMax)
+                {
+                    continue;
+                }
+
+                _selectionCandidates.Add(view);
             }
 
-            _selectedView = view;
-            if (_selectedView != null)
+            if (_selectionCandidates.Count == 0)
             {
-                _selectedView.SetSelected(true);
-                SimulationDebug.Log(
-                    $"Selected unit {_selectedView.UnitId.Index} (P{_selectedView.OwnerPlayer + 1})");
-            }
-            else
-            {
-                SimulationDebug.Log("Selection cleared");
+                ClearSelection();
+                SimulationDebug.Log("Selection box: no units");
+                return;
             }
 
-            UpdatePathLine();
+            int ownerPlayer = _primaryView != null
+                ? _activeOwnerPlayer
+                : _selectionCandidates[0].OwnerPlayer;
+
+            _selectionBuffer.Clear();
+            for (int i = 0; i < _selectionCandidates.Count; i++)
+            {
+                UnitView view = _selectionCandidates[i];
+                if (view.OwnerPlayer == ownerPlayer)
+                {
+                    _selectionBuffer.Add(view);
+                }
+            }
+
+            if (_selectionBuffer.Count == 0)
+            {
+                ownerPlayer = _selectionCandidates[0].OwnerPlayer;
+                for (int i = 0; i < _selectionCandidates.Count; i++)
+                {
+                    UnitView view = _selectionCandidates[i];
+                    if (view.OwnerPlayer == ownerPlayer)
+                    {
+                        _selectionBuffer.Add(view);
+                    }
+                }
+            }
+
+            ApplySelection(_selectionBuffer, ownerPlayer);
         }
 
         public void ClearSelection()
         {
-            SelectUnit(null);
+            if (_selectedViews.Count == 0)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _selectedViews.Count; i++)
+            {
+                if (_selectedViews[i] != null)
+                {
+                    _selectedViews[i].SetSelected(false);
+                }
+            }
+
+            _selectedViews.Clear();
+            _primaryView = null;
+            SimulationDebug.Log("Selection cleared");
+            UpdatePathLine();
+        }
+
+        private void ApplySelection(List<UnitView> units, int ownerPlayer)
+        {
+            for (int i = 0; i < _selectedViews.Count; i++)
+            {
+                if (_selectedViews[i] != null)
+                {
+                    _selectedViews[i].SetSelected(false);
+                }
+            }
+
+            _selectedViews.Clear();
+            _primaryView = null;
+            _activeOwnerPlayer = ownerPlayer;
+
+            for (int i = 0; i < units.Count; i++)
+            {
+                UnitView view = units[i];
+                if (view == null)
+                {
+                    continue;
+                }
+
+                _selectedViews.Add(view);
+                view.SetSelected(true);
+                if (_primaryView == null)
+                {
+                    _primaryView = view;
+                }
+            }
+
+            SimulationDebug.Log(
+                $"Selected {_selectedViews.Count} unit(s) P{ownerPlayer + 1}");
+            UpdatePathLine();
         }
 
         public bool IssueMove(Vector3 worldPoint)
         {
-            if (_selectedView == null)
+            if (_selectedViews.Count == 0)
             {
-                SimulationDebug.Warn("MOVE ignored: no selected unit");
+                SimulationDebug.Warn("MOVE ignored: no selected units");
                 return false;
             }
 
@@ -233,21 +356,44 @@ namespace PvpRts.Game.Terrain
                 return false;
             }
 
-            Commands.Enqueue(SimCommand.Move(
-                _selectedView.UnitId,
-                _selectedView.OwnerPlayer,
-                cellX,
-                cellY));
+            for (int i = 0; i < _selectedViews.Count; i++)
+            {
+                UnitView view = _selectedViews[i];
+                int targetX = cellX;
+                int targetY = cellY;
+
+                if (i > 0)
+                {
+                    Grid.GetNeighbor(
+                        cellX,
+                        cellY,
+                        (i - 1) % TerrainHex.NeighborCount,
+                        out int neighborX,
+                        out int neighborY);
+                    if (Grid.IsWalkable(neighborX, neighborY))
+                    {
+                        targetX = neighborX;
+                        targetY = neighborY;
+                    }
+                }
+
+                Commands.Enqueue(SimCommand.Move(
+                    view.UnitId,
+                    view.OwnerPlayer,
+                    targetX,
+                    targetY));
+            }
+
             SimulationDebug.Log(
-                $"MOVE unit {_selectedView.UnitId.Index} -> cell ({cellX}, {cellY})");
+                $"MOVE {_selectedViews.Count} unit(s) -> cell ({cellX}, {cellY})");
             return true;
         }
 
         public bool IssueDig(Vector3 worldPoint)
         {
-            if (_selectedView == null)
+            if (_selectedViews.Count == 0)
             {
-                SimulationDebug.Warn("DIG ignored: no selected unit");
+                SimulationDebug.Warn("DIG ignored: no selected units");
                 return false;
             }
 
@@ -258,27 +404,35 @@ namespace PvpRts.Game.Terrain
                 return false;
             }
 
-            Commands.Enqueue(SimCommand.Dig(
-                _selectedView.UnitId,
-                _selectedView.OwnerPlayer,
-                cellX,
-                cellY));
+            for (int i = 0; i < _selectedViews.Count; i++)
+            {
+                UnitView view = _selectedViews[i];
+                Commands.Enqueue(SimCommand.Dig(
+                    view.UnitId,
+                    view.OwnerPlayer,
+                    cellX,
+                    cellY));
+            }
+
             SimulationDebug.Log(
-                $"DIG unit {_selectedView.UnitId.Index} -> cell ({cellX}, {cellY})");
+                $"DIG {_selectedViews.Count} unit(s) -> cell ({cellX}, {cellY})");
             return true;
         }
 
         public bool IssueStop()
         {
-            if (_selectedView == null)
+            if (_selectedViews.Count == 0)
             {
                 return false;
             }
 
-            Commands.Enqueue(SimCommand.Stop(
-                _selectedView.UnitId,
-                _selectedView.OwnerPlayer));
-            SimulationDebug.Log($"STOP unit {_selectedView.UnitId.Index}");
+            for (int i = 0; i < _selectedViews.Count; i++)
+            {
+                UnitView view = _selectedViews[i];
+                Commands.Enqueue(SimCommand.Stop(view.UnitId, view.OwnerPlayer));
+            }
+
+            SimulationDebug.Log($"STOP {_selectedViews.Count} unit(s)");
             return true;
         }
 
@@ -300,7 +454,9 @@ namespace PvpRts.Game.Terrain
         {
             HideDigDrag();
             BuildScreenSelection(screenStart, screenEnd, _areaBuffer, out _);
-            int ownerPlayer = _selectedView != null ? _selectedView.OwnerPlayer : 0;
+            int ownerPlayer = _primaryView != null
+                ? _primaryView.OwnerPlayer
+                : _activeOwnerPlayer;
             int added = _designationSystem.DesignateCells(ownerPlayer, _areaBuffer);
             _lastDesignationVersion = -1;
             RefreshDigOverlayIfNeeded();
@@ -359,7 +515,7 @@ namespace PvpRts.Game.Terrain
             }
 
             _digPreviewOverlay.Refresh(grid, _dragPreviewBuffer);
-            ShowScreenSelectionBox(screenStart, screenEnd, maxHeight);
+            ShowScreenBox(_digDragLine, screenStart, screenEnd, maxHeight + 0.3f);
         }
 
         public void HideDigDrag()
@@ -384,7 +540,20 @@ namespace PvpRts.Game.Terrain
                 _areaBuffer,
                 _cancelPreviewBuffer);
             _cancelPreviewOverlay.Refresh(Grid, _cancelPreviewBuffer);
-            ShowScreenSelectionBox(screenStart, screenEnd, maxHeight);
+            ShowScreenBox(_digDragLine, screenStart, screenEnd, maxHeight + 0.3f);
+        }
+
+        public void ShowSelectionDrag(Vector2 screenStart, Vector2 screenEnd)
+        {
+            ShowScreenBox(_selectionDragLine, screenStart, screenEnd, 8.5f);
+        }
+
+        public void HideSelectionDrag()
+        {
+            if (_selectionDragLine != null)
+            {
+                _selectionDragLine.enabled = false;
+            }
         }
 
         public void HideCancelDrag()
@@ -444,12 +613,13 @@ namespace PvpRts.Game.Terrain
             }
         }
 
-        private void ShowScreenSelectionBox(
+        private void ShowScreenBox(
+            LineRenderer line,
             Vector2 screenStart,
             Vector2 screenEnd,
-            float maxHeight)
+            float height)
         {
-            if (_camera == null || _digDragLine == null)
+            if (_camera == null || line == null)
             {
                 return;
             }
@@ -458,7 +628,6 @@ namespace PvpRts.Game.Terrain
             float maxX = Mathf.Max(screenStart.x, screenEnd.x);
             float minY = Mathf.Min(screenStart.y, screenEnd.y);
             float maxY = Mathf.Max(screenStart.y, screenEnd.y);
-            float height = maxHeight + 0.3f;
             var plane = new Plane(Vector3.up, new Vector3(0f, height, 0f));
 
             if (!TryScreenToPlane(new Vector2(minX, minY), plane, out Vector3 bottomLeft)
@@ -466,16 +635,16 @@ namespace PvpRts.Game.Terrain
                 || !TryScreenToPlane(new Vector2(maxX, maxY), plane, out Vector3 topRight)
                 || !TryScreenToPlane(new Vector2(maxX, minY), plane, out Vector3 bottomRight))
             {
-                _digDragLine.enabled = false;
+                line.enabled = false;
                 return;
             }
 
-            _digDragLine.positionCount = 4;
-            _digDragLine.SetPosition(0, bottomLeft);
-            _digDragLine.SetPosition(1, topLeft);
-            _digDragLine.SetPosition(2, topRight);
-            _digDragLine.SetPosition(3, bottomRight);
-            _digDragLine.enabled = true;
+            line.positionCount = 4;
+            line.SetPosition(0, bottomLeft);
+            line.SetPosition(1, topLeft);
+            line.SetPosition(2, topRight);
+            line.SetPosition(3, bottomRight);
+            line.enabled = true;
         }
 
         private bool TryScreenToPlane(Vector2 screenPoint, Plane plane, out Vector3 point)
@@ -566,6 +735,7 @@ namespace PvpRts.Game.Terrain
             CreateTeamMaterials();
             CreatePathLine();
             CreateDigDragLine();
+            CreateSelectionLine();
 
             _digOverlay = new TerrainDigOverlay();
             _digOverlay.Initialize(transform, new Color32(255, 110, 40, 255), 0.08f);
@@ -588,28 +758,59 @@ namespace PvpRts.Game.Terrain
 
         private void SpawnUnits(TerrainMap map)
         {
+            TerrainGrid grid = map.Grid;
+            int workersPerPlayer = Mathf.Max(1, _workersPerPlayer);
+
             for (int i = 0; i < map.Spawns.Count; i++)
             {
                 TerrainSpawn spawn = map.Spawns[i];
-                EntityId id = _factory.CreateUnit(
-                    World,
-                    _workerDefinition.Id,
-                    spawn.PlayerIndex,
-                    spawn.CellX,
-                    spawn.CellY);
 
-                ref UnitState unit = ref World.GetUnitRef(id);
-                unit.WorldX = spawn.WorldX;
-                unit.WorldZ = spawn.WorldY;
+                for (int workerIndex = 0; workerIndex < workersPerPlayer; workerIndex++)
+                {
+                    int cellX = spawn.CellX;
+                    int cellY = spawn.CellY;
 
-                Material bodyMaterial = _teamMaterials[spawn.PlayerIndex % _teamMaterials.Count];
-                UnitView view = UnitView.Create(transform, id, spawn.PlayerIndex, bodyMaterial);
-                view.UpdateView(unit);
-                _unitViews.Add(view);
-                _lastActivities.Add(UnitActivity.Idle);
+                    if (workerIndex > 0)
+                    {
+                        int direction = (workerIndex - 1) % TerrainHex.NeighborCount;
+                        grid.GetNeighbor(
+                            spawn.CellX,
+                            spawn.CellY,
+                            direction,
+                            out int neighborX,
+                            out int neighborY);
+                        if (grid.IsWalkable(neighborX, neighborY))
+                        {
+                            cellX = neighborX;
+                            cellY = neighborY;
+                        }
+                    }
 
-                SimulationDebug.Log(
-                    $"Spawned unit {id.Index} (P{spawn.PlayerIndex + 1}) at ({spawn.CellX}, {spawn.CellY})");
+                    EntityId id = _factory.CreateUnit(
+                        World,
+                        _workerDefinition.Id,
+                        spawn.PlayerIndex,
+                        cellX,
+                        cellY);
+
+                    ref UnitState unit = ref World.GetUnitRef(id);
+                    unit.WorldX = grid.CellToWorldX(cellX, cellY);
+                    unit.WorldZ = grid.CellToWorldZ(cellX, cellY);
+
+                    Material bodyMaterial = _teamMaterials[spawn.PlayerIndex % _teamMaterials.Count];
+                    UnitView view = UnitView.Create(
+                        transform,
+                        id,
+                        spawn.PlayerIndex,
+                        bodyMaterial,
+                        _selectionMaterial);
+                    view.UpdateView(unit);
+                    _unitViews.Add(view);
+                    _lastActivities.Add(UnitActivity.Idle);
+
+                    SimulationDebug.Log(
+                        $"Spawned unit {id.Index} (P{spawn.PlayerIndex + 1}) at ({cellX}, {cellY})");
+                }
             }
         }
 
@@ -652,6 +853,23 @@ namespace PvpRts.Game.Terrain
             _digDragLine.endColor = new Color(1f, 0.75f, 0.25f, 1f);
             _digDragLine.positionCount = 4;
             _digDragLine.enabled = false;
+        }
+
+        private void CreateSelectionLine()
+        {
+            var lineObject = new GameObject("Sim Selection Drag");
+            lineObject.transform.SetParent(transform, false);
+
+            _selectionMaterial = CreateColoredMaterial(new Color(0.72f, 0.9f, 1f, 0.95f));
+            _selectionDragLine = lineObject.AddComponent<LineRenderer>();
+            _selectionDragLine.sharedMaterial = _selectionMaterial;
+            _selectionDragLine.useWorldSpace = true;
+            _selectionDragLine.loop = true;
+            _selectionDragLine.widthMultiplier = 0.35f;
+            _selectionDragLine.startColor = new Color(0.72f, 0.9f, 1f, 0.95f);
+            _selectionDragLine.endColor = new Color(0.72f, 0.9f, 1f, 0.95f);
+            _selectionDragLine.positionCount = 4;
+            _selectionDragLine.enabled = false;
         }
 
         private void UpdateUnitViews()
@@ -726,7 +944,7 @@ namespace PvpRts.Game.Terrain
 
         private void UpdatePathLine()
         {
-            if (_pathLine == null || _selectedView == null)
+            if (_pathLine == null || _primaryView == null)
             {
                 if (_pathLine != null)
                 {
@@ -736,7 +954,7 @@ namespace PvpRts.Game.Terrain
                 return;
             }
 
-            if (!World.TryGetUnit(_selectedView.UnitId, out UnitState unit))
+            if (!World.TryGetUnit(_primaryView.UnitId, out UnitState unit))
             {
                 _pathLine.enabled = false;
                 return;

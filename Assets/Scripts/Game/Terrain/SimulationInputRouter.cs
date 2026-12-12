@@ -25,6 +25,9 @@ namespace PvpRts.Game.Terrain
         private bool _draggingCancel;
         private Vector2 _cancelStartScreen;
         private Vector2 _cancelEndScreen;
+        private bool _draggingSelection;
+        private Vector2 _selectionStartScreen;
+        private Vector2 _selectionEndScreen;
 
         public void Configure(SimulationSandboxController controller, Camera targetCamera)
         {
@@ -84,6 +87,7 @@ namespace PvpRts.Game.Terrain
                 {
                     _cancelMode = false;
                     CancelCancelDrag();
+                    CancelSelectionDrag();
                 }
                 else
                 {
@@ -100,6 +104,7 @@ namespace PvpRts.Game.Terrain
                 {
                     _digMode = false;
                     CancelDigDrag();
+                    CancelSelectionDrag();
                 }
                 else
                 {
@@ -115,6 +120,7 @@ namespace PvpRts.Game.Terrain
                 _cancelMode = false;
                 CancelDigDrag();
                 CancelCancelDrag();
+                CancelSelectionDrag();
                 _controller.CancelAllDig();
             }
 
@@ -129,6 +135,7 @@ namespace PvpRts.Game.Terrain
                 _cancelMode = false;
                 CancelDigDrag();
                 CancelCancelDrag();
+                CancelSelectionDrag();
                 _controller.ClearSelection();
             }
 
@@ -142,10 +149,7 @@ namespace PvpRts.Game.Terrain
             }
             else
             {
-                if (mouse.leftButton.wasPressedThisFrame)
-                {
-                    HandleLeftClick(mouse);
-                }
+                HandleSelectionDrag(mouse);
 
                 if (_draggingDig)
                 {
@@ -162,6 +166,54 @@ namespace PvpRts.Game.Terrain
             {
                 HandleRightClick(mouse);
             }
+        }
+
+        private void HandleSelectionDrag(Mouse mouse)
+        {
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                _draggingSelection = true;
+                _selectionStartScreen = mouse.position.ReadValue();
+                _selectionEndScreen = _selectionStartScreen;
+                _controller.ShowSelectionDrag(_selectionStartScreen, _selectionEndScreen);
+            }
+            else if (_draggingSelection && mouse.leftButton.isPressed)
+            {
+                _selectionEndScreen = mouse.position.ReadValue();
+                _controller.ShowSelectionDrag(_selectionStartScreen, _selectionEndScreen);
+            }
+
+            if (_draggingSelection && mouse.leftButton.wasReleasedThisFrame)
+            {
+                _selectionEndScreen = mouse.position.ReadValue();
+                bool isClick = (_selectionEndScreen - _selectionStartScreen).sqrMagnitude < 36f;
+                _draggingSelection = false;
+                _controller.HideSelectionDrag();
+
+                if (isClick)
+                {
+                    HandleLeftClick(mouse);
+                }
+                else
+                {
+                    _controller.SelectUnitsInRect(
+                        _selectionStartScreen,
+                        _selectionEndScreen);
+                    SimulationDebug.Log("Selection box finished");
+                }
+            }
+        }
+
+        private void CancelSelectionDrag()
+        {
+            if (!_draggingSelection)
+            {
+                return;
+            }
+
+            _draggingSelection = false;
+            _controller.HideSelectionDrag();
+            SimulationDebug.Log("Selection box cancelled");
         }
 
         private void HandleDigDrag(Mouse mouse)
