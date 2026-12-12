@@ -17,6 +17,11 @@ namespace PvpRts.Core.Sim
         public int BufferMetal;
         public float GoldConversionAccumulator;
         public float MetalConversionAccumulator;
+        public bool IsConstructed;
+        public float ConstructionProgress;
+        public int ProductionUnitDefinitionIndex;
+        public float ProductionProgress;
+        public int ProductionQueued;
 
         public bool IsAlive
         {

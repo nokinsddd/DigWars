@@ -1,0 +1,98 @@
+using NUnit.Framework;
+using PvpRts.Core.Economy;
+using PvpRts.Core.Sim;
+using PvpRts.Core.Terrain;
+
+namespace PvpRts.Tests.EditMode.Sim
+{
+    [TestFixture]
+    public sealed class ProductionSystemTests
+    {
+        [Test]
+        public void QueueWorker_SpendsResourcesAndStartsProduction()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var unitCatalog = SimTestData.WorkerCatalog();
+            var unitFactory = new UnitFactory(unitCatalog);
+            var buildingCatalog = SimTestData.BuildingCatalog();
+            var buildingFactory = new BuildingFactory(buildingCatalog);
+            EntityId baseId = buildingFactory.CreateBuilding(
+                world,
+                SimTestData.MainBaseId,
+                0,
+                4,
+                4);
+            world.AddResource(0, ResourceType.Gold, 100);
+
+            var system = new ProductionSystem(grid, unitCatalog, unitFactory, unitCap: 10);
+
+            Assert.IsTrue(system.TryQueueWorker(
+                world,
+                baseId,
+                0,
+                SimTestData.WorkerId));
+            Assert.AreEqual(50, world.GetResource(0, ResourceType.Gold));
+            Assert.AreEqual(0, world.GetBuildingRef(baseId).ProductionUnitDefinitionIndex);
+
+            for (int i = 0; i < 130; i++)
+            {
+                system.Tick(world);
+            }
+
+            Assert.AreEqual(1, world.CountUnits(0));
+            Assert.AreEqual(-1, world.GetBuildingRef(baseId).ProductionUnitDefinitionIndex);
+        }
+
+        [Test]
+        public void QueueWorker_InsufficientResources_ReturnsFalse()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var unitCatalog = SimTestData.WorkerCatalog();
+            var unitFactory = new UnitFactory(unitCatalog);
+            var buildingCatalog = SimTestData.BuildingCatalog();
+            var buildingFactory = new BuildingFactory(buildingCatalog);
+            EntityId baseId = buildingFactory.CreateBuilding(
+                world,
+                SimTestData.MainBaseId,
+                0,
+                4,
+                4);
+            var system = new ProductionSystem(grid, unitCatalog, unitFactory);
+
+            Assert.IsFalse(system.TryQueueWorker(
+                world,
+                baseId,
+                0,
+                SimTestData.WorkerId));
+            Assert.AreEqual(-1, world.GetBuildingRef(baseId).ProductionUnitDefinitionIndex);
+        }
+
+        [Test]
+        public void QueueWorker_AtUnitCap_ReturnsFalse()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var unitCatalog = SimTestData.WorkerCatalog();
+            var unitFactory = new UnitFactory(unitCatalog);
+            var buildingCatalog = SimTestData.BuildingCatalog();
+            var buildingFactory = new BuildingFactory(buildingCatalog);
+            EntityId baseId = buildingFactory.CreateBuilding(
+                world,
+                SimTestData.MainBaseId,
+                0,
+                4,
+                4);
+            world.AddResource(0, ResourceType.Gold, 100);
+            world.CreateUnit(SimTestData.WorkerState());
+            var system = new ProductionSystem(grid, unitCatalog, unitFactory, unitCap: 1);
+
+            Assert.IsFalse(system.TryQueueWorker(
+                world,
+                baseId,
+                0,
+                SimTestData.WorkerId));
+        }
+    }
+}

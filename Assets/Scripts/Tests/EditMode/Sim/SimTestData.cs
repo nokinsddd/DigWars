@@ -7,6 +7,8 @@ namespace PvpRts.Tests.EditMode.Sim
     {
         public const string WorkerId = "unit.test_worker";
         public const string RefineryId = "building.test_refinery";
+        public const string MainBaseId = "building.test_main_base";
+        public const string BarracksId = "building.test_barracks";
 
         public static UnitDefinition WorkerDefinition()
         {
@@ -17,7 +19,10 @@ namespace PvpRts.Tests.EditMode.Sim
                 moveSpeedCellsPerSecond: 2f,
                 radiusCells: 0.5f,
                 cargoCapacity: 10,
-                digSeconds: 1.2f);
+                digSeconds: 1.2f,
+                goldCost: 50,
+                metalCost: 0,
+                productionSeconds: 6f);
         }
 
         public static UnitDefinitionCatalog WorkerCatalog()
@@ -42,7 +47,18 @@ namespace PvpRts.Tests.EditMode.Sim
                     maxHealth: 100f,
                     isResourceDropOff: true,
                     bufferCapacity: bufferCapacity,
-                    conversionPerSecond: conversionPerSecond)
+                    conversionPerSecond: conversionPerSecond),
+                new BuildingDefinition(
+                    MainBaseId,
+                    BuildingType.MainBase,
+                    maxHealth: 2000f),
+                new BuildingDefinition(
+                    BarracksId,
+                    BuildingType.Barracks,
+                    maxHealth: 600f,
+                    goldCost: 150,
+                    metalCost: 75,
+                    buildSeconds: 15f)
             });
         }
 

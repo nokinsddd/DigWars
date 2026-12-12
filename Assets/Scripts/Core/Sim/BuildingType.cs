@@ -7,6 +7,7 @@ namespace PvpRts.Core.Sim
     {
         None = 0,
         MainBase = 1,
-        Refinery = 2
+        Refinery = 2,
+        Barracks = 3
     }
 }

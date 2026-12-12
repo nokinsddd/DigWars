@@ -24,6 +24,8 @@ namespace PvpRts.Editor.Terrain
             "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfMainBase.asset";
         private const string RefineryDefinitionPath =
             "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfRefinery.asset";
+        private const string BarracksDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfBarracks.asset";
         private const string EconomySettingsPath =
             "Assets/Data/Economy/SO_Economy.asset";
 
@@ -68,6 +70,7 @@ namespace PvpRts.Editor.Terrain
             controller.SetBuildingDefinitions(
                 EnsureMainBaseDefinition(),
                 EnsureRefineryDefinition(),
+                EnsureBarracksDefinition(),
                 EnsureEconomySettings());
 
             Vector3 focus = controller.GetFirstSpawnWorldPosition();
@@ -140,18 +143,37 @@ namespace PvpRts.Editor.Terrain
         {
             UnitDefinitionAsset definition =
                 AssetDatabase.LoadAssetAtPath<UnitDefinitionAsset>(WorkerDefinitionPath);
-            if (definition != null)
+            if (definition == null)
             {
-                return definition;
+                EnsureFolder("Assets/Data");
+                EnsureFolder("Assets/Data/Factions");
+                EnsureFolder("Assets/Data/Factions/Dwarves");
+                EnsureFolder("Assets/Data/Factions/Dwarves/Units");
+
+                definition = ScriptableObject.CreateInstance<UnitDefinitionAsset>();
+                AssetDatabase.CreateAsset(definition, WorkerDefinitionPath);
             }
 
-            EnsureFolder("Assets/Data");
-            EnsureFolder("Assets/Data/Factions");
-            EnsureFolder("Assets/Data/Factions/Dwarves");
-            EnsureFolder("Assets/Data/Factions/Dwarves/Units");
+            var serialized = new SerializedObject(definition);
+            SerializedProperty goldCost = serialized.FindProperty("_goldCost");
+            if (goldCost != null)
+            {
+                goldCost.intValue = 50;
+            }
 
-            definition = ScriptableObject.CreateInstance<UnitDefinitionAsset>();
-            AssetDatabase.CreateAsset(definition, WorkerDefinitionPath);
+            SerializedProperty metalCost = serialized.FindProperty("_metalCost");
+            if (metalCost != null)
+            {
+                metalCost.intValue = 0;
+            }
+
+            SerializedProperty productionSeconds = serialized.FindProperty("_productionSeconds");
+            if (productionSeconds != null)
+            {
+                productionSeconds.floatValue = 6f;
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();
             return definition;
@@ -166,7 +188,10 @@ namespace PvpRts.Editor.Terrain
                 maxHealth: 2000f,
                 isDropOff: false,
                 bufferCapacity: 0,
-                conversionPerSecond: 0f);
+                conversionPerSecond: 0f,
+                goldCost: 0,
+                metalCost: 0,
+                buildSeconds: 0f);
         }
 
         private static BuildingDefinitionAsset EnsureRefineryDefinition()
@@ -178,7 +203,25 @@ namespace PvpRts.Editor.Terrain
                 maxHealth: 800f,
                 isDropOff: true,
                 bufferCapacity: 120,
-                conversionPerSecond: 4f);
+                conversionPerSecond: 4f,
+                goldCost: 0,
+                metalCost: 0,
+                buildSeconds: 0f);
+        }
+
+        private static BuildingDefinitionAsset EnsureBarracksDefinition()
+        {
+            return EnsureBuildingDefinition(
+                BarracksDefinitionPath,
+                "building.dwarf_barracks",
+                BuildingType.Barracks,
+                maxHealth: 600f,
+                isDropOff: false,
+                bufferCapacity: 0,
+                conversionPerSecond: 0f,
+                goldCost: 150,
+                metalCost: 75,
+                buildSeconds: 15f);
         }
 
         private static BuildingDefinitionAsset EnsureBuildingDefinition(
@@ -188,7 +231,10 @@ namespace PvpRts.Editor.Terrain
             float maxHealth,
             bool isDropOff,
             int bufferCapacity,
-            float conversionPerSecond)
+            float conversionPerSecond,
+            int goldCost,
+            int metalCost,
+            float buildSeconds)
         {
             BuildingDefinitionAsset definition =
                 AssetDatabase.LoadAssetAtPath<BuildingDefinitionAsset>(path);
@@ -209,6 +255,9 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_isResourceDropOff").boolValue = isDropOff;
             serialized.FindProperty("_bufferCapacity").intValue = bufferCapacity;
             serialized.FindProperty("_conversionPerSecond").floatValue = conversionPerSecond;
+            serialized.FindProperty("_goldCost").intValue = goldCost;
+            serialized.FindProperty("_metalCost").intValue = metalCost;
+            serialized.FindProperty("_buildSeconds").floatValue = buildSeconds;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             EditorUtility.SetDirty(definition);

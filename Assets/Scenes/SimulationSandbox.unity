@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &377143284
+--- !u!1 &869891389
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,94 +127,10 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 377143287}
-  - component: {fileID: 377143286}
-  - component: {fileID: 377143285}
-  m_Layer: 0
-  m_Name: Simulation Sandbox
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &377143285
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 377143284}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f36877c71de80c5488b25aa7dbc096b0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PvpRts.Game::PvpRts.Game.Terrain.SimulationSandboxController
-  _seed: 12345
-  _playerCount: 2
-  _width: 128
-  _height: 128
-  _cellSize: 4
-  _chunkSize: 32
-  _cavityRadius: 10
-  _borderThickness: 2
-  _goldVeins: 2
-  _metalVeins: 2
-  _veinClusterSize: 12
-  _extraVeinClusters: 5
-  _extraCavities: 3
-  _extraCavityMinRadius: 2
-  _extraCavityMaxRadius: 14
-  _centralCavityRadius: 8
-  _workersPerPlayer: 3
-  _terrainMaterial: {fileID: 2100000, guid: 1e9699cf2d05d99578ac306fa9d58268, type: 2}
-  _workerDefinition: {fileID: 11400000, guid: b9a9ff6bb18313a0ba3e69c01baafbd2, type: 2}
-  _mainBaseDefinition: {fileID: 11400000, guid: 0c42e9aab000641009976b513044b88c, type: 2}
-  _refineryDefinition: {fileID: 11400000, guid: 0dfbc7187ea51e5909e61a3b9dbfafe8, type: 2}
-  _economySettings: {fileID: 11400000, guid: f05c1b7bce5fb378ca5fca2fa7c8b303, type: 2}
-  _bootstrap: {fileID: 0}
---- !u!114 &377143286
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 377143284}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d13032ec126be661f9c3a5b4a3267bd7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PvpRts.Game::PvpRts.Game.Bootstrap.GameBootstrap
-  _entityCapacity: 1024
-  _eventCapacity: 512
-  _commandCapacity: 256
-  _tickSeconds: 0.05
---- !u!4 &377143287
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 377143284}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &774188588
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 774188592}
-  - component: {fileID: 774188591}
-  - component: {fileID: 774188590}
-  - component: {fileID: 774188589}
+  - component: {fileID: 869891393}
+  - component: {fileID: 869891392}
+  - component: {fileID: 869891391}
+  - component: {fileID: 869891390}
   m_Layer: 0
   m_Name: Simulation Camera
   m_TagString: MainCamera
@@ -222,39 +138,39 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &774188589
+--- !u!114 &869891390
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 774188588}
+  m_GameObject: {fileID: 869891389}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fcbed1222ccd2d9a0acb4c6620d9b139, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PvpRts.Game::PvpRts.Game.Terrain.SimulationInputRouter
-  _controller: {fileID: 377143285}
-  _camera: {fileID: 774188591}
+  _controller: {fileID: 1674913249}
+  _camera: {fileID: 869891392}
   _panSpeed: 90
   _zoomStep: 30
   _minZoom: 15
   _maxZoom: 1200
---- !u!81 &774188590
+--- !u!81 &869891391
 AudioListener:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 774188588}
+  m_GameObject: {fileID: 869891389}
   m_Enabled: 1
---- !u!20 &774188591
+--- !u!20 &869891392
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 774188588}
+  m_GameObject: {fileID: 869891389}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
@@ -299,16 +215,101 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &774188592
+--- !u!4 &869891393
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 774188588}
+  m_GameObject: {fileID: 869891389}
   serializedVersion: 2
   m_LocalRotation: {x: 0.3758806, y: -0.34957936, z: 0.15569483, w: 0.8439592}
   m_LocalPosition: {x: 300.00378, y: 55, z: -32}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1674913248
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1674913251}
+  - component: {fileID: 1674913250}
+  - component: {fileID: 1674913249}
+  m_Layer: 0
+  m_Name: Simulation Sandbox
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1674913249
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1674913248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f36877c71de80c5488b25aa7dbc096b0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PvpRts.Game::PvpRts.Game.Terrain.SimulationSandboxController
+  _seed: 12345
+  _playerCount: 2
+  _width: 128
+  _height: 128
+  _cellSize: 4
+  _chunkSize: 32
+  _cavityRadius: 10
+  _borderThickness: 2
+  _goldVeins: 2
+  _metalVeins: 2
+  _veinClusterSize: 12
+  _extraVeinClusters: 5
+  _extraCavities: 3
+  _extraCavityMinRadius: 2
+  _extraCavityMaxRadius: 14
+  _centralCavityRadius: 8
+  _workersPerPlayer: 3
+  _terrainMaterial: {fileID: 2100000, guid: 1e9699cf2d05d99578ac306fa9d58268, type: 2}
+  _workerDefinition: {fileID: 11400000, guid: b9a9ff6bb18313a0ba3e69c01baafbd2, type: 2}
+  _mainBaseDefinition: {fileID: 11400000, guid: 0c42e9aab000641009976b513044b88c, type: 2}
+  _refineryDefinition: {fileID: 11400000, guid: 0dfbc7187ea51e5909e61a3b9dbfafe8, type: 2}
+  _barracksDefinition: {fileID: 11400000, guid: c1b9ebbd58c645e46aaa233346ac4474, type: 2}
+  _economySettings: {fileID: 11400000, guid: f05c1b7bce5fb378ca5fca2fa7c8b303, type: 2}
+  _bootstrap: {fileID: 0}
+--- !u!114 &1674913250
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1674913248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d13032ec126be661f9c3a5b4a3267bd7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PvpRts.Game::PvpRts.Game.Bootstrap.GameBootstrap
+  _entityCapacity: 1024
+  _eventCapacity: 512
+  _commandCapacity: 256
+  _tickSeconds: 0.05
+--- !u!4 &1674913251
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1674913248}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -318,5 +319,5 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 377143287}
-  - {fileID: 774188592}
+  - {fileID: 1674913251}
+  - {fileID: 869891393}

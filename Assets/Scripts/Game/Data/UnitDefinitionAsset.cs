@@ -17,6 +17,9 @@ namespace PvpRts.Game.Data
         [SerializeField] private float _radiusCells = 0.5f;
         [SerializeField] private int _cargoCapacity = 30;
         [SerializeField] private float _digSeconds = 1.2f;
+        [SerializeField] private int _goldCost = 50;
+        [SerializeField] private int _metalCost;
+        [SerializeField] private float _productionSeconds = 6f;
 
         public string Id
         {
@@ -32,7 +35,10 @@ namespace PvpRts.Game.Data
                 _moveSpeedCellsPerSecond,
                 _radiusCells,
                 _cargoCapacity,
-                _digSeconds);
+                _digSeconds,
+                _goldCost,
+                _metalCost,
+                _productionSeconds);
         }
     }
 }

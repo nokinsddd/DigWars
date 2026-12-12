@@ -36,6 +36,7 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private UnitDefinitionAsset _workerDefinition;
         [SerializeField] private BuildingDefinitionAsset _mainBaseDefinition;
         [SerializeField] private BuildingDefinitionAsset _refineryDefinition;
+        [SerializeField] private BuildingDefinitionAsset _barracksDefinition;
         [SerializeField] private EconomySettingsAsset _economySettings;
         [SerializeField] private GameBootstrap _bootstrap;
 
@@ -43,6 +44,7 @@ namespace PvpRts.Game.Terrain
 
         private readonly List<UnitView> _unitViews = new List<UnitView>();
         private readonly List<BuildingView> _buildingViews = new List<BuildingView>();
+        private readonly List<bool> _lastConstructed = new List<bool>();
         private readonly TextMesh[] _resourceLabels = new TextMesh[4];
         private readonly int[] _lastGold = new int[4];
         private readonly int[] _lastMetal = new int[4];
@@ -73,6 +75,8 @@ namespace PvpRts.Game.Terrain
         private DigDesignationSystem _designationSystem;
         private WorkerHaulSystem _haulSystem;
         private RefineryConversionSystem _conversionSystem;
+        private ProductionSystem _productionSystem;
+        private ConstructionSystem _constructionSystem;
         private LineRenderer _pathLine;
         private LineRenderer _digDragLine;
         private LineRenderer _selectionDragLine;
@@ -144,10 +148,12 @@ namespace PvpRts.Game.Terrain
         public void SetBuildingDefinitions(
             BuildingDefinitionAsset mainBase,
             BuildingDefinitionAsset refinery,
+            BuildingDefinitionAsset barracks,
             EconomySettingsAsset economySettings)
         {
             _mainBaseDefinition = mainBase;
             _refineryDefinition = refinery;
+            _barracksDefinition = barracks;
             _economySettings = economySettings;
         }
 
@@ -203,6 +209,7 @@ namespace PvpRts.Game.Terrain
             _chunkRenderer.RefreshDirtyChunks(2);
             DrainEvents();
             UpdateUnitViews();
+            UpdateBuildingViews();
             TrackActivities();
             UpdatePathLine();
             UpdateResourceLabels();
@@ -480,6 +487,84 @@ namespace PvpRts.Game.Terrain
             return grid.InBounds(cellX, cellY);
         }
 
+        public bool TryQueueWorker()
+        {
+            int player = _activeOwnerPlayer;
+            EntityId mainBase = FindBuilding(player, BuildingType.MainBase);
+            if (!mainBase.IsValid)
+            {
+                SimulationDebug.Warn("PRODUCE ignored: no main base");
+                return false;
+            }
+
+            bool queued = _productionSystem.TryQueueWorker(
+                World,
+                mainBase,
+                player,
+                _workerDefinition.Id);
+            if (queued)
+            {
+                SimulationDebug.Log($"Worker production queued for P{player + 1}");
+            }
+            else
+            {
+                SimulationDebug.Warn(
+                    $"PRODUCE rejected: cap, resources or queue limit for P{player + 1}");
+            }
+
+            return queued;
+        }
+
+        public bool TryPlaceBarracks(Vector3 worldPoint)
+        {
+            if (!TryGetCell(worldPoint, out int cellX, out int cellY)
+                || !Grid.IsWalkable(cellX, cellY))
+            {
+                SimulationDebug.Warn("BUILD ignored: target is outside or blocked");
+                return false;
+            }
+
+            int player = _activeOwnerPlayer;
+            bool placed = _constructionSystem.TryPlaceBuilding(
+                World,
+                _barracksDefinition.Id,
+                player,
+                cellX,
+                cellY,
+                out EntityId buildingId);
+
+            if (!placed)
+            {
+                SimulationDebug.Warn(
+                    "BUILD rejected: occupied cell or not enough gold/metal");
+                return false;
+            }
+
+            AddBuildingView(
+                buildingId,
+                BuildingType.Barracks,
+                player,
+                cellX,
+                cellY);
+            SimulationDebug.Log(
+                $"Barracks {buildingId.Index} construction started at ({cellX}, {cellY})");
+            return true;
+        }
+
+        private EntityId FindBuilding(int player, BuildingType type)
+        {
+            for (int i = 0; i < World.BuildingCount; i++)
+            {
+                BuildingState building = World.GetBuildingAt(i);
+                if (building.OwnerPlayer == player && building.Type == type)
+                {
+                    return building.Id;
+                }
+            }
+
+            return EntityId.Invalid;
+        }
+
         public int DesignateDigArea(Vector2 screenStart, Vector2 screenEnd)
         {
             HideDigDrag();
@@ -720,6 +805,7 @@ namespace PvpRts.Game.Terrain
             if (_workerDefinition == null
                 || _mainBaseDefinition == null
                 || _refineryDefinition == null
+                || _barracksDefinition == null
                 || _economySettings == null)
             {
                 Debug.LogError(
@@ -740,7 +826,8 @@ namespace PvpRts.Game.Terrain
             _buildingCatalog = new BuildingDefinitionCatalog(new[]
             {
                 _mainBaseDefinition.ToDefinition(),
-                _refineryDefinition.ToDefinition()
+                _refineryDefinition.ToDefinition(),
+                _barracksDefinition.ToDefinition()
             });
             _buildingFactory = new BuildingFactory(_buildingCatalog);
             _resourceYield = _economySettings.ToResourceYield();
@@ -770,7 +857,18 @@ namespace PvpRts.Game.Terrain
                 _buildingCatalog,
                 _designationSystem);
             _conversionSystem = new RefineryConversionSystem(_buildingCatalog);
+            _productionSystem = new ProductionSystem(
+                grid,
+                _catalog,
+                _factory,
+                unitCap: 100);
+            _constructionSystem = new ConstructionSystem(
+                grid,
+                _buildingCatalog,
+                _buildingFactory);
 
+            _bootstrap.Pipeline.AddSystem(_constructionSystem);
+            _bootstrap.Pipeline.AddSystem(_productionSystem);
             _bootstrap.Pipeline.AddSystem(_designationSystem);
             _bootstrap.Pipeline.AddSystem(_movementSystem);
             _bootstrap.Pipeline.AddSystem(_digSystem);
@@ -870,9 +968,19 @@ namespace PvpRts.Game.Terrain
             int cellY)
         {
             Color team = TerrainPreviewPalette.GetSpawnColor(ownerPlayer);
-            Color color = type == BuildingType.MainBase
-                ? Color.Lerp(team, Color.white, 0.2f)
-                : new Color(0.85f, 0.66f, 0.22f);
+            Color color;
+            switch (type)
+            {
+                case BuildingType.MainBase:
+                    color = Color.Lerp(team, Color.white, 0.2f);
+                    break;
+                case BuildingType.Refinery:
+                    color = new Color(0.85f, 0.66f, 0.22f);
+                    break;
+                default:
+                    color = new Color(0.52f, 0.58f, 0.45f);
+                    break;
+            }
             Material material = CreateColoredMaterial(color);
             _buildingMaterials.Add(material);
 
@@ -883,6 +991,10 @@ namespace PvpRts.Game.Terrain
                 height,
                 _map.Grid.CellToWorldZ(cellX, cellY));
             _buildingViews.Add(view);
+
+            bool constructed = !World.TryGetBuilding(id, out BuildingState building)
+                || building.IsConstructed;
+            _lastConstructed.Add(constructed);
         }
 
         private void CreateResourceLabel(int playerIndex, int cellX, int cellY)
@@ -934,7 +1046,7 @@ namespace PvpRts.Game.Terrain
                         $"P{player + 1} resources: gold {gold}, metal {metal}");
                 }
 
-                label.text = $"P{player + 1}  G:{gold}  M:{metal}";
+                label.text = $"P{player + 1}  G:{gold}  M:{metal}  U:{World.CountUnits(player)}/{_productionSystem.UnitCap}";
                 if (_camera != null)
                 {
                     label.transform.rotation = Quaternion.LookRotation(
@@ -1067,6 +1179,26 @@ namespace PvpRts.Game.Terrain
                 if (World.TryGetUnit(view.UnitId, out UnitState unit))
                 {
                     view.UpdateView(unit);
+                }
+            }
+        }
+
+        private void UpdateBuildingViews()
+        {
+            for (int i = 0; i < _buildingViews.Count; i++)
+            {
+                BuildingView view = _buildingViews[i];
+                if (!World.TryGetBuilding(view.BuildingId, out BuildingState building))
+                {
+                    continue;
+                }
+
+                view.UpdateConstruction(building);
+                if (building.IsConstructed && !_lastConstructed[i])
+                {
+                    _lastConstructed[i] = true;
+                    SimulationDebug.Log(
+                        $"Building {building.Id.Index} ({building.Type}) construction complete");
                 }
             }
         }

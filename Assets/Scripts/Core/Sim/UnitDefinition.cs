@@ -15,6 +15,9 @@ namespace PvpRts.Core.Sim
         public float RadiusCells { get; }
         public int CargoCapacity { get; }
         public float DigSeconds { get; }
+        public int GoldCost { get; }
+        public int MetalCost { get; }
+        public float ProductionSeconds { get; }
 
         public UnitDefinition(
             string id,
@@ -23,7 +26,10 @@ namespace PvpRts.Core.Sim
             float moveSpeedCellsPerSecond,
             float radiusCells,
             int cargoCapacity = 0,
-            float digSeconds = 0f)
+            float digSeconds = 0f,
+            int goldCost = 0,
+            int metalCost = 0,
+            float productionSeconds = 0f)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -62,6 +68,23 @@ namespace PvpRts.Core.Sim
                 throw new ArgumentOutOfRangeException(nameof(digSeconds));
             }
 
+            if (goldCost < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(goldCost));
+            }
+
+            if (metalCost < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(metalCost));
+            }
+
+            if (productionSeconds < 0f
+                || float.IsNaN(productionSeconds)
+                || float.IsInfinity(productionSeconds))
+            {
+                throw new ArgumentOutOfRangeException(nameof(productionSeconds));
+            }
+
             Id = id;
             Type = type;
             MaxHealth = maxHealth;
@@ -69,6 +92,9 @@ namespace PvpRts.Core.Sim
             RadiusCells = radiusCells;
             CargoCapacity = cargoCapacity;
             DigSeconds = digSeconds;
+            GoldCost = goldCost;
+            MetalCost = metalCost;
+            ProductionSeconds = productionSeconds;
         }
 
         private static bool IsPositiveFinite(float value)

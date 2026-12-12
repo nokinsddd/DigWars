@@ -19,6 +19,7 @@ namespace PvpRts.Game.Terrain
 
         private bool _digMode;
         private bool _cancelMode;
+        private bool _buildMode;
         private bool _draggingDig;
         private Vector2 _digStartScreen;
         private Vector2 _digEndScreen;
@@ -86,6 +87,7 @@ namespace PvpRts.Game.Terrain
                 if (_digMode)
                 {
                     _cancelMode = false;
+                    _buildMode = false;
                     CancelCancelDrag();
                     CancelSelectionDrag();
                 }
@@ -103,6 +105,7 @@ namespace PvpRts.Game.Terrain
                 if (_cancelMode)
                 {
                     _digMode = false;
+                    _buildMode = false;
                     CancelDigDrag();
                     CancelSelectionDrag();
                 }
@@ -114,10 +117,34 @@ namespace PvpRts.Game.Terrain
                 SimulationDebug.Log(_cancelMode ? "Cancel mode ON" : "Cancel mode OFF");
             }
 
+            if (keyboard.bKey.wasPressedThisFrame)
+            {
+                _buildMode = !_buildMode;
+                if (_buildMode)
+                {
+                    _digMode = false;
+                    _cancelMode = false;
+                    CancelDigDrag();
+                    CancelCancelDrag();
+                    CancelSelectionDrag();
+                }
+
+                SimulationDebug.Log(
+                    _buildMode
+                        ? "Build mode ON: LMB places barracks"
+                        : "Build mode OFF");
+            }
+
+            if (keyboard.digit1Key.wasPressedThisFrame)
+            {
+                _controller.TryQueueWorker();
+            }
+
             if (keyboard.backspaceKey.wasPressedThisFrame)
             {
                 _digMode = false;
                 _cancelMode = false;
+                _buildMode = false;
                 CancelDigDrag();
                 CancelCancelDrag();
                 CancelSelectionDrag();
@@ -133,6 +160,7 @@ namespace PvpRts.Game.Terrain
             {
                 _digMode = false;
                 _cancelMode = false;
+                _buildMode = false;
                 CancelDigDrag();
                 CancelCancelDrag();
                 CancelSelectionDrag();
@@ -146,6 +174,13 @@ namespace PvpRts.Game.Terrain
             else if (_cancelMode)
             {
                 HandleCancelDrag(mouse);
+            }
+            else if (_buildMode)
+            {
+                if (mouse.leftButton.wasPressedThisFrame)
+                {
+                    HandleBuildClick(mouse);
+                }
             }
             else
             {
@@ -166,6 +201,17 @@ namespace PvpRts.Game.Terrain
             {
                 HandleRightClick(mouse);
             }
+        }
+
+        private void HandleBuildClick(Mouse mouse)
+        {
+            if (!TryGetGroundPoint(mouse, out Vector3 point))
+            {
+                SimulationDebug.Warn("BUILD ignored: no terrain under cursor");
+                return;
+            }
+
+            _controller.TryPlaceBarracks(point);
         }
 
         private void HandleSelectionDrag(Mouse mouse)

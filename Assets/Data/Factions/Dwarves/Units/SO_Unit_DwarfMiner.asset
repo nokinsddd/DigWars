@@ -19,3 +19,6 @@ MonoBehaviour:
   _radiusCells: 0.5
   _cargoCapacity: 30
   _digSeconds: 1.2
+  _goldCost: 50
+  _metalCost: 0
+  _productionSeconds: 6

@@ -15,6 +15,9 @@ namespace PvpRts.Game.Data
         [SerializeField] private bool _isResourceDropOff;
         [SerializeField] private int _bufferCapacity;
         [SerializeField] private float _conversionPerSecond;
+        [SerializeField] private int _goldCost;
+        [SerializeField] private int _metalCost;
+        [SerializeField] private float _buildSeconds;
 
         public string Id
         {
@@ -29,7 +32,10 @@ namespace PvpRts.Game.Data
                 _maxHealth,
                 _isResourceDropOff,
                 _bufferCapacity,
-                _conversionPerSecond);
+                _conversionPerSecond,
+                _goldCost,
+                _metalCost,
+                _buildSeconds);
         }
     }
 }

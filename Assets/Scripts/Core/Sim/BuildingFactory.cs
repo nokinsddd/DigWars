@@ -24,7 +24,8 @@ namespace PvpRts.Core.Sim
             string definitionId,
             int ownerPlayer,
             int cellX,
-            int cellY)
+            int cellY,
+            bool isConstructed = true)
         {
             if (world == null)
             {
@@ -53,7 +54,9 @@ namespace PvpRts.Core.Sim
                 Health = definition.MaxHealth,
                 MaxHealth = definition.MaxHealth,
                 CellX = cellX,
-                CellY = cellY
+                CellY = cellY,
+                IsConstructed = isConstructed || definition.BuildSeconds <= 0f,
+                ProductionUnitDefinitionIndex = -1
             };
 
             return world.CreateBuilding(state);

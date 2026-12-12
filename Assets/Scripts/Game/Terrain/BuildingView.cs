@@ -9,6 +9,8 @@ namespace PvpRts.Game.Terrain
     /// </summary>
     public sealed class BuildingView : MonoBehaviour
     {
+        private Vector3 _baseScale;
+
         public EntityId BuildingId { get; private set; }
 
         public static BuildingView Create(
@@ -17,17 +19,31 @@ namespace PvpRts.Game.Terrain
             BuildingType type,
             Material material)
         {
-            PrimitiveType primitive = type == BuildingType.MainBase
-                ? PrimitiveType.Cube
-                : PrimitiveType.Cylinder;
+            PrimitiveType primitive = type == BuildingType.Refinery
+                ? PrimitiveType.Cylinder
+                : PrimitiveType.Cube;
 
             GameObject buildingObject = GameObject.CreatePrimitive(primitive);
             buildingObject.name = $"{type} {buildingId.Index}";
             buildingObject.transform.SetParent(parent, false);
 
-            Vector3 scale = type == BuildingType.MainBase
-                ? new Vector3(6f, 4f, 6f)
-                : new Vector3(4f, 3f, 4f);
+            Vector3 scale;
+            switch (type)
+            {
+                case BuildingType.MainBase:
+                    scale = new Vector3(6f, 4f, 6f);
+                    break;
+                case BuildingType.Refinery:
+                    scale = new Vector3(4f, 1.5f, 4f);
+                    break;
+                case BuildingType.Barracks:
+                    scale = new Vector3(5f, 3f, 5f);
+                    break;
+                default:
+                    scale = new Vector3(4f, 3f, 4f);
+                    break;
+            }
+
             buildingObject.transform.localScale = scale;
 
             Collider collider = buildingObject.GetComponent<Collider>();
@@ -44,7 +60,16 @@ namespace PvpRts.Game.Terrain
 
             var view = buildingObject.AddComponent<BuildingView>();
             view.BuildingId = buildingId;
+            view._baseScale = scale;
             return view;
+        }
+
+        public void UpdateConstruction(in BuildingState building)
+        {
+            float progress = building.IsConstructed
+                ? 1f
+                : building.ConstructionProgress;
+            transform.localScale = _baseScale * Mathf.Lerp(0.35f, 1f, progress);
         }
     }
 }

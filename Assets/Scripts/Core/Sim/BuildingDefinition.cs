@@ -13,6 +13,9 @@ namespace PvpRts.Core.Sim
         public bool IsResourceDropOff { get; }
         public int BufferCapacity { get; }
         public float ConversionPerSecond { get; }
+        public int GoldCost { get; }
+        public int MetalCost { get; }
+        public float BuildSeconds { get; }
 
         public BuildingDefinition(
             string id,
@@ -20,7 +23,10 @@ namespace PvpRts.Core.Sim
             float maxHealth,
             bool isResourceDropOff = false,
             int bufferCapacity = 0,
-            float conversionPerSecond = 0f)
+            float conversionPerSecond = 0f,
+            int goldCost = 0,
+            int metalCost = 0,
+            float buildSeconds = 0f)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -49,12 +55,32 @@ namespace PvpRts.Core.Sim
                 throw new ArgumentOutOfRangeException(nameof(conversionPerSecond));
             }
 
+            if (goldCost < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(goldCost));
+            }
+
+            if (metalCost < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(metalCost));
+            }
+
+            if (buildSeconds < 0f
+                || float.IsNaN(buildSeconds)
+                || float.IsInfinity(buildSeconds))
+            {
+                throw new ArgumentOutOfRangeException(nameof(buildSeconds));
+            }
+
             Id = id;
             Type = type;
             MaxHealth = maxHealth;
             IsResourceDropOff = isResourceDropOff;
             BufferCapacity = bufferCapacity;
             ConversionPerSecond = conversionPerSecond;
+            GoldCost = goldCost;
+            MetalCost = metalCost;
+            BuildSeconds = buildSeconds;
         }
     }
 }

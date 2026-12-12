@@ -291,6 +291,36 @@ namespace PvpRts.Core.Sim
             }
         }
 
+        public int CountUnits(int player)
+        {
+            ValidatePlayer(player);
+            int count = 0;
+            for (int i = 0; i < _unitCount; i++)
+            {
+                if (_units[i].OwnerPlayer == player && _units[i].IsAlive)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        public int CountBuildings(int player)
+        {
+            ValidatePlayer(player);
+            int count = 0;
+            for (int i = 0; i < _buildingCount; i++)
+            {
+                if (_buildings[i].OwnerPlayer == player && _buildings[i].IsAlive)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
         public void AddResource(int player, ResourceType type, int amount)
         {
             ValidatePlayer(player);
