@@ -1,0 +1,24 @@
+# Generated graph artifacts: never index the graph itself
+graphify-out/
+
+# Unity packages: only manifest/lock JSON here, no project code
+Packages/
+
+# Unity generated directories
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# IDE and solution files
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.sln
+*.slnx
