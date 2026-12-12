@@ -25,7 +25,7 @@
 | Ресурсы | золото, металл + энергия |
 | Карта | 2D-план гексов + 3D-визуал, полости, тоннели |
 
-**Текущее состояние:** URP-шаблон + каркас террейна, навигации и песочницы. Есть `PvpRts.Core` (`TerrainGrid`, гексагональная сетка, генератор, валидатор, A*, рабочие) и каркас симуляции (`World`, `EntityId`, `GameLoop`, `SimulationPipeline`, `SimEventQueue`), чанковый рендер, сцены `TerrainPreview`, `TerrainSandbox` и `UnitTestScene`, EditorWindow. Сети, экономики и контента дворфов ещё нет. 97 EditMode-тестов. `SampleScene` и `TutorialInfo` — временные, не основа проекта.
+**Текущее состояние:** URP-шаблон + каркас террейна, навигации и песочницы. Есть `PvpRts.Core` (`TerrainGrid`, гексагональная сетка, генератор, валидатор, A*, рабочие) и каркас симуляции (`World`, `EntityId`, `GameLoop`, `SimulationPipeline`, `SimEventQueue`, `UnitState`, `UnitFactory`), чанковый рендер, сцены `TerrainPreview`, `TerrainSandbox` и `UnitTestScene`, EditorWindow. Сети, экономики и контента дворфов ещё нет. 125 EditMode-тестов. `SampleScene` и `TutorialInfo` — временные, не основа проекта.
 
 **Сеть пока не установлена.** `com.unity.netcode.gameobjects` и транспорт добавляются отдельным согласованным шагом (см. §15).
 
@@ -673,3 +673,4 @@ InputRouter → CommandQueue → Net → Validate (server) → World.Apply(tick)
 | D28 | 2026-12-12 | Приказы через `CommandQueue`, доменные события через `SimEventQueue` | Единый серверный поток, отсутствие C#-событий и аллокаций в горячем пути |
 | D29 | 2026-12-12 | Определения + `Modifier Pipeline` вместо фракционных ветвлений | Асимметрия фракций через данные, а не через `if (faction == ...)` в `Core` |
 | D30 | 2026-12-12 | UI на MVP-презентерах, view через пулы | UI не знает внутренностей симуляции; представление не создаёт мусор каждый кадр |
+| D31 | 2026-12-12 | Юниты — плотный массив `UnitState`, статы — в `UnitDefinitionCatalog`, создание — через `UnitFactory` | Итерация без аллокаций и стабильные поколенческие ID; баланс остаётся данными, а не кодом |
