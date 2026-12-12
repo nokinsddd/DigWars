@@ -14,6 +14,7 @@ namespace PvpRts.Core.Sim
         public float MaxHealth;
         public int CellX;
         public int CellY;
+        public UnitOrder Order;
 
         public bool IsAlive
         {

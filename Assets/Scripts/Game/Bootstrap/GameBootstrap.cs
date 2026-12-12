@@ -14,10 +14,12 @@ namespace PvpRts.Game.Bootstrap
 
         [SerializeField] private int _entityCapacity = 1024;
         [SerializeField] private int _eventCapacity = 512;
+        [SerializeField] private int _commandCapacity = 256;
         [SerializeField] private float _tickSeconds = 0.05f;
 
         private World _world;
         private GameLoop _loop;
+        private SimCommandQueue _commands;
 
         public World World
         {
@@ -34,6 +36,11 @@ namespace PvpRts.Game.Bootstrap
             get { return _world != null ? _world.Events : null; }
         }
 
+        public SimCommandQueue Commands
+        {
+            get { return _commands; }
+        }
+
         private void Awake()
         {
             if (_tickSeconds <= 0f)
@@ -43,7 +50,7 @@ namespace PvpRts.Game.Bootstrap
                 return;
             }
 
-            if (_entityCapacity <= 0 || _eventCapacity <= 0)
+            if (_entityCapacity <= 0 || _eventCapacity <= 0 || _commandCapacity <= 0)
             {
                 Debug.LogError("GameBootstrap: capacities must be positive.", this);
                 enabled = false;
@@ -71,6 +78,7 @@ namespace PvpRts.Game.Bootstrap
             }
 
             _world = new World(_entityCapacity, _eventCapacity);
+            _commands = new SimCommandQueue(_commandCapacity);
             var pipeline = new SimulationPipeline(_world);
             RegisterSystems(pipeline);
             _loop = new GameLoop(pipeline, _tickSeconds, MaxTicksPerFrame);
@@ -78,7 +86,9 @@ namespace PvpRts.Game.Bootstrap
 
         private void RegisterSystems(SimulationPipeline pipeline)
         {
-            // Системы добавляются по мере появления геймплея:
+            pipeline.AddSystem(new UnitCommandSystem(_commands));
+
+            // Следующие системы добавляются по мере появления геймплея:
             // движение, копание, экономика, производство, бой, AI.
         }
     }
