@@ -1,0 +1,163 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace PvpRts.Game.Terrain
+{
+    /// <summary>
+    /// Единый ввод песочницы: камера, выбор рабочего, движение и копание.
+    /// Прямые Keyboard/Mouse допустимы только здесь — это слой InputRouter.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class SandboxInputRouter : MonoBehaviour
+    {
+        [SerializeField] private TerrainSandboxController _controller;
+        [SerializeField] private Camera _camera;
+        [SerializeField] private float _panSpeed = 60f;
+        [SerializeField] private float _zoomStep = 25f;
+        [SerializeField] private float _minZoom = 60f;
+        [SerializeField] private float _maxZoom = 420f;
+
+        public void Configure(TerrainSandboxController controller, Camera targetCamera)
+        {
+            _controller = controller;
+            _camera = targetCamera;
+        }
+
+        private void Start()
+        {
+            if (_controller == null)
+            {
+                _controller = FindAnyObjectByType<TerrainSandboxController>();
+            }
+
+            if (_camera == null)
+            {
+                _camera = GetComponent<Camera>();
+            }
+        }
+
+        private void Update()
+        {
+            if (!Application.isPlaying || _controller == null || _camera == null)
+            {
+                return;
+            }
+
+            Keyboard keyboard = Keyboard.current;
+            Mouse mouse = Mouse.current;
+            if (keyboard == null || mouse == null)
+            {
+                return;
+            }
+
+            UpdateCamera(keyboard, mouse);
+
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                HandleLeftClick(mouse, keyboard);
+            }
+
+            if (mouse.rightButton.wasPressedThisFrame)
+            {
+                HandleRightClick(mouse);
+            }
+
+            if (keyboard.escapeKey.wasPressedThisFrame)
+            {
+                _controller.ClearSelection();
+            }
+        }
+
+        private void UpdateCamera(Keyboard keyboard, Mouse mouse)
+        {
+            Vector2 input = Vector2.zero;
+            if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed)
+            {
+                input.y += 1f;
+            }
+
+            if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed)
+            {
+                input.y -= 1f;
+            }
+
+            if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed)
+            {
+                input.x += 1f;
+            }
+
+            if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed)
+            {
+                input.x -= 1f;
+            }
+
+            Vector3 forward = _camera.transform.forward;
+            forward.y = 0f;
+            forward.Normalize();
+            Vector3 right = _camera.transform.right;
+            right.y = 0f;
+            right.Normalize();
+
+            Vector3 offset = (forward * input.y + right * input.x)
+                * (_panSpeed * Time.deltaTime);
+            Vector3 position = _camera.transform.position + offset;
+            float limit = _controller.MapSize * 0.9f;
+            position.x = Mathf.Clamp(position.x, -limit, limit);
+            position.z = Mathf.Clamp(position.z, -limit, limit);
+            _camera.transform.position = position;
+
+            float scroll = mouse.scroll.ReadValue().y;
+            if (Mathf.Abs(scroll) > 0.01f)
+            {
+                _camera.orthographicSize = Mathf.Clamp(
+                    _camera.orthographicSize - Mathf.Sign(scroll) * _zoomStep,
+                    _minZoom,
+                    _maxZoom);
+            }
+        }
+
+        private void HandleLeftClick(Mouse mouse, Keyboard keyboard)
+        {
+            if (!TryRaycast(mouse, out RaycastHit hit))
+            {
+                _controller.ClearSelection();
+                return;
+            }
+
+            if (keyboard.xKey.isPressed)
+            {
+                _controller.IssueDig(hit.point);
+                return;
+            }
+
+            WorkerView worker = hit.collider.GetComponentInParent<WorkerView>();
+            if (worker != null)
+            {
+                _controller.SelectWorker(worker);
+            }
+            else
+            {
+                _controller.ClearSelection();
+            }
+        }
+
+        private void HandleRightClick(Mouse mouse)
+        {
+            if (!TryRaycast(mouse, out RaycastHit hit))
+            {
+                return;
+            }
+
+            if (hit.collider.GetComponentInParent<WorkerView>() == null)
+            {
+                _controller.IssueMove(hit.point);
+            }
+        }
+
+        private bool TryRaycast(Mouse mouse, out RaycastHit hit)
+        {
+            Ray ray = _camera.ScreenPointToRay(mouse.position.ReadValue());
+            return Physics.Raycast(ray, out hit, 5000f);
+        }
+    }
+}

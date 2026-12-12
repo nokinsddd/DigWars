@@ -2,7 +2,8 @@
     "name": "PvpRts.Game",
     "rootNamespace": "PvpRts.Game",
     "references": [
-        "PvpRts.Core"
+        "PvpRts.Core",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -6,8 +6,8 @@ using UnityEngine.Rendering;
 namespace PvpRts.Game.Terrain
 {
     /// <summary>
-    /// Строит меш по клеткам: пол для пустых, блоки для грунта/жил, рамка из bedrock
-    /// и цветные площадки на стартовых точках.
+    /// Строит меш по клеткам: пол для пустых, блоки для грунта/жил, рамка из bedrock.
+    /// Умеет собирать как всю карту, так и отдельный чанк.
     /// </summary>
     internal static class TerrainMeshBuilder
     {
@@ -25,9 +25,41 @@ namespace PvpRts.Game.Terrain
             var triangles = new List<int>(grid.CellCount * 6);
             var colors = new List<Color32>(grid.CellCount * 4);
 
-            for (int y = 0; y < grid.Height; y++)
+            AddRegion(grid, vertices, triangles, colors, 0, 0, grid.Width - 1, grid.Height - 1);
+
+            for (int i = 0; i < map.Spawns.Count; i++)
             {
-                for (int x = 0; x < grid.Width; x++)
+                AddSpawnPad(grid, vertices, triangles, colors, map.Spawns[i]);
+                AddSpawnBeacon(grid, vertices, triangles, colors, map.Spawns[i]);
+            }
+
+            return CreateMesh(vertices, triangles, colors, "Terrain Preview");
+        }
+
+        public static Mesh BuildChunk(TerrainGrid grid, int chunkX, int chunkY)
+        {
+            grid.GetChunkBounds(chunkX, chunkY, out int minX, out int minY, out int maxX, out int maxY);
+            var vertices = new List<Vector3>((maxX - minX + 1) * (maxY - minY + 1) * 4);
+            var triangles = new List<int>((maxX - minX + 1) * (maxY - minY + 1) * 6);
+            var colors = new List<Color32>((maxX - minX + 1) * (maxY - minY + 1) * 4);
+
+            AddRegion(grid, vertices, triangles, colors, minX, minY, maxX, maxY);
+            return CreateMesh(vertices, triangles, colors, $"Terrain Chunk {chunkX}_{chunkY}");
+        }
+
+        private static void AddRegion(
+            TerrainGrid grid,
+            List<Vector3> vertices,
+            List<int> triangles,
+            List<Color32> colors,
+            int minX,
+            int minY,
+            int maxX,
+            int maxY)
+        {
+            for (int y = minY; y <= maxY; y++)
+            {
+                for (int x = minX; x <= maxX; x++)
                 {
                     TerrainCellType cell = grid.GetCell(x, y);
                     if (cell == TerrainCellType.Empty)
@@ -54,19 +86,28 @@ namespace PvpRts.Game.Terrain
                         y,
                         height,
                         Shade(TerrainPreviewPalette.GetTopColor(cell), x, y));
-                    AddSideFaces(grid, vertices, triangles, colors, x, y, height, TerrainPreviewPalette.GetSideColor(cell));
+                    AddSideFaces(
+                        grid,
+                        vertices,
+                        triangles,
+                        colors,
+                        x,
+                        y,
+                        height,
+                        TerrainPreviewPalette.GetSideColor(cell));
                 }
             }
+        }
 
-            for (int i = 0; i < map.Spawns.Count; i++)
-            {
-                AddSpawnPad(grid, vertices, triangles, colors, map.Spawns[i]);
-                AddSpawnBeacon(grid, vertices, triangles, colors, map.Spawns[i]);
-            }
-
+        private static Mesh CreateMesh(
+            List<Vector3> vertices,
+            List<int> triangles,
+            List<Color32> colors,
+            string name)
+        {
             var mesh = new Mesh
             {
-                name = "Terrain Preview",
+                name = name,
                 indexFormat = IndexFormat.UInt32
             };
             mesh.SetVertices(vertices);
