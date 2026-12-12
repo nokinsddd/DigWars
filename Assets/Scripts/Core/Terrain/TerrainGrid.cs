@@ -19,12 +19,22 @@ namespace PvpRts.Core.Terrain
         public int ChunkSize { get; }
         public int ChunkCountX { get; }
         public int ChunkCountY { get; }
+        public float MapWidth
+        {
+            get { return TerrainHex.Sqrt3 * CellSize * (Width + 0.5f); }
+        }
+
+        public float MapHeight
+        {
+            get { return 1.5f * CellSize * (Height - 1) + 2f * CellSize; }
+        }
+
         public int CellCount
         {
             get { return _cells.Length; }
         }
 
-        public TerrainGrid(int width, int height, float cellSize = 2f, int chunkSize = 32)
+        public TerrainGrid(int width, int height, float cellSize = 4f, int chunkSize = 32)
         {
             if (width <= 0)
             {
@@ -52,8 +62,9 @@ namespace PvpRts.Core.Terrain
             ChunkSize = chunkSize;
             ChunkCountX = (width + chunkSize - 1) / chunkSize;
             ChunkCountY = (height + chunkSize - 1) / chunkSize;
-            OriginX = -width * cellSize * 0.5f;
-            OriginY = -height * cellSize * 0.5f;
+            // Центр карты в (0, 0): origin задаётся по центрам крайних гексов.
+            OriginX = -TerrainHex.Sqrt3 * CellSize * (width - 0.5f) * 0.5f;
+            OriginY = -1.5f * CellSize * (height - 1) * 0.5f;
 
             _cells = new byte[width * height];
             _chunkVersions = new int[ChunkCountX * ChunkCountY];
@@ -174,24 +185,50 @@ namespace PvpRts.Core.Terrain
             maxY = Math.Min(minY + ChunkSize - 1, Height - 1);
         }
 
-        public float CellToWorldX(int cellX)
+        public float CellToWorldX(int cellX, int cellY)
         {
-            return OriginX + (cellX + 0.5f) * CellSize;
+            TerrainHex.OffsetToWorld(cellX, cellY, CellSize, OriginX, OriginY, out float x, out _);
+            return x;
         }
 
-        public float CellToWorldY(int cellY)
+        public float CellToWorldZ(int cellX, int cellY)
         {
-            return OriginY + (cellY + 0.5f) * CellSize;
+            TerrainHex.OffsetToWorld(cellX, cellY, CellSize, OriginX, OriginY, out _, out float z);
+            return z;
         }
 
-        public int WorldToCellX(float worldX)
+        public void WorldToCell(float worldX, float worldZ, out int cellX, out int cellY)
         {
-            return (int)Math.Floor((worldX - OriginX) / CellSize);
+            TerrainHex.WorldToOffset(worldX, worldZ, CellSize, OriginX, OriginY, out cellX, out cellY);
         }
 
-        public int WorldToCellY(float worldY)
+        public void GetNeighbor(int cellX, int cellY, int direction, out int neighborX, out int neighborY)
         {
-            return (int)Math.Floor((worldY - OriginY) / CellSize);
+            TerrainHex.GetNeighbor(cellX, cellY, direction, out neighborX, out neighborY);
+        }
+
+        public void GetNeighborForSide(int cellX, int cellY, int side, out int neighborX, out int neighborY)
+        {
+            TerrainHex.GetNeighborForSide(cellX, cellY, side, out neighborX, out neighborY);
+        }
+
+        public bool AreNeighbors(int cellA, int cellB)
+        {
+            int ax = cellA % Width;
+            int ay = cellA / Width;
+            int bx = cellB % Width;
+            int by = cellB / Width;
+
+            for (int direction = 0; direction < TerrainHex.NeighborCount; direction++)
+            {
+                GetNeighbor(ax, ay, direction, out int nx, out int ny);
+                if (nx == bx && ny == by)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public byte[] CopyCells()

@@ -78,10 +78,10 @@ namespace PvpRts.Editor.Terrain
             Vector3 focus = singleWorker
                 ? controller.GetFirstSpawnWorldPosition()
                 : Vector3.zero;
-            float size = singleWorker ? 45f : 205f;
+            float size = singleWorker ? 90f : controller.MapSize * 1.15f;
             Vector3 cameraPosition = singleWorker
-                ? focus + new Vector3(35f, 55f, -35f)
-                : new Vector3(230f, 280f, -230f);
+                ? focus + new Vector3(70f, 110f, -70f)
+                : new Vector3(size * 1.12f, size * 1.37f, -size * 1.12f);
 
             var cameraObject = new GameObject(singleWorker ? "Unit Camera" : "Sandbox Camera");
             cameraObject.tag = "MainCamera";
@@ -91,14 +91,16 @@ namespace PvpRts.Editor.Terrain
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color32(14, 13, 12, 255);
             camera.nearClipPlane = 0.1f;
-            camera.farClipPlane = 2000f;
+            camera.farClipPlane = Mathf.Max(2000f, size * 8f);
             cameraObject.transform.position = cameraPosition;
             cameraObject.transform.LookAt(focus);
             cameraObject.AddComponent<AudioListener>();
 
             var input = cameraObject.AddComponent<SandboxInputRouter>();
             input.Configure(controller, camera);
-            input.SetZoomRange(singleWorker ? 20f : 60f, singleWorker ? 300f : 420f);
+            input.SetZoomRange(
+                singleWorker ? 30f : 80f,
+                singleWorker ? 500f : controller.MapSize * 2.4f);
 
             RenderSettings.ambientLight = new Color(0.35f, 0.33f, 0.3f);
 

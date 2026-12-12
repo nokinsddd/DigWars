@@ -27,7 +27,7 @@ namespace PvpRts.Editor.Terrain
                 PlayerCount = 2,
                 Width = 128,
                 Height = 128,
-                CellSize = 2f,
+                CellSize = 4f,
                 ChunkSize = 32,
                 CavityRadius = 10,
                 BorderThickness = 2,
@@ -72,18 +72,23 @@ namespace PvpRts.Editor.Terrain
 
             renderer.Configure(config);
 
-            float mapSize = Mathf.Min(config.Width, config.Height) * config.CellSize;
+            float mapWidth = TerrainHex.Sqrt3 * config.CellSize * (config.Width + 0.5f);
+            float mapHeight = 1.5f * config.CellSize * (config.Height - 1) + 2f * config.CellSize;
+            float mapSize = Mathf.Max(mapWidth, mapHeight);
 
             var cameraObject = new GameObject("Preview Camera");
             cameraObject.tag = "MainCamera";
             var camera = cameraObject.AddComponent<Camera>();
             camera.orthographic = true;
-            camera.orthographicSize = Mathf.Max(50f, mapSize * 0.8f);
+            camera.orthographicSize = Mathf.Max(50f, mapHeight * 0.7f);
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color32(14, 13, 12, 255);
             camera.nearClipPlane = 0.1f;
             camera.farClipPlane = Mathf.Max(500f, mapSize * 6f);
-            cameraObject.transform.position = new Vector3(mapSize * 0.9f, mapSize * 1.1f, -mapSize * 0.9f);
+            cameraObject.transform.position = new Vector3(
+                mapWidth * 0.75f,
+                mapSize * 1.1f,
+                -mapWidth * 0.75f);
             cameraObject.transform.LookAt(Vector3.zero);
             cameraObject.AddComponent<AudioListener>();
 

@@ -137,17 +137,18 @@ namespace PvpRts.Core.Terrain
 
                 int x = current % _grid.Width;
                 int y = current / _grid.Width;
-                TryRelax(current, x - 1, y, goalX, goalY, allowDig);
-                TryRelax(current, x + 1, y, goalX, goalY, allowDig);
-                TryRelax(current, x, y - 1, goalX, goalY, allowDig);
-                TryRelax(current, x, y + 1, goalX, goalY, allowDig);
+                for (int direction = 0; direction < TerrainHex.NeighborCount; direction++)
+                {
+                    _grid.GetNeighbor(x, y, direction, out int nx, out int ny);
+                    TryRelax(current, nx, ny, goalX, goalY, allowDig);
+                }
             }
 
             return false;
         }
 
         /// <summary>
-        /// Ищет ближайшую проходимую клетку в квадрате радиуса maxRadius.
+        /// Ищет ближайшую проходимую клетку в радиусе maxRadius.
         /// Нужен для приказа копать: рабочему надо встать рядом с целиной.
         /// </summary>
         public bool TryFindNearestWalkable(
@@ -186,7 +187,7 @@ namespace PvpRts.Core.Terrain
                             continue;
                         }
 
-                        int distance = Math.Abs(dx) + Math.Abs(dy);
+                        int distance = TerrainHex.Distance(targetX, targetY, x, y);
                         if (distance < bestDistance
                             || (distance == bestDistance
                                 && (y < walkableY || (y == walkableY && x < walkableX))))
@@ -372,7 +373,7 @@ namespace PvpRts.Core.Terrain
 
         private static int Heuristic(int x, int y, int goalX, int goalY)
         {
-            return Math.Abs(x - goalX) + Math.Abs(y - goalY);
+            return TerrainHex.Distance(x, y, goalX, goalY);
         }
     }
 }

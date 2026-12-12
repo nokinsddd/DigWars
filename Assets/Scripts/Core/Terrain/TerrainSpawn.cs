@@ -26,8 +26,8 @@ namespace PvpRts.Core.Terrain
                 playerIndex,
                 cellX,
                 cellY,
-                grid.CellToWorldX(cellX),
-                grid.CellToWorldY(cellY));
+                grid.CellToWorldX(cellX, cellY),
+                grid.CellToWorldZ(cellX, cellY));
         }
     }
 }

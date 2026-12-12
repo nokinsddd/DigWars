@@ -23,6 +23,20 @@ namespace PvpRts.Tests.EditMode.Terrain
         }
 
         [Test]
+        public void FindPath_DiagonalHexNeighbor_ReturnsTwoCellPath()
+        {
+            var grid = new TerrainGrid(10, 10, 2f, 8);
+            var pathfinder = new TerrainPathfinder(grid);
+            var path = new List<TerrainPathStep>();
+
+            bool found = pathfinder.FindPath(1, 1, 2, 2, path);
+
+            Assert.IsTrue(found);
+            Assert.AreEqual(2, path.Count);
+            Assert.AreEqual(1, TerrainHex.Distance(1, 1, 2, 2));
+        }
+
+        [Test]
         public void FindPath_AroundWall_ReturnsLongerPath()
         {
             var grid = new TerrainGrid(10, 10, 2f, 8);
@@ -141,7 +155,7 @@ namespace PvpRts.Tests.EditMode.Terrain
             bool found = pathfinder.TryFindNearestWalkable(4, 4, 1, out int x, out int y);
 
             Assert.IsTrue(found);
-            Assert.AreEqual(1, System.Math.Abs(x - 4) + System.Math.Abs(y - 4));
+            Assert.AreEqual(1, TerrainHex.Distance(4, 4, x, y));
         }
     }
 }

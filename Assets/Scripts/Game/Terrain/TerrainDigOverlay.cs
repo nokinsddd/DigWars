@@ -52,11 +52,11 @@ namespace PvpRts.Game.Terrain
                 return;
             }
 
-            var vertices = new List<Vector3>(cells.Count * 4);
-            var triangles = new List<int>(cells.Count * 6);
-            var colors = new List<Color32>(cells.Count * 4);
-            float size = grid.CellSize;
-            const float inset = 0.06f;
+            var vertices = new List<Vector3>(cells.Count * 6);
+            var triangles = new List<int>(cells.Count * 24);
+            var colors = new List<Color32>(cells.Count * 6);
+            // Небольшой зазор, чтобы соседние подсвеченные гексы не сливались в пятно.
+            float radius = grid.CellSize * 0.9f;
 
             for (int i = 0; i < cells.Count; i++)
             {
@@ -70,26 +70,32 @@ namespace PvpRts.Game.Terrain
                 }
 
                 float height = TerrainPreviewHeights.GetTopHeight(type) + _heightOffset;
-                float x0 = grid.OriginX + x * size + inset;
-                float x1 = grid.OriginX + (x + 1) * size - inset;
-                float z0 = grid.OriginY + y * size + inset;
-                float z1 = grid.OriginY + (y + 1) * size - inset;
+                float centerX = grid.CellToWorldX(x, y);
+                float centerZ = grid.CellToWorldZ(x, y);
 
                 int start = vertices.Count;
-                vertices.Add(new Vector3(x0, height, z0));
-                vertices.Add(new Vector3(x0, height, z1));
-                vertices.Add(new Vector3(x1, height, z1));
-                vertices.Add(new Vector3(x1, height, z0));
-                colors.Add(_color);
-                colors.Add(_color);
-                colors.Add(_color);
-                colors.Add(_color);
+                for (int corner = 0; corner < 6; corner++)
+                {
+                    TerrainHex.GetCornerOffset(corner, out float dx, out float dz);
+                    vertices.Add(new Vector3(
+                        centerX + dx * radius,
+                        height,
+                        centerZ + dz * radius));
+                    colors.Add(_color);
+                }
+
                 triangles.Add(start);
+                triangles.Add(start + 2);
                 triangles.Add(start + 1);
+                triangles.Add(start);
+                triangles.Add(start + 3);
                 triangles.Add(start + 2);
                 triangles.Add(start);
-                triangles.Add(start + 2);
+                triangles.Add(start + 4);
                 triangles.Add(start + 3);
+                triangles.Add(start);
+                triangles.Add(start + 5);
+                triangles.Add(start + 4);
             }
 
             if (vertices.Count == 0)

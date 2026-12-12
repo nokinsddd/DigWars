@@ -379,11 +379,17 @@ namespace PvpRts.Core.Terrain
                         continue;
                     }
 
-                    bool hasOpenNeighbor =
-                        (x > 0 && grid.GetCell(x - 1, y) == TerrainCellType.Empty)
-                        || (x + 1 < grid.Width && grid.GetCell(x + 1, y) == TerrainCellType.Empty)
-                        || (y > 0 && grid.GetCell(x, y - 1) == TerrainCellType.Empty)
-                        || (y + 1 < grid.Height && grid.GetCell(x, y + 1) == TerrainCellType.Empty);
+                    bool hasOpenNeighbor = false;
+                    for (int direction = 0; direction < TerrainHex.NeighborCount; direction++)
+                    {
+                        grid.GetNeighbor(x, y, direction, out int nx, out int ny);
+                        if (grid.InBounds(nx, ny)
+                            && grid.GetCell(nx, ny) == TerrainCellType.Empty)
+                        {
+                            hasOpenNeighbor = true;
+                            break;
+                        }
+                    }
 
                     if (!hasOpenNeighbor)
                     {

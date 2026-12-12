@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &509396788
+--- !u!1 &178394427
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 509396790}
-  - component: {fileID: 509396789}
+  - component: {fileID: 178394429}
+  - component: {fileID: 178394428}
   m_Layer: 0
   m_Name: Unit Test
   m_TagString: Untagged
@@ -136,13 +136,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &509396789
+--- !u!114 &178394428
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 509396788}
+  m_GameObject: {fileID: 178394427}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6e99f359e2cb476eaa0c104b65318f6e, type: 3}
@@ -152,7 +152,7 @@ MonoBehaviour:
   _playerCount: 2
   _width: 128
   _height: 128
-  _cellSize: 2
+  _cellSize: 4
   _chunkSize: 32
   _cavityRadius: 10
   _borderThickness: 2
@@ -166,13 +166,13 @@ MonoBehaviour:
   _centralCavityRadius: 8
   _singleWorker: 1
   _terrainMaterial: {fileID: 2100000, guid: 1e9699cf2d05d99578ac306fa9d58268, type: 2}
---- !u!4 &509396790
+--- !u!4 &178394429
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 509396788}
+  m_GameObject: {fileID: 178394427}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -181,7 +181,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &792170857
+--- !u!1 &419706284
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -189,10 +189,10 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 792170861}
-  - component: {fileID: 792170860}
-  - component: {fileID: 792170859}
-  - component: {fileID: 792170858}
+  - component: {fileID: 419706288}
+  - component: {fileID: 419706287}
+  - component: {fileID: 419706286}
+  - component: {fileID: 419706285}
   m_Layer: 0
   m_Name: Unit Camera
   m_TagString: MainCamera
@@ -200,39 +200,39 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &792170858
+--- !u!114 &419706285
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 792170857}
+  m_GameObject: {fileID: 419706284}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 43ebf1b9b5105dd7ab091e0f3c0844cf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PvpRts.Game::PvpRts.Game.Terrain.SandboxInputRouter
-  _controller: {fileID: 509396789}
-  _camera: {fileID: 792170860}
+  _controller: {fileID: 178394428}
+  _camera: {fileID: 419706287}
   _panSpeed: 60
   _zoomStep: 25
-  _minZoom: 20
-  _maxZoom: 300
---- !u!81 &792170859
+  _minZoom: 30
+  _maxZoom: 500
+--- !u!81 &419706286
 AudioListener:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 792170857}
+  m_GameObject: {fileID: 419706284}
   m_Enabled: 1
---- !u!20 &792170860
+--- !u!20 &419706287
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 792170857}
+  m_GameObject: {fileID: 419706284}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
@@ -261,7 +261,7 @@ Camera:
   far clip plane: 2000
   field of view: 60
   orthographic: 1
-  orthographic size: 45
+  orthographic size: 90
   m_Depth: 0
   m_CullingMask:
     serializedVersion: 2
@@ -277,16 +277,16 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &792170861
+--- !u!4 &419706288
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 792170857}
+  m_GameObject: {fileID: 419706284}
   serializedVersion: 2
   m_LocalRotation: {x: 0.3758806, y: -0.34957936, z: 0.15569483, w: 0.8439592}
-  m_LocalPosition: {x: 112, y: 55, z: -34}
+  m_LocalPosition: {x: 335.00378, y: 110, z: -67}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -296,5 +296,5 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 509396790}
-  - {fileID: 792170861}
+  - {fileID: 178394429}
+  - {fileID: 419706288}

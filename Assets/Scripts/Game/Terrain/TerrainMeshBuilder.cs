@@ -6,8 +6,7 @@ using UnityEngine.Rendering;
 namespace PvpRts.Game.Terrain
 {
     /// <summary>
-    /// Строит меш по клеткам: пол для пустых, блоки для грунта/жил, рамка из bedrock.
-    /// Умеет собирать как всю карту, так и отдельный чанк.
+    /// Строит гексагональный меш: крышка и стенки гекса, чанками.
     /// </summary>
     internal static class TerrainMeshBuilder
     {
@@ -18,9 +17,9 @@ namespace PvpRts.Game.Terrain
         public static Mesh Build(TerrainMap map)
         {
             TerrainGrid grid = map.Grid;
-            var vertices = new List<Vector3>(grid.CellCount * 4);
-            var triangles = new List<int>(grid.CellCount * 6);
-            var colors = new List<Color32>(grid.CellCount * 4);
+            var vertices = new List<Vector3>(grid.CellCount * 6);
+            var triangles = new List<int>(grid.CellCount * 18);
+            var colors = new List<Color32>(grid.CellCount * 6);
 
             AddRegion(grid, vertices, triangles, colors, 0, 0, grid.Width - 1, grid.Height - 1);
 
@@ -36,9 +35,9 @@ namespace PvpRts.Game.Terrain
         public static Mesh BuildChunk(TerrainGrid grid, int chunkX, int chunkY)
         {
             grid.GetChunkBounds(chunkX, chunkY, out int minX, out int minY, out int maxX, out int maxY);
-            var vertices = new List<Vector3>((maxX - minX + 1) * (maxY - minY + 1) * 4);
-            var triangles = new List<int>((maxX - minX + 1) * (maxY - minY + 1) * 6);
-            var colors = new List<Color32>((maxX - minX + 1) * (maxY - minY + 1) * 4);
+            var vertices = new List<Vector3>((maxX - minX + 1) * (maxY - minY + 1) * 6);
+            var triangles = new List<int>((maxX - minX + 1) * (maxY - minY + 1) * 18);
+            var colors = new List<Color32>((maxX - minX + 1) * (maxY - minY + 1) * 6);
 
             AddRegion(grid, vertices, triangles, colors, minX, minY, maxX, maxY);
             return CreateMesh(vertices, triangles, colors, $"Terrain Chunk {chunkX}_{chunkY}");
@@ -61,7 +60,7 @@ namespace PvpRts.Game.Terrain
                     TerrainCellType cell = grid.GetCell(x, y);
                     if (cell == TerrainCellType.Empty)
                     {
-                        AddTopQuad(
+                        AddHexTop(
                             grid,
                             vertices,
                             triangles,
@@ -73,8 +72,8 @@ namespace PvpRts.Game.Terrain
                         continue;
                     }
 
-                    float height = GetHeight(cell);
-                    AddTopQuad(
+                    float height = TerrainPreviewHeights.GetTopHeight(cell);
+                    AddHexTop(
                         grid,
                         vertices,
                         triangles,
@@ -83,7 +82,7 @@ namespace PvpRts.Game.Terrain
                         y,
                         height,
                         Shade(TerrainPreviewPalette.GetTopColor(cell), x, y));
-                    AddSideFaces(
+                    AddHexSides(
                         grid,
                         vertices,
                         triangles,
@@ -96,26 +95,7 @@ namespace PvpRts.Game.Terrain
             }
         }
 
-        private static Mesh CreateMesh(
-            List<Vector3> vertices,
-            List<int> triangles,
-            List<Color32> colors,
-            string name)
-        {
-            var mesh = new Mesh
-            {
-                name = name,
-                indexFormat = IndexFormat.UInt32
-            };
-            mesh.SetVertices(vertices);
-            mesh.SetColors(colors);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            return mesh;
-        }
-
-        private static void AddTopQuad(
+        private static void AddHexTop(
             TerrainGrid grid,
             List<Vector3> vertices,
             List<int> triangles,
@@ -125,24 +105,35 @@ namespace PvpRts.Game.Terrain
             float height,
             Color32 color)
         {
-            float size = grid.CellSize;
-            float x0 = grid.OriginX + cellX * size;
-            float x1 = x0 + size;
-            float z0 = grid.OriginY + cellY * size;
-            float z1 = z0 + size;
+            float centerX = grid.CellToWorldX(cellX, cellY);
+            float centerZ = grid.CellToWorldZ(cellX, cellY);
+            int start = vertices.Count;
 
-            AddQuad(
-                vertices,
-                triangles,
-                colors,
-                new Vector3(x0, height, z0),
-                new Vector3(x0, height, z1),
-                new Vector3(x1, height, z1),
-                new Vector3(x1, height, z0),
-                color);
+            for (int corner = 0; corner < 6; corner++)
+            {
+                TerrainHex.GetCornerOffset(corner, out float dx, out float dz);
+                vertices.Add(new Vector3(
+                    centerX + dx * grid.CellSize,
+                    height,
+                    centerZ + dz * grid.CellSize));
+                colors.Add(color);
+            }
+
+            triangles.Add(start);
+            triangles.Add(start + 2);
+            triangles.Add(start + 1);
+            triangles.Add(start);
+            triangles.Add(start + 3);
+            triangles.Add(start + 2);
+            triangles.Add(start);
+            triangles.Add(start + 4);
+            triangles.Add(start + 3);
+            triangles.Add(start);
+            triangles.Add(start + 5);
+            triangles.Add(start + 4);
         }
 
-        private static void AddSideFaces(
+        private static void AddHexSides(
             TerrainGrid grid,
             List<Vector3> vertices,
             List<int> triangles,
@@ -152,61 +143,28 @@ namespace PvpRts.Game.Terrain
             float height,
             Color32 color)
         {
-            float size = grid.CellSize;
-            float x0 = grid.OriginX + cellX * size;
-            float x1 = x0 + size;
-            float z0 = grid.OriginY + cellY * size;
-            float z1 = z0 + size;
+            float centerX = grid.CellToWorldX(cellX, cellY);
+            float centerZ = grid.CellToWorldZ(cellX, cellY);
 
-            if (TryGetSideBottom(grid, cellX, cellY + 1, height, out float bottom))
+            for (int side = 0; side < 6; side++)
             {
+                grid.GetNeighborForSide(cellX, cellY, side, out int neighborX, out int neighborY);
+                if (!TryGetSideBottom(grid, neighborX, neighborY, height, out float bottom))
+                {
+                    continue;
+                }
+
+                TerrainHex.GetCornerOffset(side, out float ax, out float az);
+                TerrainHex.GetCornerOffset((side + 1) % 6, out float bx, out float bz);
+
                 AddQuad(
                     vertices,
                     triangles,
                     colors,
-                    new Vector3(x0, bottom, z1),
-                    new Vector3(x1, bottom, z1),
-                    new Vector3(x1, height, z1),
-                    new Vector3(x0, height, z1),
-                    color);
-            }
-
-            if (TryGetSideBottom(grid, cellX, cellY - 1, height, out bottom))
-            {
-                AddQuad(
-                    vertices,
-                    triangles,
-                    colors,
-                    new Vector3(x0, bottom, z0),
-                    new Vector3(x1, bottom, z0),
-                    new Vector3(x1, height, z0),
-                    new Vector3(x0, height, z0),
-                    color);
-            }
-
-            if (TryGetSideBottom(grid, cellX + 1, cellY, height, out bottom))
-            {
-                AddQuad(
-                    vertices,
-                    triangles,
-                    colors,
-                    new Vector3(x1, bottom, z0),
-                    new Vector3(x1, bottom, z1),
-                    new Vector3(x1, height, z1),
-                    new Vector3(x1, height, z0),
-                    color);
-            }
-
-            if (TryGetSideBottom(grid, cellX - 1, cellY, height, out bottom))
-            {
-                AddQuad(
-                    vertices,
-                    triangles,
-                    colors,
-                    new Vector3(x0, bottom, z0),
-                    new Vector3(x0, bottom, z1),
-                    new Vector3(x0, height, z1),
-                    new Vector3(x0, height, z0),
+                    new Vector3(centerX + bx * grid.CellSize, bottom, centerZ + bz * grid.CellSize),
+                    new Vector3(centerX + ax * grid.CellSize, bottom, centerZ + az * grid.CellSize),
+                    new Vector3(centerX + ax * grid.CellSize, height, centerZ + az * grid.CellSize),
+                    new Vector3(centerX + bx * grid.CellSize, height, centerZ + bz * grid.CellSize),
                     color);
             }
         }
@@ -230,7 +188,7 @@ namespace PvpRts.Game.Terrain
                 return true;
             }
 
-            float neighborHeight = GetHeight(neighbor);
+            float neighborHeight = TerrainPreviewHeights.GetTopHeight(neighbor);
             if (neighborHeight >= height)
             {
                 return false;
@@ -254,10 +212,14 @@ namespace PvpRts.Game.Terrain
             {
                 for (int x = spawn.CellX - radius; x <= spawn.CellX + radius; x++)
                 {
-                    if (grid.InBounds(x, y) && grid.GetCell(x, y) == TerrainCellType.Empty)
+                    if (!grid.InBounds(x, y)
+                        || grid.GetCell(x, y) != TerrainCellType.Empty
+                        || TerrainHex.Distance(spawn.CellX, spawn.CellY, x, y) > radius)
                     {
-                        AddTopQuad(grid, vertices, triangles, colors, x, y, SpawnPadHeight, color);
+                        continue;
                     }
+
+                    AddHexTop(grid, vertices, triangles, colors, x, y, SpawnPadHeight, color);
                 }
             }
         }
@@ -269,8 +231,8 @@ namespace PvpRts.Game.Terrain
             List<Color32> colors,
             TerrainSpawn spawn)
         {
-            float x = grid.CellToWorldX(spawn.CellX);
-            float z = grid.CellToWorldY(spawn.CellY);
+            float x = grid.CellToWorldX(spawn.CellX, spawn.CellY);
+            float z = grid.CellToWorldZ(spawn.CellX, spawn.CellY);
             Color32 color = TerrainPreviewPalette.GetSpawnColor(spawn.PlayerIndex);
 
             AddQuad(
@@ -308,9 +270,23 @@ namespace PvpRts.Game.Terrain
                 color.a);
         }
 
-        private static float GetHeight(TerrainCellType type)
+        private static Mesh CreateMesh(
+            List<Vector3> vertices,
+            List<int> triangles,
+            List<Color32> colors,
+            string name)
         {
-            return TerrainPreviewHeights.GetTopHeight(type);
+            var mesh = new Mesh
+            {
+                name = name,
+                indexFormat = IndexFormat.UInt32
+            };
+            mesh.SetVertices(vertices);
+            mesh.SetColors(colors);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         private static void AddQuad(

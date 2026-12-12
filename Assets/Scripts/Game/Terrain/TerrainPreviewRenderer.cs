@@ -17,7 +17,7 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private int _playerCount = 2;
         [SerializeField] private int _width = 128;
         [SerializeField] private int _height = 128;
-        [SerializeField] private float _cellSize = 2f;
+        [SerializeField] private float _cellSize = 4f;
         [SerializeField] private int _chunkSize = 32;
         [SerializeField] private int _cavityRadius = 7;
         [SerializeField] private int _borderThickness = 2;

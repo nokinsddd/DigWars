@@ -181,10 +181,11 @@ namespace PvpRts.Core.Terrain
 
                     int x = index % width;
                     int y = index / width;
-                    Visit(grid, regionIds, queue, x - 1, y, regionCount);
-                    Visit(grid, regionIds, queue, x + 1, y, regionCount);
-                    Visit(grid, regionIds, queue, x, y - 1, regionCount);
-                    Visit(grid, regionIds, queue, x, y + 1, regionCount);
+                    for (int direction = 0; direction < TerrainHex.NeighborCount; direction++)
+                    {
+                        grid.GetNeighbor(x, y, direction, out int nx, out int ny);
+                        Visit(grid, regionIds, queue, nx, ny, regionCount);
+                    }
                 }
 
                 if (spawnsInRegion > 1)

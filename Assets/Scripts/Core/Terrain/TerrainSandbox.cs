@@ -340,10 +340,18 @@ namespace PvpRts.Core.Terrain
             int bestLength = int.MaxValue;
             bool found = false;
 
-            TryDigStandFrom(worker, targetX - 1, targetY, ref bestLength, ref standX, ref standY, ref found);
-            TryDigStandFrom(worker, targetX + 1, targetY, ref bestLength, ref standX, ref standY, ref found);
-            TryDigStandFrom(worker, targetX, targetY - 1, ref bestLength, ref standX, ref standY, ref found);
-            TryDigStandFrom(worker, targetX, targetY + 1, ref bestLength, ref standX, ref standY, ref found);
+            for (int direction = 0; direction < TerrainHex.NeighborCount; direction++)
+            {
+                _grid.GetNeighbor(targetX, targetY, direction, out int standCellX, out int standCellY);
+                TryDigStandFrom(
+                    worker,
+                    standCellX,
+                    standCellY,
+                    ref bestLength,
+                    ref standX,
+                    ref standY,
+                    ref found);
+            }
 
             if (found)
             {
@@ -643,21 +651,21 @@ namespace PvpRts.Core.Terrain
         {
             if (worker.Path.Count == 0 || worker.PathIndex >= worker.Path.Count)
             {
-                worker.WorldX = _grid.CellToWorldX(worker.CellX);
-                worker.WorldZ = _grid.CellToWorldY(worker.CellY);
+                worker.WorldX = _grid.CellToWorldX(worker.CellX, worker.CellY);
+                worker.WorldZ = _grid.CellToWorldZ(worker.CellX, worker.CellY);
                 return;
             }
 
             TerrainPathStep current = worker.Path[worker.PathIndex];
-            float currentX = _grid.CellToWorldX(current.X);
-            float currentZ = _grid.CellToWorldY(current.Y);
+            float currentX = _grid.CellToWorldX(current.X, current.Y);
+            float currentZ = _grid.CellToWorldZ(current.X, current.Y);
 
             if (worker.PathIndex + 1 < worker.Path.Count && worker.MoveProgress > 0f)
             {
                 TerrainPathStep next = worker.Path[worker.PathIndex + 1];
                 float t = Math.Max(0f, Math.Min(1f, worker.MoveProgress));
-                worker.WorldX = currentX + (_grid.CellToWorldX(next.X) - currentX) * t;
-                worker.WorldZ = currentZ + (_grid.CellToWorldY(next.Y) - currentZ) * t;
+                worker.WorldX = currentX + (_grid.CellToWorldX(next.X, next.Y) - currentX) * t;
+                worker.WorldZ = currentZ + (_grid.CellToWorldZ(next.X, next.Y) - currentZ) * t;
                 return;
             }
 

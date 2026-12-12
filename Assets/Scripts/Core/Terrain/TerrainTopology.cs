@@ -37,10 +37,11 @@ namespace PvpRts.Core.Terrain
                     int index = queue.Dequeue();
                     int cx = index % grid.Width;
                     int cy = index / grid.Width;
-                    Visit(grid, visited, queue, cx - 1, cy);
-                    Visit(grid, visited, queue, cx + 1, cy);
-                    Visit(grid, visited, queue, cx, cy - 1);
-                    Visit(grid, visited, queue, cx, cy + 1);
+                    for (int direction = 0; direction < TerrainHex.NeighborCount; direction++)
+                    {
+                        grid.GetNeighbor(cx, cy, direction, out int nx, out int ny);
+                        Visit(grid, visited, queue, nx, ny);
+                    }
                 }
             }
 

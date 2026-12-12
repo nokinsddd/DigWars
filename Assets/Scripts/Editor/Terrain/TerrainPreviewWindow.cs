@@ -17,7 +17,7 @@ namespace PvpRts.Editor.Terrain
         private int _playerCount = 2;
         private int _width = 128;
         private int _height = 128;
-        private float _cellSize = 2f;
+        private float _cellSize = 4f;
         private int _chunkSize = 32;
         private int _cavityRadius = 10;
         private int _borderThickness = 2;
@@ -186,7 +186,7 @@ namespace PvpRts.Editor.Terrain
             }
 
             float width = Mathf.Min(position.width - 28f, 300f);
-            float height = width * _map.Grid.Height / _map.Grid.Width;
+            float height = width * _preview.height / _preview.width;
             Rect rect = GUILayoutUtility.GetRect(width, height, GUILayout.ExpandWidth(false));
             GUI.DrawTexture(rect, _preview, ScaleMode.ScaleToFit, false);
             EditorGUILayout.Space(4f);
@@ -236,8 +236,8 @@ namespace PvpRts.Editor.Terrain
             TerrainGrid grid = _map.Grid;
             EditorGUILayout.Space(4f);
             EditorGUILayout.LabelField("Stats", EditorStyles.boldLabel);
-            EditorGUILayout.LabelField("Grid", $"{grid.Width} × {grid.Height} = {grid.CellCount:N0} cells");
-            EditorGUILayout.LabelField("World", $"{grid.Width * grid.CellSize:0} × {grid.Height * grid.CellSize:0} m");
+            EditorGUILayout.LabelField("Grid", $"{grid.Width} × {grid.Height} = {grid.CellCount:N0} hexes");
+            EditorGUILayout.LabelField("World", $"{grid.MapWidth:0} × {grid.MapHeight:0} m");
             EditorGUILayout.LabelField("Cell data", $"{grid.CellCount / 1024f:0.0} KB");
             EditorGUILayout.LabelField("Generated", $"{_generationMs:0.0} ms");
             EditorGUILayout.LabelField("Open regions", _openRegions.ToString());
@@ -321,37 +321,69 @@ namespace PvpRts.Editor.Terrain
         private static Texture2D BuildPreviewTexture(TerrainMap map)
         {
             TerrainGrid grid = map.Grid;
-            var texture = new Texture2D(grid.Width, grid.Height, TextureFormat.RGBA32, false)
+            const int pixelsPerCell = 3;
+            int textureWidth = Mathf.Max(
+                1,
+                Mathf.CeilToInt(grid.MapWidth / grid.CellSize * pixelsPerCell));
+            int textureHeight = Mathf.Max(
+                1,
+                Mathf.CeilToInt(grid.MapHeight / grid.CellSize * pixelsPerCell));
+
+            var texture = new Texture2D(textureWidth, textureHeight, TextureFormat.RGBA32, false)
             {
                 name = "Terrain Preview Texture",
                 filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp
             };
 
-            var pixels = new Color32[grid.Width * grid.Height];
+            var pixels = new Color32[textureWidth * textureHeight];
+            float minX = grid.OriginX - TerrainHex.Sqrt3 * 0.5f * grid.CellSize;
+            float minZ = grid.OriginY - grid.CellSize;
+            float stepX = grid.MapWidth / textureWidth;
+            float stepZ = grid.MapHeight / textureHeight;
 
-            for (int y = 0; y < grid.Height; y++)
+            for (int py = 0; py < textureHeight; py++)
             {
-                int row = (grid.Height - 1 - y) * grid.Width;
-                for (int x = 0; x < grid.Width; x++)
+                float worldZ = minZ + (py + 0.5f) * stepZ;
+                int row = py * textureWidth;
+
+                for (int px = 0; px < textureWidth; px++)
                 {
-                    pixels[row + x] = TerrainPreviewPalette.GetPreviewColor(grid.GetCell(x, y));
+                    float worldX = minX + (px + 0.5f) * stepX;
+                    grid.WorldToCell(worldX, worldZ, out int x, out int y);
+                    pixels[row + px] = grid.InBounds(x, y)
+                        ? TerrainPreviewPalette.GetPreviewColor(grid.GetCell(x, y))
+                        : TerrainPreviewPalette.BedrockTop;
                 }
             }
 
+            int spawnRadius = Mathf.Max(2, pixelsPerCell);
             for (int i = 0; i < map.Spawns.Count; i++)
             {
                 TerrainSpawn spawn = map.Spawns[i];
                 Color32 color = TerrainPreviewPalette.GetSpawnColor(spawn.PlayerIndex);
+                int centerX = Mathf.RoundToInt(
+                    (grid.CellToWorldX(spawn.CellX, spawn.CellY) - minX) / stepX);
+                int centerY = Mathf.RoundToInt(
+                    (grid.CellToWorldZ(spawn.CellX, spawn.CellY) - minZ) / stepZ);
 
-                for (int y = spawn.CellY - 1; y <= spawn.CellY + 1; y++)
+                for (int dy = -spawnRadius; dy <= spawnRadius; dy++)
                 {
-                    for (int x = spawn.CellX - 1; x <= spawn.CellX + 1; x++)
+                    for (int dx = -spawnRadius; dx <= spawnRadius; dx++)
                     {
-                        if (grid.InBounds(x, y))
+                        if (dx * dx + dy * dy > spawnRadius * spawnRadius)
                         {
-                            pixels[(grid.Height - 1 - y) * grid.Width + x] = color;
+                            continue;
                         }
+
+                        int px = centerX + dx;
+                        int py = centerY + dy;
+                        if (px < 0 || py < 0 || px >= textureWidth || py >= textureHeight)
+                        {
+                            continue;
+                        }
+
+                        pixels[py * textureWidth + px] = color;
                     }
                 }
             }

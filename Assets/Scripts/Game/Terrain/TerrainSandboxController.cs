@@ -13,7 +13,7 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private int _playerCount = 2;
         [SerializeField] private int _width = 128;
         [SerializeField] private int _height = 128;
-        [SerializeField] private float _cellSize = 2f;
+        [SerializeField] private float _cellSize = 4f;
         [SerializeField] private int _chunkSize = 32;
         [SerializeField] private int _cavityRadius = 10;
         [SerializeField] private int _borderThickness = 2;
@@ -69,7 +69,17 @@ namespace PvpRts.Game.Terrain
 
         public float MapSize
         {
-            get { return Mathf.Min(_width, _height) * _cellSize; }
+            get { return Mathf.Max(MapWorldWidth, MapWorldHeight) * 0.5f; }
+        }
+
+        private float MapWorldWidth
+        {
+            get { return TerrainHex.Sqrt3 * _cellSize * (_width + 0.5f); }
+        }
+
+        private float MapWorldHeight
+        {
+            get { return 1.5f * _cellSize * (_height - 1) + 2f * _cellSize; }
         }
 
         public void SetMaterial(Material material)
@@ -101,12 +111,17 @@ namespace PvpRts.Game.Terrain
                 cellY = Mathf.RoundToInt(centerY);
             }
 
-            float originX = -_width * _cellSize * 0.5f;
-            float originZ = -_height * _cellSize * 0.5f;
-            return new Vector3(
-                originX + (cellX + 0.5f) * _cellSize,
-                0f,
-                originZ + (cellY + 0.5f) * _cellSize);
+            float originX = -TerrainHex.Sqrt3 * _cellSize * (_width - 0.5f) * 0.5f;
+            float originZ = -1.5f * _cellSize * (_height - 1) * 0.5f;
+            TerrainHex.OffsetToWorld(
+                cellX,
+                cellY,
+                _cellSize,
+                originX,
+                originZ,
+                out float worldX,
+                out float worldZ);
+            return new Vector3(worldX, 0f, worldZ);
         }
 
         private void Start()
@@ -310,10 +325,16 @@ namespace PvpRts.Game.Terrain
 
             _digPreviewOverlay.Refresh(grid, _dragPreviewBuffer);
 
-            float x0 = grid.OriginX + minX * grid.CellSize;
-            float x1 = grid.OriginX + (maxX + 1) * grid.CellSize;
-            float z0 = grid.OriginY + minY * grid.CellSize;
-            float z1 = grid.OriginY + (maxY + 1) * grid.CellSize;
+            GetCellRangeWorldBounds(
+                grid,
+                minX,
+                minY,
+                maxX,
+                maxY,
+                out float x0,
+                out float x1,
+                out float z0,
+                out float z1);
             float height = maxHeight + 0.18f;
 
             _digDragLine.positionCount = 4;
@@ -403,10 +424,16 @@ namespace PvpRts.Game.Terrain
                 }
             }
 
-            float x0 = grid.OriginX + minX * grid.CellSize;
-            float x1 = grid.OriginX + (maxX + 1) * grid.CellSize;
-            float z0 = grid.OriginY + minY * grid.CellSize;
-            float z1 = grid.OriginY + (maxY + 1) * grid.CellSize;
+            GetCellRangeWorldBounds(
+                grid,
+                minX,
+                minY,
+                maxX,
+                maxY,
+                out float x0,
+                out float x1,
+                out float z0,
+                out float z1);
             float height = maxHeight + 0.18f;
 
             _digDragLine.positionCount = 4;
@@ -447,9 +474,39 @@ namespace PvpRts.Game.Terrain
         public bool TryGetCell(Vector3 worldPoint, out int cellX, out int cellY)
         {
             TerrainGrid grid = Grid;
-            cellX = grid.WorldToCellX(worldPoint.x);
-            cellY = grid.WorldToCellY(worldPoint.z);
+            grid.WorldToCell(worldPoint.x, worldPoint.z, out cellX, out cellY);
             return grid.InBounds(cellX, cellY);
+        }
+
+        private static void GetCellRangeWorldBounds(
+            TerrainGrid grid,
+            int minX,
+            int minY,
+            int maxX,
+            int maxY,
+            out float x0,
+            out float x1,
+            out float z0,
+            out float z1)
+        {
+            float minCenterX = Mathf.Min(
+                grid.CellToWorldX(minX, minY),
+                grid.CellToWorldX(minX, maxY));
+            float maxCenterX = Mathf.Max(
+                grid.CellToWorldX(maxX, minY),
+                grid.CellToWorldX(maxX, maxY));
+            float minCenterZ = Mathf.Min(
+                grid.CellToWorldZ(minX, minY),
+                grid.CellToWorldZ(maxX, minY));
+            float maxCenterZ = Mathf.Max(
+                grid.CellToWorldZ(minX, maxY),
+                grid.CellToWorldZ(maxX, maxY));
+            float margin = grid.CellSize;
+
+            x0 = minCenterX - margin;
+            x1 = maxCenterX + margin;
+            z0 = minCenterZ - margin;
+            z1 = maxCenterZ + margin;
         }
 
         private void Initialize()
@@ -534,9 +591,9 @@ namespace PvpRts.Game.Terrain
                 pad.name = $"Spawn Pad P{spawn.PlayerIndex + 1}";
                 pad.transform.SetParent(transform, false);
                 pad.transform.position = new Vector3(
-                    map.Grid.CellToWorldX(spawn.CellX),
+                    map.Grid.CellToWorldX(spawn.CellX, spawn.CellY),
                     0.05f,
-                    map.Grid.CellToWorldY(spawn.CellY));
+                    map.Grid.CellToWorldZ(spawn.CellX, spawn.CellY));
                 pad.transform.localScale = new Vector3(
                     map.Grid.CellSize * 5f,
                     0.1f,
@@ -685,9 +742,9 @@ namespace PvpRts.Game.Terrain
                 _pathLine.SetPosition(
                     i,
                     new Vector3(
-                        grid.CellToWorldX(path[i].X),
+                        grid.CellToWorldX(path[i].X, path[i].Y),
                         0.35f,
-                        grid.CellToWorldY(path[i].Y)));
+                        grid.CellToWorldZ(path[i].X, path[i].Y)));
             }
         }
 

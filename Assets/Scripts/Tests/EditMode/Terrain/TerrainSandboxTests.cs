@@ -101,6 +101,11 @@ namespace PvpRts.Tests.EditMode.Terrain
             grid.SetCell(7, 2, TerrainCellType.Earth);
             grid.SetCell(6, 1, TerrainCellType.Earth);
             grid.SetCell(6, 3, TerrainCellType.Earth);
+            for (int direction = 0; direction < TerrainHex.NeighborCount; direction++)
+            {
+                grid.GetNeighbor(6, 2, direction, out int nx, out int ny);
+                grid.SetCell(nx, ny, TerrainCellType.Earth);
+            }
 
             Assert.IsTrue(sandbox.DigWorker(worker.Id, 6, 2));
 
@@ -124,6 +129,11 @@ namespace PvpRts.Tests.EditMode.Terrain
             grid.SetCell(7, 2, TerrainCellType.Earth);
             grid.SetCell(6, 1, TerrainCellType.Earth);
             grid.SetCell(6, 3, TerrainCellType.Earth);
+            for (int direction = 0; direction < TerrainHex.NeighborCount; direction++)
+            {
+                grid.GetNeighbor(6, 2, direction, out int nx, out int ny);
+                grid.SetCell(nx, ny, TerrainCellType.Earth);
+            }
 
             Assert.AreEqual(1, sandbox.DesignateDigArea(6, 2, 6, 2));
 

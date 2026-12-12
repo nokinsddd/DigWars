@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &1546234840
+--- !u!1 &869858477
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,71 +127,10 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1546234842}
-  - component: {fileID: 1546234841}
-  m_Layer: 0
-  m_Name: Terrain Sandbox
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1546234841
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1546234840}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6e99f359e2cb476eaa0c104b65318f6e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PvpRts.Game::PvpRts.Game.Terrain.TerrainSandboxController
-  _seed: 12345
-  _playerCount: 2
-  _width: 128
-  _height: 128
-  _cellSize: 2
-  _chunkSize: 32
-  _cavityRadius: 10
-  _borderThickness: 2
-  _goldVeins: 2
-  _metalVeins: 2
-  _veinClusterSize: 12
-  _extraVeinClusters: 5
-  _extraCavities: 3
-  _extraCavityMinRadius: 2
-  _extraCavityMaxRadius: 14
-  _centralCavityRadius: 8
-  _terrainMaterial: {fileID: 2100000, guid: 1e9699cf2d05d99578ac306fa9d58268, type: 2}
---- !u!4 &1546234842
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1546234840}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2012638449
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2012638453}
-  - component: {fileID: 2012638452}
-  - component: {fileID: 2012638451}
-  - component: {fileID: 2012638450}
+  - component: {fileID: 869858481}
+  - component: {fileID: 869858480}
+  - component: {fileID: 869858479}
+  - component: {fileID: 869858478}
   m_Layer: 0
   m_Name: Sandbox Camera
   m_TagString: MainCamera
@@ -199,39 +138,39 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &2012638450
+--- !u!114 &869858478
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2012638449}
+  m_GameObject: {fileID: 869858477}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 43ebf1b9b5105dd7ab091e0f3c0844cf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PvpRts.Game::PvpRts.Game.Terrain.SandboxInputRouter
-  _controller: {fileID: 1546234841}
-  _camera: {fileID: 2012638452}
+  _controller: {fileID: 1344966304}
+  _camera: {fileID: 869858480}
   _panSpeed: 60
   _zoomStep: 25
-  _minZoom: 60
-  _maxZoom: 420
---- !u!81 &2012638451
+  _minZoom: 80
+  _maxZoom: 1068.329
+--- !u!81 &869858479
 AudioListener:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2012638449}
+  m_GameObject: {fileID: 869858477}
   m_Enabled: 1
---- !u!20 &2012638452
+--- !u!20 &869858480
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2012638449}
+  m_GameObject: {fileID: 869858477}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
@@ -257,10 +196,10 @@ Camera:
     width: 1
     height: 1
   near clip plane: 0.1
-  far clip plane: 2000
+  far clip plane: 4095.2607
   field of view: 60
   orthographic: 1
-  orthographic size: 205
+  orthographic size: 511.9076
   m_Depth: 0
   m_CullingMask:
     serializedVersion: 2
@@ -276,16 +215,78 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &2012638453
+--- !u!4 &869858481
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2012638449}
+  m_GameObject: {fileID: 869858477}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.32145447, y: -0.35877216, z: 0.1331508, w: 0.86615264}
-  m_LocalPosition: {x: 230, y: 280, z: -230}
+  m_LocalRotation: {x: 0.3224764, y: -0.35861477, z: 0.13357408, w: 0.8657727}
+  m_LocalPosition: {x: 573.3365, y: 701.3134, z: -573.3365}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1344966303
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1344966305}
+  - component: {fileID: 1344966304}
+  m_Layer: 0
+  m_Name: Terrain Sandbox
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1344966304
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1344966303}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e99f359e2cb476eaa0c104b65318f6e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PvpRts.Game::PvpRts.Game.Terrain.TerrainSandboxController
+  _seed: 12345
+  _playerCount: 2
+  _width: 128
+  _height: 128
+  _cellSize: 4
+  _chunkSize: 32
+  _cavityRadius: 10
+  _borderThickness: 2
+  _goldVeins: 2
+  _metalVeins: 2
+  _veinClusterSize: 12
+  _extraVeinClusters: 5
+  _extraCavities: 3
+  _extraCavityMinRadius: 2
+  _extraCavityMaxRadius: 14
+  _centralCavityRadius: 8
+  _singleWorker: 0
+  _terrainMaterial: {fileID: 2100000, guid: 1e9699cf2d05d99578ac306fa9d58268, type: 2}
+--- !u!4 &1344966305
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1344966303}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -295,5 +296,5 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1546234842}
-  - {fileID: 2012638453}
+  - {fileID: 1344966305}
+  - {fileID: 869858481}

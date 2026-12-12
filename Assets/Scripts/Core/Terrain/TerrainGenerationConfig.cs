@@ -7,7 +7,7 @@ namespace PvpRts.Core.Terrain
     {
         public int Width { get; set; } = 128;
         public int Height { get; set; } = 128;
-        public float CellSize { get; set; } = 2f;
+        public float CellSize { get; set; } = 4f;
         public int ChunkSize { get; set; } = 32;
         public int Seed { get; set; } = 12345;
         public int PlayerCount { get; set; } = 2;

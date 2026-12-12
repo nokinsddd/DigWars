@@ -88,13 +88,25 @@ namespace PvpRts.Tests.EditMode.Terrain
         }
 
         [Test]
-        public void CellToWorld_CenterUsesOriginAndHalfCell()
+        public void CellToWorld_UsesPointyTopHexOffsets()
         {
             var grid = new TerrainGrid(10, 10, 2f);
 
-            Assert.AreEqual(-9f, grid.CellToWorldX(0), 0.0001f);
-            Assert.AreEqual(-9f, grid.CellToWorldY(0), 0.0001f);
-            Assert.AreEqual(9f, grid.CellToWorldX(9), 0.0001f);
+            Assert.AreEqual(grid.OriginX, grid.CellToWorldX(0, 0), 0.0001f);
+            Assert.AreEqual(grid.OriginY, grid.CellToWorldZ(0, 0), 0.0001f);
+            Assert.AreEqual(
+                grid.OriginX + TerrainHex.Sqrt3 * 2f,
+                grid.CellToWorldX(1, 0),
+                0.0001f);
+            Assert.AreEqual(
+                grid.OriginX + TerrainHex.Sqrt3 * 2f * 0.5f,
+                grid.CellToWorldX(0, 1),
+                0.0001f);
+            Assert.AreEqual(
+                grid.OriginY + 1.5f * 2f,
+                grid.CellToWorldZ(0, 1),
+                0.0001f);
+            Assert.AreEqual(0f, grid.CellToWorldZ(0, 0) + grid.CellToWorldZ(9, 9), 0.0001f);
         }
 
         [Test]
@@ -106,10 +118,47 @@ namespace PvpRts.Tests.EditMode.Terrain
             {
                 for (int x = 0; x < grid.Width; x++)
                 {
-                    Assert.AreEqual(x, grid.WorldToCellX(grid.CellToWorldX(x)));
-                    Assert.AreEqual(y, grid.WorldToCellY(grid.CellToWorldY(y)));
+                    grid.WorldToCell(
+                        grid.CellToWorldX(x, y),
+                        grid.CellToWorldZ(x, y),
+                        out int roundTripX,
+                        out int roundTripY);
+                    Assert.AreEqual(x, roundTripX);
+                    Assert.AreEqual(y, roundTripY);
                 }
             }
+        }
+
+        [Test]
+        public void GetNeighbor_ReturnsSixUniqueAdjacentCells()
+        {
+            var grid = new TerrainGrid(16, 16, 2f);
+            var neighbors = new System.Collections.Generic.HashSet<long>();
+
+            for (int direction = 0; direction < TerrainHex.NeighborCount; direction++)
+            {
+                grid.GetNeighbor(8, 8, direction, out int nx, out int ny);
+
+                Assert.IsTrue(grid.InBounds(nx, ny));
+                Assert.AreEqual(1, TerrainHex.Distance(8, 8, nx, ny));
+                Assert.IsTrue(neighbors.Add(((long)nx << 32) ^ (uint)ny));
+
+                grid.GetNeighbor(nx, ny, direction + 3, out int backX, out int backY);
+                Assert.AreEqual(8, backX);
+                Assert.AreEqual(8, backY);
+            }
+
+            Assert.AreEqual(TerrainHex.NeighborCount, neighbors.Count);
+        }
+
+        [Test]
+        public void AreNeighbors_DetectsDiagonalHexNeighbor()
+        {
+            var grid = new TerrainGrid(16, 16, 2f);
+
+            Assert.IsTrue(grid.AreNeighbors(grid.IndexOf(8, 8), grid.IndexOf(9, 8)));
+            Assert.IsTrue(grid.AreNeighbors(grid.IndexOf(8, 8), grid.IndexOf(8, 9)));
+            Assert.IsFalse(grid.AreNeighbors(grid.IndexOf(8, 8), grid.IndexOf(9, 9)));
         }
 
         [Test]
