@@ -40,6 +40,7 @@ namespace PvpRts.Game.Terrain
         private readonly List<int> _designationBuffer = new List<int>();
         private readonly List<int> _dragPreviewBuffer = new List<int>();
         private readonly List<int> _cancelPreviewBuffer = new List<int>();
+        private readonly List<int> _areaBuffer = new List<int>();
 
         private TerrainMap _map;
         private TerrainChunkRenderer _chunkRenderer;
@@ -292,34 +293,34 @@ namespace PvpRts.Game.Terrain
         {
             HideDigDrag();
             int ownerPlayer = _selectedView != null ? _selectedView.OwnerPlayer : 0;
-            int added = _designationSystem.DesignateArea(
+            int radius = TerrainHex.Distance(startX, startY, endX, endY);
+            int added = _designationSystem.DesignateDisk(
                 ownerPlayer,
                 startX,
                 startY,
-                endX,
-                endY);
+                radius);
             _lastDesignationVersion = -1;
             RefreshDigOverlayIfNeeded();
 
             SimulationDebug.Log(
-                $"Dig designation P{ownerPlayer + 1}: +{added} cells, {_designationSystem.DesignationCount} total");
+                $"Dig designation P{ownerPlayer + 1}: +{added} cells in radius {radius}, {_designationSystem.DesignationCount} total");
             return added;
         }
 
         public int CancelDigArea(int startX, int startY, int endX, int endY)
         {
             HideCancelDrag();
-            int removed = _designationSystem.CancelArea(
+            int radius = TerrainHex.Distance(startX, startY, endX, endY);
+            int removed = _designationSystem.CancelDisk(
                 World,
                 startX,
                 startY,
-                endX,
-                endY);
+                radius);
             _lastDesignationVersion = -1;
             RefreshDigOverlayIfNeeded();
 
             SimulationDebug.Log(
-                $"Dig cancellation: -{removed} cells, {_designationSystem.DesignationCount} total");
+                $"Dig cancellation: -{removed} cells in radius {radius}, {_designationSystem.DesignationCount} total");
             return removed;
         }
 
@@ -343,36 +344,29 @@ namespace PvpRts.Game.Terrain
                 return;
             }
 
-            int minX = Mathf.Min(startX, endX);
-            int maxX = Mathf.Max(startX, endX);
-            int minY = Mathf.Min(startY, endY);
-            int maxY = Mathf.Max(startY, endY);
+            int radius = TerrainHex.Distance(startX, startY, endX, endY);
             TerrainGrid grid = Grid;
+            TerrainHexArea.GetDisk(grid, startX, startY, radius, _areaBuffer);
 
             _dragPreviewBuffer.Clear();
             float maxHeight = 0f;
 
-            for (int y = minY; y <= maxY; y++)
+            for (int i = 0; i < _areaBuffer.Count; i++)
             {
-                for (int x = minX; x <= maxX; x++)
+                int cell = _areaBuffer[i];
+                int x = cell % grid.Width;
+                int y = cell / grid.Width;
+                TerrainCellType type = grid.GetCell(x, y);
+                maxHeight = Mathf.Max(maxHeight, TerrainPreviewHeights.GetTopHeight(type));
+
+                if (grid.IsDiggable(x, y))
                 {
-                    if (!grid.InBounds(x, y))
-                    {
-                        continue;
-                    }
-
-                    TerrainCellType type = grid.GetCell(x, y);
-                    maxHeight = Mathf.Max(maxHeight, TerrainPreviewHeights.GetTopHeight(type));
-
-                    if (grid.IsDiggable(x, y))
-                    {
-                        _dragPreviewBuffer.Add(grid.IndexOf(x, y));
-                    }
+                    _dragPreviewBuffer.Add(cell);
                 }
             }
 
             _digPreviewOverlay.Refresh(grid, _dragPreviewBuffer);
-            ShowDragLine(minX, minY, maxX, maxY, maxHeight);
+            ShowHexDragLine(startX, startY, radius, maxHeight);
         }
 
         public void HideDigDrag()
@@ -392,43 +386,29 @@ namespace PvpRts.Game.Terrain
                 return;
             }
 
-            int minX = Mathf.Min(startX, endX);
-            int maxX = Mathf.Max(startX, endX);
-            int minY = Mathf.Min(startY, endY);
-            int maxY = Mathf.Max(startY, endY);
+            int radius = TerrainHex.Distance(startX, startY, endX, endY);
             TerrainGrid grid = Grid;
 
-            _designationSystem.CopyDesignatedCells(_designationBuffer);
-            _cancelPreviewBuffer.Clear();
-
-            for (int i = 0; i < _designationBuffer.Count; i++)
-            {
-                int cell = _designationBuffer[i];
-                int x = cell % grid.Width;
-                int y = cell / grid.Width;
-                if (x >= minX && x <= maxX && y >= minY && y <= maxY)
-                {
-                    _cancelPreviewBuffer.Add(cell);
-                }
-            }
-
+            _designationSystem.CopyDesignatedCellsInDisk(
+                startX,
+                startY,
+                radius,
+                _cancelPreviewBuffer);
             _cancelPreviewOverlay.Refresh(grid, _cancelPreviewBuffer);
 
+            TerrainHexArea.GetDisk(grid, startX, startY, radius, _areaBuffer);
             float maxHeight = 0f;
-            for (int y = minY; y <= maxY; y++)
+            for (int i = 0; i < _areaBuffer.Count; i++)
             {
-                for (int x = minX; x <= maxX; x++)
-                {
-                    if (grid.InBounds(x, y))
-                    {
-                        maxHeight = Mathf.Max(
-                            maxHeight,
-                            TerrainPreviewHeights.GetTopHeight(grid.GetCell(x, y)));
-                    }
-                }
+                int cell = _areaBuffer[i];
+                int x = cell % grid.Width;
+                int y = cell / grid.Width;
+                maxHeight = Mathf.Max(
+                    maxHeight,
+                    TerrainPreviewHeights.GetTopHeight(grid.GetCell(x, y)));
             }
 
-            ShowDragLine(minX, minY, maxX, maxY, maxHeight);
+            ShowHexDragLine(startX, startY, radius, maxHeight);
         }
 
         public void HideCancelDrag()
@@ -441,30 +421,30 @@ namespace PvpRts.Game.Terrain
             _cancelPreviewOverlay?.Clear();
         }
 
-        private void ShowDragLine(
-            int minX,
-            int minY,
-            int maxX,
-            int maxY,
+        private void ShowHexDragLine(
+            int centerX,
+            int centerY,
+            int radius,
             float maxHeight)
         {
-            GetCellRangeWorldBounds(
-                Grid,
-                minX,
-                minY,
-                maxX,
-                maxY,
-                out float x0,
-                out float x1,
-                out float z0,
-                out float z1);
+            TerrainGrid grid = Grid;
+            float centerWorldX = grid.CellToWorldX(centerX, centerY);
+            float centerWorldZ = grid.CellToWorldZ(centerX, centerY);
+            float ringRadius = (radius * TerrainHex.Sqrt3 + 1f) * grid.CellSize;
             float height = maxHeight + 0.18f;
 
-            _digDragLine.positionCount = 4;
-            _digDragLine.SetPosition(0, new Vector3(x0, height, z0));
-            _digDragLine.SetPosition(1, new Vector3(x0, height, z1));
-            _digDragLine.SetPosition(2, new Vector3(x1, height, z1));
-            _digDragLine.SetPosition(3, new Vector3(x1, height, z0));
+            _digDragLine.positionCount = TerrainHex.NeighborCount;
+            for (int corner = 0; corner < TerrainHex.NeighborCount; corner++)
+            {
+                TerrainHex.GetCornerOffset(corner, out float dx, out float dz);
+                _digDragLine.SetPosition(
+                    corner,
+                    new Vector3(
+                        centerWorldX + dx * ringRadius,
+                        height,
+                        centerWorldZ + dz * ringRadius));
+            }
+
             _digDragLine.enabled = true;
         }
 
@@ -483,37 +463,6 @@ namespace PvpRts.Game.Terrain
             _lastDesignationVersion = _designationSystem.Version;
             _designationSystem.CopyDesignatedCells(_designationBuffer);
             _digOverlay.Refresh(Grid, _designationBuffer);
-        }
-
-        private static void GetCellRangeWorldBounds(
-            TerrainGrid grid,
-            int minX,
-            int minY,
-            int maxX,
-            int maxY,
-            out float x0,
-            out float x1,
-            out float z0,
-            out float z1)
-        {
-            float minCenterX = Mathf.Min(
-                grid.CellToWorldX(minX, minY),
-                grid.CellToWorldX(minX, maxY));
-            float maxCenterX = Mathf.Max(
-                grid.CellToWorldX(maxX, minY),
-                grid.CellToWorldX(maxX, maxY));
-            float minCenterZ = Mathf.Min(
-                grid.CellToWorldZ(minX, minY),
-                grid.CellToWorldZ(maxX, minY));
-            float maxCenterZ = Mathf.Max(
-                grid.CellToWorldZ(minX, maxY),
-                grid.CellToWorldZ(maxX, maxY));
-            float margin = grid.CellSize;
-
-            x0 = minCenterX - margin;
-            x1 = maxCenterX + margin;
-            z0 = minCenterZ - margin;
-            z1 = maxCenterZ + margin;
         }
 
         private void Initialize()

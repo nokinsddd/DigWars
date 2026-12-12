@@ -17,6 +17,7 @@ namespace PvpRts.Core.Sim
         private readonly bool[] _designated;
         private readonly int[] _ownerByCell;
         private readonly List<int> _designatedCells = new List<int>();
+        private readonly List<int> _diskBuffer = new List<int>();
         private readonly EntityId[] _unitByCell;
         private readonly List<int> _attemptedCells = new List<int>(MaxAssignAttempts);
         private readonly List<TerrainPathStep> _scratchPath = new List<TerrainPathStep>(64);
@@ -56,6 +57,85 @@ namespace PvpRts.Core.Sim
             for (int i = 0; i < _cellByEntity.Length; i++)
             {
                 _cellByEntity[i] = -1;
+            }
+        }
+
+        public int DesignateDisk(int ownerPlayer, int centerX, int centerY, int radius)
+        {
+            if (ownerPlayer < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(ownerPlayer));
+            }
+
+            TerrainHexArea.GetDisk(_grid, centerX, centerY, radius, _diskBuffer);
+            int added = 0;
+
+            for (int i = 0; i < _diskBuffer.Count; i++)
+            {
+                int cell = _diskBuffer[i];
+                int x = cell % _grid.Width;
+                int y = cell / _grid.Width;
+                if (_designated[cell] || !_grid.IsDiggable(x, y))
+                {
+                    continue;
+                }
+
+                _designated[cell] = true;
+                _ownerByCell[cell] = ownerPlayer;
+                _designatedCells.Add(cell);
+                added++;
+            }
+
+            if (added > 0)
+            {
+                _version++;
+            }
+
+            return added;
+        }
+
+        public int CancelDisk(World world, int centerX, int centerY, int radius)
+        {
+            int removed = 0;
+
+            for (int i = _designatedCells.Count - 1; i >= 0; i--)
+            {
+                int cell = _designatedCells[i];
+                int x = cell % _grid.Width;
+                int y = cell / _grid.Width;
+                if (TerrainHex.Distance(centerX, centerY, x, y) > radius)
+                {
+                    continue;
+                }
+
+                RemoveDesignationAt(world, i);
+                removed++;
+            }
+
+            return removed;
+        }
+
+        public void CopyDesignatedCellsInDisk(
+            int centerX,
+            int centerY,
+            int radius,
+            List<int> buffer)
+        {
+            if (buffer == null)
+            {
+                throw new ArgumentNullException(nameof(buffer));
+            }
+
+            buffer.Clear();
+            for (int i = 0; i < _designatedCells.Count; i++)
+            {
+                int cell = _designatedCells[i];
+                int x = cell % _grid.Width;
+                int y = cell / _grid.Width;
+                if (TerrainHex.Distance(centerX, centerY, x, y) <= radius)
+                {
+                    buffer.Add(cell);
+                }
             }
         }
 

@@ -8,6 +8,45 @@ namespace PvpRts.Tests.EditMode.Sim
     public sealed class DigDesignationSystemTests
     {
         [Test]
+        public void DesignateDisk_RadiusOne_AddsSevenDiggableCells()
+        {
+            var grid = FillEarthDisk(new TerrainGrid(16, 16, 4f, 8), 8, 8, 1);
+            var system = CreateSystem(grid);
+
+            int added = system.DesignateDisk(0, 8, 8, 1);
+
+            Assert.AreEqual(7, added);
+            Assert.AreEqual(7, system.DesignationCount);
+        }
+
+        [Test]
+        public void CancelDisk_RemovesOnlyCellsInsideDisk()
+        {
+            var grid = FillEarthDisk(new TerrainGrid(16, 16, 4f, 8), 8, 8, 2);
+            var world = new World(8, 8);
+            var system = CreateSystem(grid);
+
+            system.DesignateDisk(0, 8, 8, 2);
+            int removed = system.CancelDisk(world, 8, 8, 1);
+
+            Assert.AreEqual(7, removed);
+            Assert.AreEqual(12, system.DesignationCount);
+        }
+
+        [Test]
+        public void CopyDesignatedCellsInDisk_ReturnsOnlyMatchingCells()
+        {
+            var grid = FillEarthDisk(new TerrainGrid(16, 16, 4f, 8), 8, 8, 2);
+            var system = CreateSystem(grid);
+            var cells = new System.Collections.Generic.List<int>();
+
+            system.DesignateDisk(0, 8, 8, 2);
+            system.CopyDesignatedCellsInDisk(8, 8, 1, cells);
+
+            Assert.AreEqual(7, cells.Count);
+        }
+
+        [Test]
         public void DesignateArea_AddsOnlyDiggableCellsAndSkipsDuplicates()
         {
             var grid = new TerrainGrid(16, 16, 4f, 8);
@@ -163,6 +202,26 @@ namespace PvpRts.Tests.EditMode.Sim
             Assert.AreEqual(TerrainCellType.Empty, grid.GetCell(3, 2));
             Assert.AreEqual(TerrainCellType.Empty, grid.GetCell(4, 2));
             Assert.AreEqual(0, designation.DesignationCount);
+        }
+
+        private static TerrainGrid FillEarthDisk(
+            TerrainGrid grid,
+            int centerX,
+            int centerY,
+            int radius)
+        {
+            for (int y = 0; y < grid.Height; y++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    if (TerrainHex.Distance(centerX, centerY, x, y) <= radius)
+                    {
+                        grid.SetCell(x, y, TerrainCellType.Earth);
+                    }
+                }
+            }
+
+            return grid;
         }
 
         private static DigDesignationSystem CreateSystem(TerrainGrid grid)
