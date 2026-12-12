@@ -1,3 +1,4 @@
+using PvpRts.Core.Sim;
 using PvpRts.Game.Bootstrap;
 using PvpRts.Game.Data;
 using PvpRts.Game.Terrain;
@@ -19,6 +20,12 @@ namespace PvpRts.Editor.Terrain
         private const string ShaderName = "PvpRts/TerrainVertexColor";
         private const string WorkerDefinitionPath =
             "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfMiner.asset";
+        private const string MainBaseDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfMainBase.asset";
+        private const string RefineryDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfRefinery.asset";
+        private const string EconomySettingsPath =
+            "Assets/Data/Economy/SO_Economy.asset";
 
         [MenuItem("Tools/PvpRts/Rebuild Simulation Sandbox Scene")]
         public static void RebuildFromMenu()
@@ -58,6 +65,10 @@ namespace PvpRts.Editor.Terrain
             var controller = root.AddComponent<SimulationSandboxController>();
             controller.SetMaterial(EnsureMaterial());
             controller.SetWorkerDefinition(EnsureWorkerDefinition());
+            controller.SetBuildingDefinitions(
+                EnsureMainBaseDefinition(),
+                EnsureRefineryDefinition(),
+                EnsureEconomySettings());
 
             Vector3 focus = controller.GetFirstSpawnWorldPosition();
             float size = 35f;
@@ -144,6 +155,83 @@ namespace PvpRts.Editor.Terrain
             EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();
             return definition;
+        }
+
+        private static BuildingDefinitionAsset EnsureMainBaseDefinition()
+        {
+            return EnsureBuildingDefinition(
+                MainBaseDefinitionPath,
+                "building.dwarf_main_base",
+                BuildingType.MainBase,
+                maxHealth: 2000f,
+                isDropOff: false,
+                bufferCapacity: 0,
+                conversionPerSecond: 0f);
+        }
+
+        private static BuildingDefinitionAsset EnsureRefineryDefinition()
+        {
+            return EnsureBuildingDefinition(
+                RefineryDefinitionPath,
+                "building.dwarf_refinery",
+                BuildingType.Refinery,
+                maxHealth: 800f,
+                isDropOff: true,
+                bufferCapacity: 120,
+                conversionPerSecond: 4f);
+        }
+
+        private static BuildingDefinitionAsset EnsureBuildingDefinition(
+            string path,
+            string id,
+            BuildingType type,
+            float maxHealth,
+            bool isDropOff,
+            int bufferCapacity,
+            float conversionPerSecond)
+        {
+            BuildingDefinitionAsset definition =
+                AssetDatabase.LoadAssetAtPath<BuildingDefinitionAsset>(path);
+            if (definition == null)
+            {
+                EnsureFolder("Assets/Data");
+                EnsureFolder("Assets/Data/Factions");
+                EnsureFolder("Assets/Data/Factions/Dwarves");
+                EnsureFolder("Assets/Data/Factions/Dwarves/Buildings");
+                definition = ScriptableObject.CreateInstance<BuildingDefinitionAsset>();
+                AssetDatabase.CreateAsset(definition, path);
+            }
+
+            var serialized = new SerializedObject(definition);
+            serialized.FindProperty("_id").stringValue = id;
+            serialized.FindProperty("_type").enumValueIndex = (int)type;
+            serialized.FindProperty("_maxHealth").floatValue = maxHealth;
+            serialized.FindProperty("_isResourceDropOff").boolValue = isDropOff;
+            serialized.FindProperty("_bufferCapacity").intValue = bufferCapacity;
+            serialized.FindProperty("_conversionPerSecond").floatValue = conversionPerSecond;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            EditorUtility.SetDirty(definition);
+            AssetDatabase.SaveAssets();
+            return definition;
+        }
+
+        private static EconomySettingsAsset EnsureEconomySettings()
+        {
+            EconomySettingsAsset settings =
+                AssetDatabase.LoadAssetAtPath<EconomySettingsAsset>(EconomySettingsPath);
+            if (settings != null)
+            {
+                return settings;
+            }
+
+            EnsureFolder("Assets/Data");
+            EnsureFolder("Assets/Data/Economy");
+            settings = ScriptableObject.CreateInstance<EconomySettingsAsset>();
+            AssetDatabase.CreateAsset(settings, EconomySettingsPath);
+            EditorUtility.SetDirty(settings);
+            AssetDatabase.SaveAssets();
+            return settings;
         }
 
         private static void EnsureFolder(string path)

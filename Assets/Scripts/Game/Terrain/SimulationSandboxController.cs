@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using PvpRts.Core.Economy;
 using PvpRts.Core.Sim;
 using PvpRts.Core.Terrain;
 using PvpRts.Game.Bootstrap;
@@ -33,11 +34,19 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private int _workersPerPlayer = 3;
         [SerializeField] private Material _terrainMaterial;
         [SerializeField] private UnitDefinitionAsset _workerDefinition;
+        [SerializeField] private BuildingDefinitionAsset _mainBaseDefinition;
+        [SerializeField] private BuildingDefinitionAsset _refineryDefinition;
+        [SerializeField] private EconomySettingsAsset _economySettings;
         [SerializeField] private GameBootstrap _bootstrap;
 
         private Camera _camera;
 
         private readonly List<UnitView> _unitViews = new List<UnitView>();
+        private readonly List<BuildingView> _buildingViews = new List<BuildingView>();
+        private readonly TextMesh[] _resourceLabels = new TextMesh[4];
+        private readonly int[] _lastGold = new int[4];
+        private readonly int[] _lastMetal = new int[4];
+        private readonly List<Material> _buildingMaterials = new List<Material>();
         private readonly List<UnitView> _selectedViews = new List<UnitView>();
         private readonly List<UnitView> _selectionCandidates = new List<UnitView>();
         private readonly List<UnitView> _selectionBuffer = new List<UnitView>();
@@ -52,6 +61,9 @@ namespace PvpRts.Game.Terrain
         private TerrainChunkRenderer _chunkRenderer;
         private UnitDefinitionCatalog _catalog;
         private UnitFactory _factory;
+        private BuildingDefinitionCatalog _buildingCatalog;
+        private BuildingFactory _buildingFactory;
+        private ResourceYield _resourceYield;
         private TerrainPathfinder _pathfinderShared;
         private TerrainDigPlanner _digPlanner;
         private UnitPathStore _movementPaths;
@@ -59,6 +71,8 @@ namespace PvpRts.Game.Terrain
         private WorkerMovementSystem _movementSystem;
         private TerrainDigSystem _digSystem;
         private DigDesignationSystem _designationSystem;
+        private WorkerHaulSystem _haulSystem;
+        private RefineryConversionSystem _conversionSystem;
         private LineRenderer _pathLine;
         private LineRenderer _digDragLine;
         private LineRenderer _selectionDragLine;
@@ -127,6 +141,16 @@ namespace PvpRts.Game.Terrain
             _workerDefinition = definition;
         }
 
+        public void SetBuildingDefinitions(
+            BuildingDefinitionAsset mainBase,
+            BuildingDefinitionAsset refinery,
+            EconomySettingsAsset economySettings)
+        {
+            _mainBaseDefinition = mainBase;
+            _refineryDefinition = refinery;
+            _economySettings = economySettings;
+        }
+
         public void SetCamera(Camera camera)
         {
             _camera = camera;
@@ -181,6 +205,7 @@ namespace PvpRts.Game.Terrain
             UpdateUnitViews();
             TrackActivities();
             UpdatePathLine();
+            UpdateResourceLabels();
             RefreshDigOverlayIfNeeded();
         }
 
@@ -196,6 +221,11 @@ namespace PvpRts.Game.Terrain
             for (int i = 0; i < _teamMaterials.Count; i++)
             {
                 DestroySafe(_teamMaterials[i]);
+            }
+
+            for (int i = 0; i < _buildingMaterials.Count; i++)
+            {
+                DestroySafe(_buildingMaterials[i]);
             }
         }
 
@@ -687,10 +717,13 @@ namespace PvpRts.Game.Terrain
 
             _bootstrap.Initialize();
 
-            if (_workerDefinition == null)
+            if (_workerDefinition == null
+                || _mainBaseDefinition == null
+                || _refineryDefinition == null
+                || _economySettings == null)
             {
                 Debug.LogError(
-                    "SimulationSandboxController: worker definition asset is not assigned.",
+                    "SimulationSandboxController: unit, building or economy definition asset is not assigned.",
                     this);
                 enabled = false;
                 return;
@@ -704,6 +737,13 @@ namespace PvpRts.Game.Terrain
 
             _catalog = new UnitDefinitionCatalog(new[] { _workerDefinition.ToDefinition() });
             _factory = new UnitFactory(_catalog);
+            _buildingCatalog = new BuildingDefinitionCatalog(new[]
+            {
+                _mainBaseDefinition.ToDefinition(),
+                _refineryDefinition.ToDefinition()
+            });
+            _buildingFactory = new BuildingFactory(_buildingCatalog);
+            _resourceYield = _economySettings.ToResourceYield();
             _movementPaths = new UnitPathStore(grid.CellCount);
             _digPaths = new UnitPathStore(grid.CellCount);
             _pathfinderShared = new TerrainPathfinder(grid);
@@ -717,12 +757,25 @@ namespace PvpRts.Game.Terrain
                 grid,
                 _digPlanner,
                 _catalog,
+                _resourceYield,
                 _digPaths);
-            _designationSystem = new DigDesignationSystem(grid, _digPlanner);
+            _designationSystem = new DigDesignationSystem(
+                grid,
+                _digPlanner,
+                _catalog,
+                _resourceYield);
+            _haulSystem = new WorkerHaulSystem(
+                grid,
+                _pathfinderShared,
+                _buildingCatalog,
+                _designationSystem);
+            _conversionSystem = new RefineryConversionSystem(_buildingCatalog);
 
             _bootstrap.Pipeline.AddSystem(_designationSystem);
             _bootstrap.Pipeline.AddSystem(_movementSystem);
             _bootstrap.Pipeline.AddSystem(_digSystem);
+            _bootstrap.Pipeline.AddSystem(_haulSystem);
+            _bootstrap.Pipeline.AddSystem(_conversionSystem);
 
             if (_terrainMaterial == null)
             {
@@ -744,6 +797,7 @@ namespace PvpRts.Game.Terrain
             _cancelPreviewOverlay = new TerrainDigOverlay();
             _cancelPreviewOverlay.Initialize(transform, new Color32(255, 80, 60, 255), 0.16f);
 
+            SpawnBuildings(_map);
             SpawnUnits(_map);
 
             if (_unitViews.Count > 0)
@@ -754,6 +808,139 @@ namespace PvpRts.Game.Terrain
             _initialized = true;
             SimulationDebug.Log(
                 $"Simulation ready: {_map.Spawns.Count} spawns, {World.UnitCount} units, tick={SimulationTime.TickSeconds:0.00}s");
+        }
+
+        private void SpawnBuildings(TerrainMap map)
+        {
+            TerrainGrid grid = map.Grid;
+            for (int i = 0; i < map.Spawns.Count; i++)
+            {
+                TerrainSpawn spawn = map.Spawns[i];
+
+                EntityId baseId = _buildingFactory.CreateBuilding(
+                    World,
+                    _mainBaseDefinition.Id,
+                    spawn.PlayerIndex,
+                    spawn.CellX,
+                    spawn.CellY);
+                AddBuildingView(baseId, BuildingType.MainBase, spawn.PlayerIndex, spawn.CellX, spawn.CellY);
+
+                int refineryX = spawn.CellX;
+                int refineryY = spawn.CellY;
+                for (int direction = 0; direction < TerrainHex.NeighborCount; direction++)
+                {
+                    grid.GetNeighbor(
+                        spawn.CellX,
+                        spawn.CellY,
+                        direction,
+                        out int neighborX,
+                        out int neighborY);
+                    if (grid.IsWalkable(neighborX, neighborY))
+                    {
+                        refineryX = neighborX;
+                        refineryY = neighborY;
+                        break;
+                    }
+                }
+
+                EntityId refineryId = _buildingFactory.CreateBuilding(
+                    World,
+                    _refineryDefinition.Id,
+                    spawn.PlayerIndex,
+                    refineryX,
+                    refineryY);
+                AddBuildingView(
+                    refineryId,
+                    BuildingType.Refinery,
+                    spawn.PlayerIndex,
+                    refineryX,
+                    refineryY);
+                CreateResourceLabel(spawn.PlayerIndex, spawn.CellX, spawn.CellY);
+
+                SimulationDebug.Log(
+                    $"Spawned base {baseId.Index} and refinery {refineryId.Index} (P{spawn.PlayerIndex + 1})");
+            }
+        }
+
+        private void AddBuildingView(
+            EntityId id,
+            BuildingType type,
+            int ownerPlayer,
+            int cellX,
+            int cellY)
+        {
+            Color team = TerrainPreviewPalette.GetSpawnColor(ownerPlayer);
+            Color color = type == BuildingType.MainBase
+                ? Color.Lerp(team, Color.white, 0.2f)
+                : new Color(0.85f, 0.66f, 0.22f);
+            Material material = CreateColoredMaterial(color);
+            _buildingMaterials.Add(material);
+
+            BuildingView view = BuildingView.Create(transform, id, type, material);
+            float height = type == BuildingType.MainBase ? 2f : 1.5f;
+            view.transform.position = new Vector3(
+                _map.Grid.CellToWorldX(cellX, cellY),
+                height,
+                _map.Grid.CellToWorldZ(cellX, cellY));
+            _buildingViews.Add(view);
+        }
+
+        private void CreateResourceLabel(int playerIndex, int cellX, int cellY)
+        {
+            if (playerIndex < 0 || playerIndex >= _resourceLabels.Length)
+            {
+                return;
+            }
+
+            var labelObject = new GameObject($"Resources P{playerIndex + 1}");
+            labelObject.transform.SetParent(transform, false);
+            labelObject.transform.position = new Vector3(
+                _map.Grid.CellToWorldX(cellX, cellY),
+                8.5f,
+                _map.Grid.CellToWorldZ(cellX, cellY));
+
+            var text = labelObject.AddComponent<TextMesh>();
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.fontSize = 64;
+            text.characterSize = 1f;
+            text.anchor = TextAnchor.MiddleCenter;
+            text.alignment = TextAlignment.Center;
+            text.color = Color.Lerp(
+                TerrainPreviewPalette.GetSpawnColor(playerIndex),
+                Color.white,
+                0.35f);
+            text.text = $"P{playerIndex + 1}  G:0  M:0";
+
+            _resourceLabels[playerIndex] = text;
+        }
+
+        private void UpdateResourceLabels()
+        {
+            for (int player = 0; player < _resourceLabels.Length; player++)
+            {
+                TextMesh label = _resourceLabels[player];
+                if (label == null)
+                {
+                    continue;
+                }
+
+                int gold = World.GetResource(player, ResourceType.Gold);
+                int metal = World.GetResource(player, ResourceType.Metal);
+                if (gold != _lastGold[player] || metal != _lastMetal[player])
+                {
+                    _lastGold[player] = gold;
+                    _lastMetal[player] = metal;
+                    SimulationDebug.Log(
+                        $"P{player + 1} resources: gold {gold}, metal {metal}");
+                }
+
+                label.text = $"P{player + 1}  G:{gold}  M:{metal}";
+                if (_camera != null)
+                {
+                    label.transform.rotation = Quaternion.LookRotation(
+                        label.transform.position - _camera.transform.position);
+                }
+            }
         }
 
         private void SpawnUnits(TerrainMap map)

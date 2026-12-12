@@ -214,8 +214,16 @@ namespace PvpRts.Tests.EditMode.Sim
             world.CreateUnit(SimTestData.WorkerState(cellX: 2, cellY: 2));
             var pathfinder = new TerrainPathfinder(grid);
             var planner = new TerrainDigPlanner(grid, pathfinder);
-            var designation = new DigDesignationSystem(grid, planner);
-            var dig = new TerrainDigSystem(grid, planner, SimTestData.WorkerCatalog());
+            var designation = new DigDesignationSystem(
+                grid,
+                planner,
+                SimTestData.WorkerCatalog(),
+                SimTestData.ResourceYield());
+            var dig = new TerrainDigSystem(
+                grid,
+                planner,
+                SimTestData.WorkerCatalog(),
+                SimTestData.ResourceYield());
 
             designation.DesignateArea(0, 3, 2, 4, 2);
 
@@ -233,7 +241,11 @@ namespace PvpRts.Tests.EditMode.Sim
         private static DigDesignationSystem CreateSystem(TerrainGrid grid)
         {
             var planner = new TerrainDigPlanner(grid, new TerrainPathfinder(grid));
-            return new DigDesignationSystem(grid, planner);
+            return new DigDesignationSystem(
+                grid,
+                planner,
+                SimTestData.WorkerCatalog(),
+                SimTestData.ResourceYield());
         }
     }
 }

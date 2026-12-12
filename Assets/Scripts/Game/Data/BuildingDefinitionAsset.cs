@@ -1,0 +1,35 @@
+using PvpRts.Core.Sim;
+using UnityEngine;
+
+namespace PvpRts.Game.Data
+{
+    /// <summary>
+    /// ScriptableObject-определение здания.
+    /// </summary>
+    [CreateAssetMenu(menuName = "PvpRts/Building Definition", fileName = "SO_Building")]
+    public sealed class BuildingDefinitionAsset : ScriptableObject
+    {
+        [SerializeField] private string _id = "building.dwarf_main_base";
+        [SerializeField] private BuildingType _type = BuildingType.MainBase;
+        [SerializeField] private float _maxHealth = 2000f;
+        [SerializeField] private bool _isResourceDropOff;
+        [SerializeField] private int _bufferCapacity;
+        [SerializeField] private float _conversionPerSecond;
+
+        public string Id
+        {
+            get { return _id; }
+        }
+
+        public BuildingDefinition ToDefinition()
+        {
+            return new BuildingDefinition(
+                _id,
+                _type,
+                _maxHealth,
+                _isResourceDropOff,
+                _bufferCapacity,
+                _conversionPerSecond);
+        }
+    }
+}

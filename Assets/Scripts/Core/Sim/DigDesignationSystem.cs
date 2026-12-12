@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using PvpRts.Core.Economy;
 using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Sim
@@ -14,6 +15,8 @@ namespace PvpRts.Core.Sim
 
         private readonly TerrainGrid _grid;
         private readonly TerrainDigPlanner _planner;
+        private readonly UnitDefinitionCatalog _catalog;
+        private readonly ResourceYield _yield;
         private readonly bool[] _designated;
         private readonly int[] _ownerByCell;
         private readonly int[] _listIndexByCell;
@@ -34,10 +37,16 @@ namespace PvpRts.Core.Sim
             get { return _version; }
         }
 
-        public DigDesignationSystem(TerrainGrid grid, TerrainDigPlanner planner)
+        public DigDesignationSystem(
+            TerrainGrid grid,
+            TerrainDigPlanner planner,
+            UnitDefinitionCatalog catalog,
+            ResourceYield resourceYield)
         {
             _grid = grid ?? throw new ArgumentNullException(nameof(grid));
             _planner = planner ?? throw new ArgumentNullException(nameof(planner));
+            _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+            _yield = resourceYield ?? throw new ArgumentNullException(nameof(resourceYield));
 
             _designated = new bool[grid.CellCount];
             _ownerByCell = new int[grid.CellCount];
@@ -238,6 +247,34 @@ namespace PvpRts.Core.Sim
             buffer.AddRange(_designatedCells);
         }
 
+        public bool HasCompatibleDesignation(UnitState unit)
+        {
+            UnitDefinition definition = _catalog.Get(unit.DefinitionIndex);
+            if (unit.CargoAmount >= definition.CargoCapacity)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < _designatedCells.Count; i++)
+            {
+                int cell = _designatedCells[i];
+                if (_ownerByCell[cell] != unit.OwnerPlayer || _unitByCell[cell].IsValid)
+                {
+                    continue;
+                }
+
+                int x = cell % _grid.Width;
+                int y = cell / _grid.Width;
+                if (IsCargoCompatible(unit, definition, x, y)
+                    && _planner.TryPlan(unit, x, y, _scratchPath))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public void Tick(World world)
         {
             EnsureEntityCapacity(world);
@@ -291,6 +328,12 @@ namespace PvpRts.Core.Sim
 
         private bool TryAssignNearest(World world, UnitState unit)
         {
+            UnitDefinition definition = _catalog.Get(unit.DefinitionIndex);
+            if (unit.CargoAmount >= definition.CargoCapacity)
+            {
+                return false;
+            }
+
             _attemptedCells.Clear();
             int maxAttempts = Math.Min(MaxAssignAttempts, _designatedCells.Count);
 
@@ -311,6 +354,11 @@ namespace PvpRts.Core.Sim
 
                     int x = cell % _grid.Width;
                     int y = cell / _grid.Width;
+                    if (!IsCargoCompatible(unit, definition, x, y))
+                    {
+                        continue;
+                    }
+
                     int distance = TerrainHex.Distance(unit.CellX, unit.CellY, x, y);
 
                     if (distance < bestDistance
@@ -343,6 +391,26 @@ namespace PvpRts.Core.Sim
             }
 
             return false;
+        }
+
+        private bool IsCargoCompatible(
+            UnitState unit,
+            UnitDefinition definition,
+            int cellX,
+            int cellY)
+        {
+            if (unit.CargoAmount == 0)
+            {
+                return true;
+            }
+
+            ResourceType target = _yield.GetResource(_grid.GetCell(cellX, cellY));
+            if (target != ResourceType.None && target != unit.CargoType)
+            {
+                return false;
+            }
+
+            return unit.CargoAmount + _yield.GetAmount(target) <= definition.CargoCapacity;
         }
 
         private bool IsAssigned(EntityId id)

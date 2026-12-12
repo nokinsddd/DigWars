@@ -33,6 +33,7 @@ namespace PvpRts.Core.Sim
             }
 
             ref UnitState unitRef = ref world.GetUnitRef(command.Unit);
+            unitRef.IsHauling = false;
 
             switch (command.Type)
             {

@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using PvpRts.Core.Economy;
 using PvpRts.Core.Sim;
 
 namespace PvpRts.Tests.EditMode.Sim
@@ -221,6 +222,75 @@ namespace PvpRts.Tests.EditMode.Sim
 
             Assert.AreEqual(2, world.UnitCount);
             Assert.GreaterOrEqual(world.UnitCapacity, 2);
+        }
+
+        [Test]
+        public void CreateBuilding_AddsAliveBuilding()
+        {
+            var world = new World(4, 8);
+
+            EntityId id = world.CreateBuilding(CreateRefineryState());
+
+            Assert.IsTrue(world.IsAlive(id));
+            Assert.AreEqual(1, world.BuildingCount);
+            Assert.IsTrue(world.TryGetBuilding(id, out BuildingState building));
+            Assert.AreEqual(id, building.Id);
+            Assert.IsTrue(building.IsAlive);
+        }
+
+        [Test]
+        public void DestroyEntity_RemovesBuilding()
+        {
+            var world = new World(4, 8);
+            EntityId id = world.CreateBuilding(CreateRefineryState());
+
+            Assert.IsTrue(world.DestroyEntity(id));
+
+            Assert.AreEqual(0, world.BuildingCount);
+            Assert.IsFalse(world.TryGetBuilding(id, out _));
+        }
+
+        [Test]
+        public void CreateBuilding_AfterDestroy_ReusesBuildingSlot()
+        {
+            var world = new World(4, 8);
+            EntityId first = world.CreateBuilding(CreateRefineryState());
+            world.DestroyEntity(first);
+
+            EntityId second = world.CreateBuilding(CreateRefineryState());
+
+            Assert.AreEqual(first.Index, second.Index);
+            Assert.AreEqual(1, world.BuildingCount);
+            Assert.AreEqual(second, world.GetBuildingAt(0).Id);
+        }
+
+        [Test]
+        public void Resources_AddAndSpend()
+        {
+            var world = new World(4, 8);
+
+            world.AddResource(0, ResourceType.Gold, 30);
+            world.AddResource(0, ResourceType.Metal, 10);
+
+            Assert.AreEqual(30, world.GetResource(0, ResourceType.Gold));
+            Assert.AreEqual(10, world.GetResource(0, ResourceType.Metal));
+            Assert.IsFalse(world.TrySpendResource(0, ResourceType.Gold, 31));
+            Assert.IsTrue(world.TrySpendResource(0, ResourceType.Gold, 20));
+            Assert.AreEqual(10, world.GetResource(0, ResourceType.Gold));
+        }
+
+        private static BuildingState CreateRefineryState()
+        {
+            return new BuildingState
+            {
+                OwnerPlayer = 0,
+                Type = BuildingType.Refinery,
+                DefinitionIndex = 0,
+                Health = 100f,
+                MaxHealth = 100f,
+                CellX = 3,
+                CellY = 4
+            };
         }
 
         private static UnitState CreateWorkerState()

@@ -1,5 +1,7 @@
 namespace PvpRts.Core.Sim
 {
+    using PvpRts.Core.Economy;
+
     /// <summary>
     /// Состояние юнита в симуляции. DefinitionIndex ссылается на UnitDefinitionCatalog,
     /// Health и MaxHealth хранятся отдельно, чтобы модификаторы могли менять их во времени.
@@ -26,6 +28,9 @@ namespace PvpRts.Core.Sim
         public float WorldX;
         public float WorldZ;
         public bool IsTunneling;
+        public ResourceType CargoType;
+        public int CargoAmount;
+        public bool IsHauling;
 
         public bool IsAlive
         {

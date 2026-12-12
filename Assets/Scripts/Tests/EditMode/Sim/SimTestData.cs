@@ -1,3 +1,4 @@
+using PvpRts.Core.Economy;
 using PvpRts.Core.Sim;
 
 namespace PvpRts.Tests.EditMode.Sim
@@ -5,6 +6,7 @@ namespace PvpRts.Tests.EditMode.Sim
     internal static class SimTestData
     {
         public const string WorkerId = "unit.test_worker";
+        public const string RefineryId = "building.test_refinery";
 
         public static UnitDefinition WorkerDefinition()
         {
@@ -21,6 +23,27 @@ namespace PvpRts.Tests.EditMode.Sim
         public static UnitDefinitionCatalog WorkerCatalog()
         {
             return new UnitDefinitionCatalog(new[] { WorkerDefinition() });
+        }
+
+        public static ResourceYield ResourceYield()
+        {
+            return new ResourceYield(10, 10);
+        }
+
+        public static BuildingDefinitionCatalog BuildingCatalog(
+            int bufferCapacity = 100,
+            float conversionPerSecond = 10f)
+        {
+            return new BuildingDefinitionCatalog(new[]
+            {
+                new BuildingDefinition(
+                    RefineryId,
+                    BuildingType.Refinery,
+                    maxHealth: 100f,
+                    isResourceDropOff: true,
+                    bufferCapacity: bufferCapacity,
+                    conversionPerSecond: conversionPerSecond)
+            });
         }
 
         public static UnitState WorkerState(

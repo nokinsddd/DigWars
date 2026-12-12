@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using PvpRts.Core.Economy;
 using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Sim
@@ -13,6 +14,7 @@ namespace PvpRts.Core.Sim
         private readonly TerrainGrid _grid;
         private readonly TerrainDigPlanner _planner;
         private readonly UnitDefinitionCatalog _catalog;
+        private readonly ResourceYield _yield;
         private readonly UnitPathStore _paths;
 
         public UnitPathStore Paths
@@ -24,6 +26,7 @@ namespace PvpRts.Core.Sim
             TerrainGrid grid,
             TerrainPathfinder pathfinder,
             UnitDefinitionCatalog catalog,
+            ResourceYield resourceYield,
             UnitPathStore paths = null)
             : this(
                 grid,
@@ -31,6 +34,7 @@ namespace PvpRts.Core.Sim
                     grid ?? throw new ArgumentNullException(nameof(grid)),
                     pathfinder ?? throw new ArgumentNullException(nameof(pathfinder))),
                 catalog,
+                resourceYield,
                 paths)
         {
         }
@@ -39,11 +43,13 @@ namespace PvpRts.Core.Sim
             TerrainGrid grid,
             TerrainDigPlanner planner,
             UnitDefinitionCatalog catalog,
+            ResourceYield resourceYield,
             UnitPathStore paths = null)
         {
             _grid = grid ?? throw new ArgumentNullException(nameof(grid));
             _planner = planner ?? throw new ArgumentNullException(nameof(planner));
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+            _yield = resourceYield ?? throw new ArgumentNullException(nameof(resourceYield));
             _paths = paths ?? new UnitPathStore();
         }
 
@@ -192,6 +198,27 @@ namespace PvpRts.Core.Sim
                 return;
             }
 
+            int digX = unit.DigCellX;
+            int digY = unit.DigCellY;
+            if (!_grid.InBounds(digX, digY))
+            {
+                Reset(ref unit, id);
+                return;
+            }
+
+            TerrainCellType targetType = _grid.GetCell(digX, digY);
+            ResourceType targetResource = _yield.GetResource(targetType);
+            if (targetResource != ResourceType.None)
+            {
+                int yield = _yield.GetAmount(targetResource);
+                if ((unit.CargoAmount > 0 && unit.CargoType != targetResource)
+                    || unit.CargoAmount + yield > definition.CargoCapacity)
+                {
+                    Reset(ref unit, id);
+                    return;
+                }
+            }
+
             unit.DigProgress += SimulationTime.TickSeconds / definition.DigSeconds;
             if (unit.DigProgress < 1f)
             {
@@ -201,11 +228,16 @@ namespace PvpRts.Core.Sim
             unit.DigProgress = 0f;
             bool wasTunneling = unit.IsTunneling;
             unit.IsTunneling = false;
-            int digX = unit.DigCellX;
-            int digY = unit.DigCellY;
 
             if (_grid.TryDig(digX, digY, out TerrainCellType dugCell))
             {
+                ResourceType mined = _yield.GetResource(dugCell);
+                if (mined != ResourceType.None)
+                {
+                    unit.CargoType = mined;
+                    unit.CargoAmount += _yield.GetAmount(mined);
+                }
+
                 world.Events.Publish(SimEvent.CellDug(unit.Id, digX, digY, dugCell));
             }
 
