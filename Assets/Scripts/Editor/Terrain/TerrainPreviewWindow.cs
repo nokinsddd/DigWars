@@ -24,7 +24,7 @@ namespace PvpRts.Editor.Terrain
         private int _goldVeins = 2;
         private int _metalVeins = 2;
         private int _veinClusterSize = 12;
-        private int _extraVeinClusters = 4;
+        private int _extraVeinClusters = 5;
         private int _extraCavities = 3;
         private int _extraCavityMinRadius = 2;
         private int _extraCavityMaxRadius = 14;
@@ -72,7 +72,7 @@ namespace PvpRts.Editor.Terrain
 
             EditorGUILayout.LabelField("Terrain Preview", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
-                "2D-план карты. Побочные пещеры процедурные (random walkers), стартовые — компактные. 3D-сцена: Tools → PvpRts → Rebuild Terrain Preview Scene.",
+                "2D-план карты. Побочные пещеры процедурные (random walkers), ресурсы — у спавнов, по всей карте и вокруг центра. 3D-сцена: Tools → PvpRts → Rebuild Terrain Preview Scene.",
                 MessageType.None);
 
             EditorGUI.BeginChangeCheck();

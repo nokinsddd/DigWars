@@ -24,7 +24,7 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private int _goldVeinsPerPlayer = 2;
         [SerializeField] private int _metalVeinsPerPlayer = 2;
         [SerializeField] private int _veinClusterSize = 12;
-        [SerializeField] private int _extraVeinClustersPerPlayer = 4;
+        [SerializeField] private int _extraVeinClustersPerPlayer = 5;
         [SerializeField] private int _extraCavitiesPerPlayer = 3;
         [SerializeField] private int _extraCavityMinRadius = 2;
         [SerializeField] private int _extraCavityMaxRadius = 14;

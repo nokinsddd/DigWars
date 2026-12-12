@@ -34,7 +34,7 @@ namespace PvpRts.Editor.Terrain
                 GoldVeinsPerPlayer = 2,
                 MetalVeinsPerPlayer = 2,
                 VeinClusterSize = 12,
-                ExtraVeinClustersPerPlayer = 4,
+                ExtraVeinClustersPerPlayer = 5,
                 ExtraCavitiesPerPlayer = 3,
                 ExtraCavityMinRadius = 2,
                 ExtraCavityMaxRadius = 14,
