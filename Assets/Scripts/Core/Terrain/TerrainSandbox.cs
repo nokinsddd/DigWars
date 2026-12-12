@@ -22,6 +22,7 @@ namespace PvpRts.Core.Terrain
         private readonly HashSet<int> _designatedCells = new HashSet<int>();
         private readonly int[] _assignedWorkerByCell;
         private readonly List<int> _assignmentCandidates = new List<int>();
+        private readonly List<int> _cancelCells = new List<int>();
         private int _designationVersion;
         private int _nextWorkerId;
 
@@ -122,6 +123,96 @@ namespace PvpRts.Core.Terrain
             foreach (int cell in _designatedCells)
             {
                 buffer.Add(cell);
+            }
+        }
+
+        public int CancelDesignationArea(int minX, int minY, int maxX, int maxY)
+        {
+            if (minX > maxX)
+            {
+                int temp = minX;
+                minX = maxX;
+                maxX = temp;
+            }
+
+            if (minY > maxY)
+            {
+                int temp = minY;
+                minY = maxY;
+                maxY = temp;
+            }
+
+            minX = Math.Max(0, minX);
+            minY = Math.Max(0, minY);
+            maxX = Math.Min(_grid.Width - 1, maxX);
+            maxY = Math.Min(_grid.Height - 1, maxY);
+
+            _cancelCells.Clear();
+            foreach (int cell in _designatedCells)
+            {
+                int x = cell % _grid.Width;
+                int y = cell / _grid.Width;
+                if (x >= minX && x <= maxX && y >= minY && y <= maxY)
+                {
+                    _cancelCells.Add(cell);
+                }
+            }
+
+            return CancelDesignations(_cancelCells);
+        }
+
+        public int CancelAllDesignations()
+        {
+            _cancelCells.Clear();
+            _cancelCells.AddRange(_designatedCells);
+            return CancelDesignations(_cancelCells);
+        }
+
+        private int CancelDesignations(List<int> cells)
+        {
+            int removed = 0;
+
+            for (int i = 0; i < cells.Count; i++)
+            {
+                int cellIndex = cells[i];
+                if (!_designatedCells.Contains(cellIndex))
+                {
+                    continue;
+                }
+
+                int workerId = _assignedWorkerByCell[cellIndex];
+                if (workerId >= 0)
+                {
+                    CancelWorkerTask(GetWorker(workerId), cellIndex);
+                }
+
+                RemoveDesignation(cellIndex);
+                removed++;
+            }
+
+            return removed;
+        }
+
+        private void CancelWorkerTask(WorkerState worker, int cellIndex)
+        {
+            if (worker == null || worker.AssignedDigCell != cellIndex)
+            {
+                return;
+            }
+
+            ClearAssignment(worker);
+
+            if (worker.Action == WorkerAction.MovingToDig
+                || worker.Action == WorkerAction.Digging)
+            {
+                worker.Action = WorkerAction.Idle;
+                worker.Path.Clear();
+                worker.PathIndex = 0;
+                worker.MoveProgress = 0f;
+                worker.DigProgress = 0f;
+                worker.DigCellX = -1;
+                worker.DigCellY = -1;
+                UpdateWorldPosition(worker);
             }
         }
 

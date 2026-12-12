@@ -199,6 +199,38 @@ namespace PvpRts.Tests.EditMode.Terrain
             Assert.AreEqual(0, sandbox.DesignationCount);
         }
 
+        [Test]
+        public void CancelAllDesignations_StopsAssignedWorker()
+        {
+            TerrainSandbox sandbox = CreateSandbox(out TerrainGrid grid);
+            WorkerState worker = sandbox.SpawnWorker(0, 2, 2);
+            grid.SetCell(3, 2, TerrainCellType.Earth);
+            sandbox.DesignateDigArea(3, 2, 3, 2);
+            sandbox.Tick();
+
+            int removed = sandbox.CancelAllDesignations();
+
+            Assert.AreEqual(1, removed);
+            Assert.AreEqual(0, sandbox.DesignationCount);
+            Assert.AreEqual(WorkerAction.Idle, worker.Action);
+            Assert.AreEqual(TerrainCellType.Earth, grid.GetCell(3, 2));
+        }
+
+        [Test]
+        public void CancelDesignationArea_RemovesOnlySelectedCells()
+        {
+            TerrainSandbox sandbox = CreateSandbox(out TerrainGrid grid);
+            grid.SetCell(3, 2, TerrainCellType.Earth);
+            grid.SetCell(10, 2, TerrainCellType.Earth);
+            sandbox.DesignateDigArea(3, 2, 10, 2);
+
+            int removed = sandbox.CancelDesignationArea(3, 2, 3, 2);
+
+            Assert.AreEqual(1, removed);
+            Assert.AreEqual(1, sandbox.DesignationCount);
+            Assert.AreEqual(TerrainCellType.Earth, grid.GetCell(3, 2));
+        }
+
         private static TerrainSandbox CreateSandbox(out TerrainGrid grid)
         {
             grid = new TerrainGrid(16, 16, 2f, 8);

@@ -38,8 +38,10 @@ namespace PvpRts.Game.Terrain
         private Material _pathMaterial;
         private TerrainDigOverlay _digOverlay;
         private TerrainDigOverlay _digPreviewOverlay;
+        private TerrainDigOverlay _cancelPreviewOverlay;
         private readonly List<int> _designationBuffer = new List<int>();
         private readonly List<int> _dragPreviewBuffer = new List<int>();
+        private readonly List<int> _cancelPreviewBuffer = new List<int>();
         private int _lastDesignationVersion = -1;
         private WorkerView _selectedView;
         private float _accumulator;
@@ -139,6 +141,7 @@ namespace PvpRts.Game.Terrain
         {
             _digOverlay?.Dispose();
             _digPreviewOverlay?.Dispose();
+            _cancelPreviewOverlay?.Dispose();
 
             if (_sandbox != null)
             {
@@ -331,6 +334,99 @@ namespace PvpRts.Game.Terrain
             _digPreviewOverlay?.Clear();
         }
 
+        public int CancelDigArea(int startX, int startY, int endX, int endY)
+        {
+            HideCancelDrag();
+            int removed = _sandbox.CancelDesignationArea(startX, startY, endX, endY);
+            _lastDesignationVersion = -1;
+            RefreshDigOverlayIfNeeded();
+
+            SandboxDebug.Log(
+                $"Dig cancellation: -{removed} cells, {_sandbox.DesignationCount} total");
+
+            return removed;
+        }
+
+        public int CancelAllDig()
+        {
+            HideCancelDrag();
+            HideDigDrag();
+            int removed = _sandbox.CancelAllDesignations();
+            _lastDesignationVersion = -1;
+            RefreshDigOverlayIfNeeded();
+
+            SandboxDebug.Log(
+                $"Dig cancellation: -{removed} cells, all pending cleared");
+
+            return removed;
+        }
+
+        public void ShowCancelDrag(int startX, int startY, int endX, int endY)
+        {
+            if (_digDragLine == null || Grid == null || _sandbox == null)
+            {
+                return;
+            }
+
+            int minX = Mathf.Min(startX, endX);
+            int maxX = Mathf.Max(startX, endX);
+            int minY = Mathf.Min(startY, endY);
+            int maxY = Mathf.Max(startY, endY);
+            TerrainGrid grid = Grid;
+
+            _sandbox.CopyDesignatedCells(_designationBuffer);
+            _cancelPreviewBuffer.Clear();
+            for (int i = 0; i < _designationBuffer.Count; i++)
+            {
+                int cell = _designationBuffer[i];
+                int x = cell % grid.Width;
+                int y = cell / grid.Width;
+                if (x >= minX && x <= maxX && y >= minY && y <= maxY)
+                {
+                    _cancelPreviewBuffer.Add(cell);
+                }
+            }
+
+            _cancelPreviewOverlay.Refresh(grid, _cancelPreviewBuffer);
+
+            float maxHeight = 0f;
+            for (int y = minY; y <= maxY; y++)
+            {
+                for (int x = minX; x <= maxX; x++)
+                {
+                    if (grid.InBounds(x, y))
+                    {
+                        maxHeight = Mathf.Max(
+                            maxHeight,
+                            TerrainPreviewHeights.GetTopHeight(grid.GetCell(x, y)));
+                    }
+                }
+            }
+
+            float x0 = grid.OriginX + minX * grid.CellSize;
+            float x1 = grid.OriginX + (maxX + 1) * grid.CellSize;
+            float z0 = grid.OriginY + minY * grid.CellSize;
+            float z1 = grid.OriginY + (maxY + 1) * grid.CellSize;
+            float height = maxHeight + 0.18f;
+
+            _digDragLine.positionCount = 4;
+            _digDragLine.SetPosition(0, new Vector3(x0, height, z0));
+            _digDragLine.SetPosition(1, new Vector3(x0, height, z1));
+            _digDragLine.SetPosition(2, new Vector3(x1, height, z1));
+            _digDragLine.SetPosition(3, new Vector3(x1, height, z0));
+            _digDragLine.enabled = true;
+        }
+
+        public void HideCancelDrag()
+        {
+            if (_digDragLine != null)
+            {
+                _digDragLine.enabled = false;
+            }
+
+            _cancelPreviewOverlay?.Clear();
+        }
+
         private void RefreshDigOverlayIfNeeded()
         {
             if (_sandbox == null || _digOverlay == null)
@@ -393,6 +489,8 @@ namespace PvpRts.Game.Terrain
             _digOverlay.Initialize(transform, new Color32(255, 110, 40, 255), 0.08f);
             _digPreviewOverlay = new TerrainDigOverlay();
             _digPreviewOverlay.Initialize(transform, new Color32(255, 235, 140, 255), 0.16f);
+            _cancelPreviewOverlay = new TerrainDigOverlay();
+            _cancelPreviewOverlay.Initialize(transform, new Color32(255, 80, 60, 255), 0.16f);
 
             if (_workerViews.Count > 0)
             {

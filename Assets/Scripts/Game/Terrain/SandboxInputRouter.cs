@@ -17,11 +17,17 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private float _minZoom = 60f;
         [SerializeField] private float _maxZoom = 420f;
         private bool _digMode;
+        private bool _cancelMode;
         private bool _draggingDig;
         private int _dragStartX;
         private int _dragStartY;
         private int _dragEndX;
         private int _dragEndY;
+        private bool _draggingCancel;
+        private int _cancelStartX;
+        private int _cancelStartY;
+        private int _cancelEndX;
+        private int _cancelEndY;
 
         public void Configure(TerrainSandboxController controller, Camera targetCamera)
         {
@@ -67,6 +73,12 @@ namespace PvpRts.Game.Terrain
             if (keyboard.xKey.wasPressedThisFrame)
             {
                 _digMode = !_digMode;
+                if (_digMode)
+                {
+                    _cancelMode = false;
+                    CancelCancelDrag();
+                }
+
                 SandboxDebug.Log(_digMode ? "Dig mode ON" : "Dig mode OFF");
 
                 if (!_digMode)
@@ -75,9 +87,40 @@ namespace PvpRts.Game.Terrain
                 }
             }
 
+            if (keyboard.cKey.wasPressedThisFrame)
+            {
+                _cancelMode = !_cancelMode;
+                if (_cancelMode)
+                {
+                    _digMode = false;
+                    CancelDigDrag();
+                }
+
+                SandboxDebug.Log(_cancelMode ? "Cancel mode ON" : "Cancel mode OFF");
+
+                if (!_cancelMode)
+                {
+                    CancelCancelDrag();
+                }
+            }
+
+            if (keyboard.backspaceKey.wasPressedThisFrame)
+            {
+                _digMode = false;
+                _cancelMode = false;
+                CancelDigDrag();
+                CancelCancelDrag();
+                _controller.CancelAllDig();
+                SandboxDebug.Log("Cancel all dig designations");
+            }
+
             if (_digMode)
             {
                 HandleDigDrag(mouse);
+            }
+            else if (_cancelMode)
+            {
+                HandleCancelDrag(mouse);
             }
             else
             {
@@ -90,6 +133,11 @@ namespace PvpRts.Game.Terrain
                 {
                     CancelDigDrag();
                 }
+
+                if (_draggingCancel)
+                {
+                    CancelCancelDrag();
+                }
             }
 
             if (mouse.rightButton.wasPressedThisFrame)
@@ -100,7 +148,9 @@ namespace PvpRts.Game.Terrain
             if (keyboard.escapeKey.wasPressedThisFrame)
             {
                 _digMode = false;
+                _cancelMode = false;
                 CancelDigDrag();
+                CancelCancelDrag();
                 _controller.ClearSelection();
             }
         }
@@ -230,6 +280,85 @@ namespace PvpRts.Game.Terrain
             _draggingDig = false;
             _controller.HideDigDrag();
             SandboxDebug.Log("Dig drag cancelled");
+        }
+
+        private void HandleCancelDrag(Mouse mouse)
+        {
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                BeginCancelDrag(mouse);
+            }
+            else if (_draggingCancel && mouse.leftButton.isPressed)
+            {
+                UpdateCancelDrag(mouse);
+            }
+
+            if (_draggingCancel && mouse.leftButton.wasReleasedThisFrame)
+            {
+                EndCancelDrag();
+            }
+        }
+
+        private void BeginCancelDrag(Mouse mouse)
+        {
+            if (!TryRaycast(mouse, out RaycastHit hit)
+                || hit.collider.GetComponentInParent<WorkerView>() != null
+                || !_controller.TryGetCell(hit.point, out int cellX, out int cellY))
+            {
+                SandboxDebug.Log("Cancel drag: no valid terrain cell under cursor");
+                return;
+            }
+
+            _draggingCancel = true;
+            _cancelStartX = cellX;
+            _cancelStartY = cellY;
+            _cancelEndX = cellX;
+            _cancelEndY = cellY;
+            _controller.ShowCancelDrag(_cancelStartX, _cancelStartY, _cancelEndX, _cancelEndY);
+            SandboxDebug.Log($"Cancel drag start: ({cellX}, {cellY})");
+        }
+
+        private void UpdateCancelDrag(Mouse mouse)
+        {
+            if (!TryRaycast(mouse, out RaycastHit hit)
+                || !_controller.TryGetCell(hit.point, out int cellX, out int cellY))
+            {
+                return;
+            }
+
+            _cancelEndX = cellX;
+            _cancelEndY = cellY;
+            _controller.ShowCancelDrag(_cancelStartX, _cancelStartY, _cancelEndX, _cancelEndY);
+        }
+
+        private void EndCancelDrag()
+        {
+            if (!_draggingCancel)
+            {
+                return;
+            }
+
+            _draggingCancel = false;
+            _controller.CancelDigArea(
+                _cancelStartX,
+                _cancelStartY,
+                _cancelEndX,
+                _cancelEndY);
+            _controller.HideCancelDrag();
+            SandboxDebug.Log(
+                $"Cancel drag finished: ({_cancelStartX}, {_cancelStartY}) -> ({_cancelEndX}, {_cancelEndY})");
+        }
+
+        private void CancelCancelDrag()
+        {
+            if (!_draggingCancel)
+            {
+                return;
+            }
+
+            _draggingCancel = false;
+            _controller.HideCancelDrag();
+            SandboxDebug.Log("Cancel drag cancelled");
         }
 
         private void HandleLeftClick(Mouse mouse)
