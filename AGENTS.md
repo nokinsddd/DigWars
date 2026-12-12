@@ -545,6 +545,8 @@ InputRouter → CommandQueue → Net → Validate (server) → World.Apply(tick)
 
 **Инструменты:** `Tools/PvpRts/Terrain Preview`, `Tools/PvpRts/Rebuild Terrain Preview Scene`, `Tools/PvpRts/Rebuild Terrain Sandbox Scene`, `Tools/PvpRts/Rebuild Unit Test Scene`. Песочница проверяется в Play Mode: рабочие, путь, копание и обновление чанков. `UnitTestScene.unity` — один рабочий и камера, сфокусированная на нём.
 
+**Логи песочницы:** префикс `[Sandbox]` в Console — генерация карты, спавны, команды, смена состояний рабочего, копание и перестройка чанков. Логи идут через `SandboxDebug` под `[Conditional("UNITY_EDITOR")]` и в билд не попадают; в Update/тике логируем только смену состояния, а не каждый кадр.
+
 **Запрещено без явного согласия:**
 
 - менять `ProjectSettings/`, `Packages/manifest.json`, `Assets/InputSystem_Actions.inputactions`;
