@@ -124,6 +124,81 @@ namespace PvpRts.Tests.EditMode.Terrain
             Assert.AreEqual(TerrainCellType.GoldVein, reported);
         }
 
+        [Test]
+        public void DesignateDigArea_AddsOnlyDiggableCells()
+        {
+            TerrainSandbox sandbox = CreateSandbox(out TerrainGrid grid);
+            grid.SetCell(3, 2, TerrainCellType.Earth);
+            grid.SetCell(4, 2, TerrainCellType.GoldVein);
+            grid.SetCell(5, 2, TerrainCellType.Bedrock);
+
+            int added = sandbox.DesignateDigArea(3, 2, 5, 2);
+
+            Assert.AreEqual(2, added);
+            Assert.AreEqual(2, sandbox.DesignationCount);
+        }
+
+        [Test]
+        public void DesignateDigArea_IdleWorkerDigsAutomatically()
+        {
+            TerrainSandbox sandbox = CreateSandbox(out TerrainGrid grid);
+            WorkerState worker = sandbox.SpawnWorker(0, 2, 2);
+            grid.SetCell(3, 2, TerrainCellType.Earth);
+
+            Assert.AreEqual(1, sandbox.DesignateDigArea(3, 2, 3, 2));
+
+            for (int i = 0; i < 100; i++)
+            {
+                sandbox.Tick();
+            }
+
+            Assert.AreEqual(TerrainCellType.Empty, grid.GetCell(3, 2));
+            Assert.AreEqual(WorkerAction.Idle, worker.Action);
+            Assert.AreEqual(0, sandbox.DesignationCount);
+        }
+
+        [Test]
+        public void DesignateDigArea_WorkerContinuesToNextCell()
+        {
+            TerrainSandbox sandbox = CreateSandbox(out TerrainGrid grid);
+            WorkerState worker = sandbox.SpawnWorker(0, 2, 2);
+            grid.SetCell(3, 2, TerrainCellType.Earth);
+            grid.SetCell(4, 2, TerrainCellType.Earth);
+
+            Assert.AreEqual(2, sandbox.DesignateDigArea(3, 2, 4, 2));
+
+            for (int i = 0; i < 220; i++)
+            {
+                sandbox.Tick();
+            }
+
+            Assert.AreEqual(TerrainCellType.Empty, grid.GetCell(3, 2));
+            Assert.AreEqual(TerrainCellType.Empty, grid.GetCell(4, 2));
+            Assert.AreEqual(WorkerAction.Idle, worker.Action);
+            Assert.AreEqual(0, sandbox.DesignationCount);
+        }
+
+        [Test]
+        public void DesignateDigArea_TwoWorkersTakeDifferentCells()
+        {
+            TerrainSandbox sandbox = CreateSandbox(out TerrainGrid grid);
+            sandbox.SpawnWorker(0, 2, 2);
+            sandbox.SpawnWorker(1, 10, 2);
+            grid.SetCell(3, 2, TerrainCellType.Earth);
+            grid.SetCell(11, 2, TerrainCellType.Earth);
+
+            Assert.AreEqual(2, sandbox.DesignateDigArea(3, 2, 11, 2));
+
+            for (int i = 0; i < 200; i++)
+            {
+                sandbox.Tick();
+            }
+
+            Assert.AreEqual(TerrainCellType.Empty, grid.GetCell(3, 2));
+            Assert.AreEqual(TerrainCellType.Empty, grid.GetCell(11, 2));
+            Assert.AreEqual(0, sandbox.DesignationCount);
+        }
+
         private static TerrainSandbox CreateSandbox(out TerrainGrid grid)
         {
             grid = new TerrainGrid(16, 16, 2f, 8);

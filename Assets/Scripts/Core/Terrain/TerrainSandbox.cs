@@ -19,6 +19,10 @@ namespace PvpRts.Core.Terrain
         private readonly List<WorkerState> _workers = new List<WorkerState>();
         private readonly List<TerrainPathStep> _pathBuffer = new List<TerrainPathStep>();
         private readonly List<TerrainPathStep> _bestDigPath = new List<TerrainPathStep>();
+        private readonly HashSet<int> _designatedCells = new HashSet<int>();
+        private readonly int[] _assignedWorkerByCell;
+        private readonly List<int> _assignmentCandidates = new List<int>();
+        private int _designationVersion;
         private int _nextWorkerId;
 
         public TerrainMap Map
@@ -43,6 +47,82 @@ namespace PvpRts.Core.Terrain
             _map = map ?? throw new ArgumentNullException(nameof(map));
             _grid = map.Grid;
             _pathfinder = new TerrainPathfinder(_grid);
+            _assignedWorkerByCell = new int[_grid.CellCount];
+
+            for (int i = 0; i < _assignedWorkerByCell.Length; i++)
+            {
+                _assignedWorkerByCell[i] = -1;
+            }
+        }
+
+        public int DesignationCount
+        {
+            get { return _designatedCells.Count; }
+        }
+
+        public int DesignationVersion
+        {
+            get { return _designationVersion; }
+        }
+
+        public int DesignateDigArea(int minX, int minY, int maxX, int maxY)
+        {
+            if (minX > maxX)
+            {
+                int temp = minX;
+                minX = maxX;
+                maxX = temp;
+            }
+
+            if (minY > maxY)
+            {
+                int temp = minY;
+                minY = maxY;
+                maxY = temp;
+            }
+
+            minX = Math.Max(0, minX);
+            minY = Math.Max(0, minY);
+            maxX = Math.Min(_grid.Width - 1, maxX);
+            maxY = Math.Min(_grid.Height - 1, maxY);
+
+            int added = 0;
+            for (int y = minY; y <= maxY; y++)
+            {
+                for (int x = minX; x <= maxX; x++)
+                {
+                    if (!_grid.IsDiggable(x, y))
+                    {
+                        continue;
+                    }
+
+                    if (_designatedCells.Add(_grid.IndexOf(x, y)))
+                    {
+                        added++;
+                    }
+                }
+            }
+
+            if (added > 0)
+            {
+                _designationVersion++;
+            }
+
+            return added;
+        }
+
+        public void CopyDesignatedCells(List<int> buffer)
+        {
+            if (buffer == null)
+            {
+                throw new ArgumentNullException(nameof(buffer));
+            }
+
+            buffer.Clear();
+            foreach (int cell in _designatedCells)
+            {
+                buffer.Add(cell);
+            }
         }
 
         public WorkerState SpawnWorker(int team, int cellX, int cellY)
@@ -74,7 +154,14 @@ namespace PvpRts.Core.Terrain
         public bool MoveWorker(int workerId, int targetX, int targetY)
         {
             WorkerState worker = GetWorker(workerId);
-            if (worker == null || !_grid.IsWalkable(targetX, targetY))
+            if (worker == null)
+            {
+                return false;
+            }
+
+            ClearAssignment(worker);
+
+            if (!_grid.IsWalkable(targetX, targetY))
             {
                 return false;
             }
@@ -113,6 +200,9 @@ namespace PvpRts.Core.Terrain
             {
                 return false;
             }
+
+            ClearAssignment(worker);
+            RemoveDesignation(_grid.IndexOf(targetX, targetY));
 
             if (!TryFindDigStand(worker, targetX, targetY, out int standX, out int standY))
             {
@@ -213,6 +303,126 @@ namespace PvpRts.Core.Terrain
                     AdvanceDigging(worker);
                 }
             }
+
+            AssignIdleWorkers();
+        }
+
+        private void AssignIdleWorkers()
+        {
+            if (_designatedCells.Count == 0)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _workers.Count; i++)
+            {
+                WorkerState worker = _workers[i];
+                if (worker.Action == WorkerAction.Idle && worker.AssignedDigCell < 0)
+                {
+                    TryAssignNearestDesignation(worker);
+                }
+            }
+        }
+
+        private bool TryAssignNearestDesignation(WorkerState worker)
+        {
+            _assignmentCandidates.Clear();
+            int maxAttempts = Math.Min(8, _designatedCells.Count);
+
+            for (int attempt = 0; attempt < maxAttempts; attempt++)
+            {
+                int bestCell = -1;
+                int bestDistance = int.MaxValue;
+
+                foreach (int cell in _designatedCells)
+                {
+                    if (_assignedWorkerByCell[cell] != -1
+                        || _assignmentCandidates.Contains(cell))
+                    {
+                        continue;
+                    }
+
+                    int x = cell % _grid.Width;
+                    int y = cell / _grid.Width;
+                    int distance = Math.Abs(x - worker.CellX) + Math.Abs(y - worker.CellY);
+
+                    if (distance < bestDistance
+                        || (distance == bestDistance && (bestCell < 0 || cell < bestCell)))
+                    {
+                        bestDistance = distance;
+                        bestCell = cell;
+                    }
+                }
+
+                if (bestCell < 0)
+                {
+                    return false;
+                }
+
+                _assignmentCandidates.Add(bestCell);
+                int targetX = bestCell % _grid.Width;
+                int targetY = bestCell / _grid.Width;
+
+                if (!_grid.IsDiggable(targetX, targetY))
+                {
+                    RemoveDesignation(bestCell);
+                    continue;
+                }
+
+                if (!TryFindDigStand(worker, targetX, targetY, out _, out _))
+                {
+                    continue;
+                }
+
+                worker.Path.Clear();
+                worker.Path.AddRange(_bestDigPath);
+                worker.TargetCellX = targetX;
+                worker.TargetCellY = targetY;
+                worker.DigCellX = targetX;
+                worker.DigCellY = targetY;
+                worker.DigProgress = 0f;
+                worker.MoveProgress = 0f;
+                worker.PathIndex = 0;
+                worker.Action = worker.Path.Count <= 1
+                    ? WorkerAction.Digging
+                    : WorkerAction.MovingToDig;
+                worker.AssignedDigCell = bestCell;
+                _assignedWorkerByCell[bestCell] = worker.Id;
+                UpdateWorldPosition(worker);
+                return true;
+            }
+
+            return false;
+        }
+
+        private void ClearAssignment(WorkerState worker)
+        {
+            int cell = worker.AssignedDigCell;
+            if (cell < 0)
+            {
+                return;
+            }
+
+            if (_assignedWorkerByCell[cell] == worker.Id)
+            {
+                _assignedWorkerByCell[cell] = -1;
+            }
+
+            worker.AssignedDigCell = -1;
+        }
+
+        private void RemoveDesignation(int cellIndex)
+        {
+            if (cellIndex < 0 || cellIndex >= _assignedWorkerByCell.Length)
+            {
+                return;
+            }
+
+            _assignedWorkerByCell[cellIndex] = -1;
+            if (_designatedCells.Remove(cellIndex))
+            {
+                _designationVersion++;
+            }
         }
 
         private void AdvanceMovement(WorkerState worker)
@@ -256,6 +466,10 @@ namespace PvpRts.Core.Terrain
             }
 
             worker.DigProgress = 0f;
+            int cellIndex = _grid.IndexOf(worker.DigCellX, worker.DigCellY);
+            ClearAssignment(worker);
+            RemoveDesignation(cellIndex);
+
             if (_grid.TryDig(worker.DigCellX, worker.DigCellY, out TerrainCellType dugCell))
             {
                 CellDug?.Invoke(worker, dugCell);

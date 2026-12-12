@@ -26,6 +26,8 @@ namespace PvpRts.Core.Terrain
         public TerrainResourceType CarriedType { get; internal set; }
         public int CarriedAmount { get; internal set; }
 
+        internal int AssignedDigCell { get; set; } = -1;
+
         internal readonly List<TerrainPathStep> Path = new List<TerrainPathStep>();
         internal int PathIndex;
 
