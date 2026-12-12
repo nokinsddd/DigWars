@@ -176,6 +176,79 @@ namespace PvpRts.Tests.EditMode.Terrain
             Assert.IsTrue(result.IsValid, result.ToString());
         }
 
+        [Test]
+        public void Generate_ContestedVeins_AreSpreadAcrossMap()
+        {
+            TerrainMap map = CreateGenerator(500, 2).Generate();
+            TerrainGrid grid = map.Grid;
+            int gold = 0;
+            int metal = 0;
+            var quadrants = new bool[4];
+            const int minDistanceFromSpawn = 20;
+            int minDistanceSquared = minDistanceFromSpawn * minDistanceFromSpawn;
+
+            for (int y = 0; y < grid.Height; y++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    TerrainCellType cell = grid.GetCell(x, y);
+                    if (cell != TerrainCellType.GoldVein && cell != TerrainCellType.MetalVein)
+                    {
+                        continue;
+                    }
+
+                    bool nearSpawn = false;
+                    for (int i = 0; i < map.Spawns.Count; i++)
+                    {
+                        TerrainSpawn spawn = map.Spawns[i];
+                        if (DistanceSquared(x, y, spawn.CellX, spawn.CellY) < minDistanceSquared)
+                        {
+                            nearSpawn = true;
+                            break;
+                        }
+                    }
+
+                    if (nearSpawn)
+                    {
+                        continue;
+                    }
+
+                    if (cell == TerrainCellType.GoldVein)
+                    {
+                        gold++;
+                    }
+                    else
+                    {
+                        metal++;
+                    }
+
+                    int quadrant = (x < grid.Width / 2 ? 0 : 1)
+                        + (y < grid.Height / 2 ? 0 : 2);
+                    quadrants[quadrant] = true;
+                }
+            }
+
+            int occupiedQuadrants = 0;
+            for (int i = 0; i < quadrants.Length; i++)
+            {
+                if (quadrants[i])
+                {
+                    occupiedQuadrants++;
+                }
+            }
+
+            Assert.Greater(gold, 0);
+            Assert.Greater(metal, 0);
+            Assert.GreaterOrEqual(occupiedQuadrants, 3);
+        }
+
+        private static int DistanceSquared(int ax, int ay, int bx, int by)
+        {
+            int dx = ax - bx;
+            int dy = ay - by;
+            return dx * dx + dy * dy;
+        }
+
         private static TerrainGenerator CreateGenerator(int seed, int playerCount)
         {
             return new TerrainGenerator(CreateConfig(seed, playerCount));

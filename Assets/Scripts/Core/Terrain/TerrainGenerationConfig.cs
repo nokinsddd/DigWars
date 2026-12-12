@@ -18,7 +18,7 @@ namespace PvpRts.Core.Terrain
         public int GoldVeinsPerPlayer { get; set; } = 2;
         public int MetalVeinsPerPlayer { get; set; } = 2;
         public int VeinClusterSize { get; set; } = 12;
-        public int ExtraVeinClustersPerPlayer { get; set; } = 4;
+        public int ExtraVeinClustersPerPlayer { get; set; } = 5;
 
         public int ExtraCavitiesPerPlayer { get; set; } = 3;
         public int ExtraCavityMinRadius { get; set; } = 2;
