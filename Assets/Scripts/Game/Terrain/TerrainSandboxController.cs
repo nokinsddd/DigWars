@@ -37,7 +37,9 @@ namespace PvpRts.Game.Terrain
         private LineRenderer _digDragLine;
         private Material _pathMaterial;
         private TerrainDigOverlay _digOverlay;
+        private TerrainDigOverlay _digPreviewOverlay;
         private readonly List<int> _designationBuffer = new List<int>();
+        private readonly List<int> _dragPreviewBuffer = new List<int>();
         private int _lastDesignationVersion = -1;
         private WorkerView _selectedView;
         private float _accumulator;
@@ -136,6 +138,7 @@ namespace PvpRts.Game.Terrain
         private void OnDestroy()
         {
             _digOverlay?.Dispose();
+            _digPreviewOverlay?.Dispose();
 
             if (_sandbox != null)
             {
@@ -280,11 +283,35 @@ namespace PvpRts.Game.Terrain
             int maxY = Mathf.Max(startY, endY);
             TerrainGrid grid = Grid;
 
+            _dragPreviewBuffer.Clear();
+            float maxHeight = 0f;
+
+            for (int y = minY; y <= maxY; y++)
+            {
+                for (int x = minX; x <= maxX; x++)
+                {
+                    if (!grid.InBounds(x, y))
+                    {
+                        continue;
+                    }
+
+                    TerrainCellType type = grid.GetCell(x, y);
+                    maxHeight = Mathf.Max(maxHeight, TerrainPreviewHeights.GetTopHeight(type));
+
+                    if (grid.IsDiggable(x, y))
+                    {
+                        _dragPreviewBuffer.Add(grid.IndexOf(x, y));
+                    }
+                }
+            }
+
+            _digPreviewOverlay.Refresh(grid, _dragPreviewBuffer);
+
             float x0 = grid.OriginX + minX * grid.CellSize;
             float x1 = grid.OriginX + (maxX + 1) * grid.CellSize;
             float z0 = grid.OriginY + minY * grid.CellSize;
             float z1 = grid.OriginY + (maxY + 1) * grid.CellSize;
-            const float height = 0.35f;
+            float height = maxHeight + 0.18f;
 
             _digDragLine.positionCount = 4;
             _digDragLine.SetPosition(0, new Vector3(x0, height, z0));
@@ -300,6 +327,8 @@ namespace PvpRts.Game.Terrain
             {
                 _digDragLine.enabled = false;
             }
+
+            _digPreviewOverlay?.Clear();
         }
 
         private void RefreshDigOverlayIfNeeded()
@@ -361,7 +390,9 @@ namespace PvpRts.Game.Terrain
             CreateDigDragLine();
 
             _digOverlay = new TerrainDigOverlay();
-            _digOverlay.Initialize(transform);
+            _digOverlay.Initialize(transform, new Color32(255, 110, 40, 255), 0.08f);
+            _digPreviewOverlay = new TerrainDigOverlay();
+            _digPreviewOverlay.Initialize(transform, new Color32(255, 235, 140, 255), 0.16f);
 
             if (_workerViews.Count > 0)
             {

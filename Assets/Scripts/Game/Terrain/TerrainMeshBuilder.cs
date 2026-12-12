@@ -11,9 +11,6 @@ namespace PvpRts.Game.Terrain
     /// </summary>
     internal static class TerrainMeshBuilder
     {
-        private const float EarthHeight = 6f;
-        private const float VeinHeight = 6.6f;
-        private const float BedrockHeight = 7.6f;
         private const float SpawnPadHeight = 0.04f;
         private const float SpawnBeaconHeight = 9f;
         private const float SpawnBeaconHalfWidth = 0.8f;
@@ -313,18 +310,7 @@ namespace PvpRts.Game.Terrain
 
         private static float GetHeight(TerrainCellType type)
         {
-            switch (type)
-            {
-                case TerrainCellType.Bedrock:
-                    return BedrockHeight;
-                case TerrainCellType.GoldVein:
-                case TerrainCellType.MetalVein:
-                    return VeinHeight;
-                case TerrainCellType.Earth:
-                    return EarthHeight;
-                default:
-                    return 0f;
-            }
+            return TerrainPreviewHeights.GetTopHeight(type);
         }
 
         private static void AddQuad(

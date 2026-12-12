@@ -15,9 +15,13 @@ namespace PvpRts.Game.Terrain
         private MeshRenderer _renderer;
         private Mesh _mesh;
         private Material _material;
+        private Color32 _color;
+        private float _heightOffset;
 
-        public void Initialize(Transform parent)
+        public void Initialize(Transform parent, Color32 color, float heightOffset = 0.08f)
         {
+            _color = color;
+            _heightOffset = heightOffset;
             _root = new GameObject("Dig Designations");
             _root.transform.SetParent(parent, false);
 
@@ -44,16 +48,14 @@ namespace PvpRts.Game.Terrain
         {
             if (cells == null || cells.Count == 0)
             {
-                _renderer.enabled = false;
+                Clear();
                 return;
             }
 
             var vertices = new List<Vector3>(cells.Count * 4);
             var triangles = new List<int>(cells.Count * 6);
             var colors = new List<Color32>(cells.Count * 4);
-            var color = new Color32(240, 190, 70, 255);
             float size = grid.CellSize;
-            const float height = 0.25f;
             const float inset = 0.06f;
 
             for (int i = 0; i < cells.Count; i++)
@@ -61,6 +63,13 @@ namespace PvpRts.Game.Terrain
                 int cell = cells[i];
                 int x = cell % grid.Width;
                 int y = cell / grid.Width;
+                TerrainCellType type = grid.GetCell(x, y);
+                if (type == TerrainCellType.Empty)
+                {
+                    continue;
+                }
+
+                float height = TerrainPreviewHeights.GetTopHeight(type) + _heightOffset;
                 float x0 = grid.OriginX + x * size + inset;
                 float x1 = grid.OriginX + (x + 1) * size - inset;
                 float z0 = grid.OriginY + y * size + inset;
@@ -71,16 +80,22 @@ namespace PvpRts.Game.Terrain
                 vertices.Add(new Vector3(x0, height, z1));
                 vertices.Add(new Vector3(x1, height, z1));
                 vertices.Add(new Vector3(x1, height, z0));
-                colors.Add(color);
-                colors.Add(color);
-                colors.Add(color);
-                colors.Add(color);
+                colors.Add(_color);
+                colors.Add(_color);
+                colors.Add(_color);
+                colors.Add(_color);
                 triangles.Add(start);
                 triangles.Add(start + 1);
                 triangles.Add(start + 2);
                 triangles.Add(start);
                 triangles.Add(start + 2);
                 triangles.Add(start + 3);
+            }
+
+            if (vertices.Count == 0)
+            {
+                Clear();
+                return;
             }
 
             var mesh = new Mesh
@@ -103,6 +118,14 @@ namespace PvpRts.Game.Terrain
             _mesh = mesh;
             _filter.sharedMesh = mesh;
             _renderer.enabled = true;
+        }
+
+        public void Clear()
+        {
+            if (_renderer != null)
+            {
+                _renderer.enabled = false;
+            }
         }
 
         public void Dispose()
