@@ -16,8 +16,8 @@ namespace PvpRts.Core.Sim
         private readonly TerrainDigPlanner _planner;
         private readonly bool[] _designated;
         private readonly int[] _ownerByCell;
+        private readonly int[] _listIndexByCell;
         private readonly List<int> _designatedCells = new List<int>();
-        private readonly List<int> _diskBuffer = new List<int>();
         private readonly EntityId[] _unitByCell;
         private readonly List<int> _attemptedCells = new List<int>(MaxAssignAttempts);
         private readonly List<TerrainPathStep> _scratchPath = new List<TerrainPathStep>(64);
@@ -41,12 +41,14 @@ namespace PvpRts.Core.Sim
 
             _designated = new bool[grid.CellCount];
             _ownerByCell = new int[grid.CellCount];
+            _listIndexByCell = new int[grid.CellCount];
             _unitByCell = new EntityId[grid.CellCount];
             _cellByEntity = new int[256];
 
             for (int i = 0; i < _ownerByCell.Length; i++)
             {
                 _ownerByCell[i] = -1;
+                _listIndexByCell[i] = -1;
             }
 
             for (int i = 0; i < _unitByCell.Length; i++)
@@ -60,29 +62,35 @@ namespace PvpRts.Core.Sim
             }
         }
 
-        public int DesignateDisk(int ownerPlayer, int centerX, int centerY, int radius)
+        public int DesignateCells(int ownerPlayer, IReadOnlyList<int> cells)
         {
             if (ownerPlayer < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(ownerPlayer));
             }
 
-            TerrainHexArea.GetDisk(_grid, centerX, centerY, radius, _diskBuffer);
-            int added = 0;
-
-            for (int i = 0; i < _diskBuffer.Count; i++)
+            if (cells == null)
             {
-                int cell = _diskBuffer[i];
-                int x = cell % _grid.Width;
-                int y = cell / _grid.Width;
-                if (_designated[cell] || !_grid.IsDiggable(x, y))
+                throw new ArgumentNullException(nameof(cells));
+            }
+
+            int added = 0;
+            for (int i = 0; i < cells.Count; i++)
+            {
+                int cell = cells[i];
+                if (cell < 0 || cell >= _grid.CellCount || _designated[cell])
                 {
                     continue;
                 }
 
-                _designated[cell] = true;
-                _ownerByCell[cell] = ownerPlayer;
-                _designatedCells.Add(cell);
+                int x = cell % _grid.Width;
+                int y = cell / _grid.Width;
+                if (!_grid.IsDiggable(x, y))
+                {
+                    continue;
+                }
+
+                AddDesignation(ownerPlayer, cell);
                 added++;
             }
 
@@ -94,45 +102,57 @@ namespace PvpRts.Core.Sim
             return added;
         }
 
-        public int CancelDisk(World world, int centerX, int centerY, int radius)
+        public int CancelCells(World world, IReadOnlyList<int> cells)
         {
-            int removed = 0;
-
-            for (int i = _designatedCells.Count - 1; i >= 0; i--)
+            if (world == null)
             {
-                int cell = _designatedCells[i];
-                int x = cell % _grid.Width;
-                int y = cell / _grid.Width;
-                if (TerrainHex.Distance(centerX, centerY, x, y) > radius)
+                throw new ArgumentNullException(nameof(world));
+            }
+
+            if (cells == null)
+            {
+                throw new ArgumentNullException(nameof(cells));
+            }
+
+            int removed = 0;
+            for (int i = 0; i < cells.Count; i++)
+            {
+                int cell = cells[i];
+                if (cell < 0 || cell >= _grid.CellCount || !_designated[cell])
                 {
                     continue;
                 }
 
-                RemoveDesignationAt(world, i);
+                int listIndex = _listIndexByCell[cell];
+                if (listIndex < 0)
+                {
+                    continue;
+                }
+
+                RemoveDesignationAt(world, listIndex);
                 removed++;
             }
 
             return removed;
         }
 
-        public void CopyDesignatedCellsInDisk(
-            int centerX,
-            int centerY,
-            int radius,
-            List<int> buffer)
+        public void CopyDesignatedCellsIn(IReadOnlyList<int> cells, List<int> buffer)
         {
+            if (cells == null)
+            {
+                throw new ArgumentNullException(nameof(cells));
+            }
+
             if (buffer == null)
             {
                 throw new ArgumentNullException(nameof(buffer));
             }
 
             buffer.Clear();
-            for (int i = 0; i < _designatedCells.Count; i++)
+            for (int i = 0; i < cells.Count; i++)
             {
-                int cell = _designatedCells[i];
-                int x = cell % _grid.Width;
-                int y = cell / _grid.Width;
-                if (TerrainHex.Distance(centerX, centerY, x, y) <= radius)
+                int cell = cells[i];
+                if (cell >= 0 && cell < _grid.CellCount && _designated[cell])
                 {
                     buffer.Add(cell);
                 }
@@ -159,9 +179,7 @@ namespace PvpRts.Core.Sim
                         continue;
                     }
 
-                    _designated[cell] = true;
-                    _ownerByCell[cell] = ownerPlayer;
-                    _designatedCells.Add(cell);
+                    AddDesignation(ownerPlayer, cell);
                     added++;
                 }
             }
@@ -341,17 +359,28 @@ namespace PvpRts.Core.Sim
                 && _unitByCell[cell] == id;
         }
 
+        private void AddDesignation(int ownerPlayer, int cell)
+        {
+            _designated[cell] = true;
+            _ownerByCell[cell] = ownerPlayer;
+            _listIndexByCell[cell] = _designatedCells.Count;
+            _designatedCells.Add(cell);
+        }
+
         private void RemoveDesignationAt(World world, int listIndex)
         {
             int cell = _designatedCells[listIndex];
             ClearAssignment(world, cell);
             _designated[cell] = false;
             _ownerByCell[cell] = -1;
+            _listIndexByCell[cell] = -1;
 
             int lastIndex = _designatedCells.Count - 1;
             if (listIndex != lastIndex)
             {
-                _designatedCells[listIndex] = _designatedCells[lastIndex];
+                int lastCell = _designatedCells[lastIndex];
+                _designatedCells[listIndex] = lastCell;
+                _listIndexByCell[lastCell] = listIndex;
             }
 
             _designatedCells.RemoveAt(lastIndex);

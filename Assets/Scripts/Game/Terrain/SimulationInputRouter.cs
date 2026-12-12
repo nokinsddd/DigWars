@@ -20,20 +20,21 @@ namespace PvpRts.Game.Terrain
         private bool _digMode;
         private bool _cancelMode;
         private bool _draggingDig;
-        private int _digStartX;
-        private int _digStartY;
-        private int _digEndX;
-        private int _digEndY;
+        private Vector2 _digStartScreen;
+        private Vector2 _digEndScreen;
         private bool _draggingCancel;
-        private int _cancelStartX;
-        private int _cancelStartY;
-        private int _cancelEndX;
-        private int _cancelEndY;
+        private Vector2 _cancelStartScreen;
+        private Vector2 _cancelEndScreen;
 
         public void Configure(SimulationSandboxController controller, Camera targetCamera)
         {
             _controller = controller;
             _camera = targetCamera;
+
+            if (_controller != null)
+            {
+                _controller.SetCamera(targetCamera);
+            }
         }
 
         public void SetZoomRange(float minZoom, float maxZoom)
@@ -52,6 +53,11 @@ namespace PvpRts.Game.Terrain
             if (_camera == null)
             {
                 _camera = GetComponent<Camera>();
+            }
+
+            if (_controller != null && _camera != null)
+            {
+                _controller.SetCamera(_camera);
             }
         }
 
@@ -177,31 +183,23 @@ namespace PvpRts.Game.Terrain
 
         private void BeginDigDrag(Mouse mouse)
         {
-            if (!TryGetCell(mouse, out int cellX, out int cellY))
+            if (!TryGetGroundPoint(mouse, out _))
             {
                 SimulationDebug.Warn("Dig drag: no terrain cell under cursor");
                 return;
             }
 
             _draggingDig = true;
-            _digStartX = cellX;
-            _digStartY = cellY;
-            _digEndX = cellX;
-            _digEndY = cellY;
-            _controller.ShowDigDrag(_digStartX, _digStartY, _digEndX, _digEndY);
-            SimulationDebug.Log($"Dig drag start: ({cellX}, {cellY})");
+            _digStartScreen = mouse.position.ReadValue();
+            _digEndScreen = _digStartScreen;
+            _controller.ShowDigDrag(_digStartScreen, _digEndScreen);
+            SimulationDebug.Log("Dig drag started");
         }
 
         private void UpdateDigDrag(Mouse mouse)
         {
-            if (!TryGetCell(mouse, out int cellX, out int cellY))
-            {
-                return;
-            }
-
-            _digEndX = cellX;
-            _digEndY = cellY;
-            _controller.ShowDigDrag(_digStartX, _digStartY, _digEndX, _digEndY);
+            _digEndScreen = mouse.position.ReadValue();
+            _controller.ShowDigDrag(_digStartScreen, _digEndScreen);
         }
 
         private void EndDigDrag()
@@ -212,10 +210,9 @@ namespace PvpRts.Game.Terrain
             }
 
             _draggingDig = false;
-            _controller.DesignateDigArea(_digStartX, _digStartY, _digEndX, _digEndY);
+            _controller.DesignateDigArea(_digStartScreen, _digEndScreen);
             _controller.HideDigDrag();
-            SimulationDebug.Log(
-                $"Dig drag finished: ({_digStartX}, {_digStartY}) -> ({_digEndX}, {_digEndY})");
+            SimulationDebug.Log("Dig drag finished");
         }
 
         private void CancelDigDrag()
@@ -249,31 +246,23 @@ namespace PvpRts.Game.Terrain
 
         private void BeginCancelDrag(Mouse mouse)
         {
-            if (!TryGetCell(mouse, out int cellX, out int cellY))
+            if (!TryGetGroundPoint(mouse, out _))
             {
                 SimulationDebug.Warn("Cancel drag: no terrain cell under cursor");
                 return;
             }
 
             _draggingCancel = true;
-            _cancelStartX = cellX;
-            _cancelStartY = cellY;
-            _cancelEndX = cellX;
-            _cancelEndY = cellY;
-            _controller.ShowCancelDrag(_cancelStartX, _cancelStartY, _cancelEndX, _cancelEndY);
-            SimulationDebug.Log($"Cancel drag start: ({cellX}, {cellY})");
+            _cancelStartScreen = mouse.position.ReadValue();
+            _cancelEndScreen = _cancelStartScreen;
+            _controller.ShowCancelDrag(_cancelStartScreen, _cancelEndScreen);
+            SimulationDebug.Log("Cancel drag started");
         }
 
         private void UpdateCancelDrag(Mouse mouse)
         {
-            if (!TryGetCell(mouse, out int cellX, out int cellY))
-            {
-                return;
-            }
-
-            _cancelEndX = cellX;
-            _cancelEndY = cellY;
-            _controller.ShowCancelDrag(_cancelStartX, _cancelStartY, _cancelEndX, _cancelEndY);
+            _cancelEndScreen = mouse.position.ReadValue();
+            _controller.ShowCancelDrag(_cancelStartScreen, _cancelEndScreen);
         }
 
         private void EndCancelDrag()
@@ -284,14 +273,9 @@ namespace PvpRts.Game.Terrain
             }
 
             _draggingCancel = false;
-            _controller.CancelDigArea(
-                _cancelStartX,
-                _cancelStartY,
-                _cancelEndX,
-                _cancelEndY);
+            _controller.CancelDigArea(_cancelStartScreen, _cancelEndScreen);
             _controller.HideCancelDrag();
-            SimulationDebug.Log(
-                $"Cancel drag finished: ({_cancelStartX}, {_cancelStartY}) -> ({_cancelEndX}, {_cancelEndY})");
+            SimulationDebug.Log("Cancel drag finished");
         }
 
         private void CancelCancelDrag()
@@ -343,18 +327,6 @@ namespace PvpRts.Game.Terrain
             {
                 SimulationDebug.Warn("MOVE ignored: no terrain under cursor");
             }
-        }
-
-        private bool TryGetCell(Mouse mouse, out int cellX, out int cellY)
-        {
-            if (TryGetGroundPoint(mouse, out Vector3 point))
-            {
-                return _controller.TryGetCell(point, out cellX, out cellY);
-            }
-
-            cellX = -1;
-            cellY = -1;
-            return false;
         }
 
         private bool TryGetGroundPoint(Mouse mouse, out Vector3 point)

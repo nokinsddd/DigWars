@@ -34,6 +34,8 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private UnitDefinitionAsset _workerDefinition;
         [SerializeField] private GameBootstrap _bootstrap;
 
+        private Camera _camera;
+
         private readonly List<UnitView> _unitViews = new List<UnitView>();
         private readonly List<UnitActivity> _lastActivities = new List<UnitActivity>();
         private readonly List<Material> _teamMaterials = new List<Material>();
@@ -111,6 +113,11 @@ namespace PvpRts.Game.Terrain
         public void SetWorkerDefinition(UnitDefinitionAsset definition)
         {
             _workerDefinition = definition;
+        }
+
+        public void SetCamera(Camera camera)
+        {
+            _camera = camera;
         }
 
         public Vector3 GetFirstSpawnWorldPosition()
@@ -289,38 +296,30 @@ namespace PvpRts.Game.Terrain
             return grid.InBounds(cellX, cellY);
         }
 
-        public int DesignateDigArea(int startX, int startY, int endX, int endY)
+        public int DesignateDigArea(Vector2 screenStart, Vector2 screenEnd)
         {
             HideDigDrag();
+            BuildScreenSelection(screenStart, screenEnd, _areaBuffer, out _);
             int ownerPlayer = _selectedView != null ? _selectedView.OwnerPlayer : 0;
-            int radius = TerrainHex.Distance(startX, startY, endX, endY);
-            int added = _designationSystem.DesignateDisk(
-                ownerPlayer,
-                startX,
-                startY,
-                radius);
+            int added = _designationSystem.DesignateCells(ownerPlayer, _areaBuffer);
             _lastDesignationVersion = -1;
             RefreshDigOverlayIfNeeded();
 
             SimulationDebug.Log(
-                $"Dig designation P{ownerPlayer + 1}: +{added} cells in radius {radius}, {_designationSystem.DesignationCount} total");
+                $"Dig designation P{ownerPlayer + 1}: +{added} cells in box, {_designationSystem.DesignationCount} total");
             return added;
         }
 
-        public int CancelDigArea(int startX, int startY, int endX, int endY)
+        public int CancelDigArea(Vector2 screenStart, Vector2 screenEnd)
         {
             HideCancelDrag();
-            int radius = TerrainHex.Distance(startX, startY, endX, endY);
-            int removed = _designationSystem.CancelDisk(
-                World,
-                startX,
-                startY,
-                radius);
+            BuildScreenSelection(screenStart, screenEnd, _areaBuffer, out _);
+            int removed = _designationSystem.CancelCells(World, _areaBuffer);
             _lastDesignationVersion = -1;
             RefreshDigOverlayIfNeeded();
 
             SimulationDebug.Log(
-                $"Dig cancellation: -{removed} cells in radius {radius}, {_designationSystem.DesignationCount} total");
+                $"Dig cancellation: -{removed} cells in box, {_designationSystem.DesignationCount} total");
             return removed;
         }
 
@@ -337,28 +336,22 @@ namespace PvpRts.Game.Terrain
             return removed;
         }
 
-        public void ShowDigDrag(int startX, int startY, int endX, int endY)
+        public void ShowDigDrag(Vector2 screenStart, Vector2 screenEnd)
         {
             if (_digDragLine == null || Grid == null)
             {
                 return;
             }
 
-            int radius = TerrainHex.Distance(startX, startY, endX, endY);
+            BuildScreenSelection(screenStart, screenEnd, _areaBuffer, out float maxHeight);
             TerrainGrid grid = Grid;
-            TerrainHexArea.GetDisk(grid, startX, startY, radius, _areaBuffer);
 
             _dragPreviewBuffer.Clear();
-            float maxHeight = 0f;
-
             for (int i = 0; i < _areaBuffer.Count; i++)
             {
                 int cell = _areaBuffer[i];
                 int x = cell % grid.Width;
                 int y = cell / grid.Width;
-                TerrainCellType type = grid.GetCell(x, y);
-                maxHeight = Mathf.Max(maxHeight, TerrainPreviewHeights.GetTopHeight(type));
-
                 if (grid.IsDiggable(x, y))
                 {
                     _dragPreviewBuffer.Add(cell);
@@ -366,7 +359,7 @@ namespace PvpRts.Game.Terrain
             }
 
             _digPreviewOverlay.Refresh(grid, _dragPreviewBuffer);
-            ShowHexDragLine(startX, startY, radius, maxHeight);
+            ShowScreenSelectionBox(screenStart, screenEnd, maxHeight);
         }
 
         public void HideDigDrag()
@@ -379,36 +372,19 @@ namespace PvpRts.Game.Terrain
             _digPreviewOverlay?.Clear();
         }
 
-        public void ShowCancelDrag(int startX, int startY, int endX, int endY)
+        public void ShowCancelDrag(Vector2 screenStart, Vector2 screenEnd)
         {
             if (_digDragLine == null || Grid == null)
             {
                 return;
             }
 
-            int radius = TerrainHex.Distance(startX, startY, endX, endY);
-            TerrainGrid grid = Grid;
-
-            _designationSystem.CopyDesignatedCellsInDisk(
-                startX,
-                startY,
-                radius,
+            BuildScreenSelection(screenStart, screenEnd, _areaBuffer, out float maxHeight);
+            _designationSystem.CopyDesignatedCellsIn(
+                _areaBuffer,
                 _cancelPreviewBuffer);
-            _cancelPreviewOverlay.Refresh(grid, _cancelPreviewBuffer);
-
-            TerrainHexArea.GetDisk(grid, startX, startY, radius, _areaBuffer);
-            float maxHeight = 0f;
-            for (int i = 0; i < _areaBuffer.Count; i++)
-            {
-                int cell = _areaBuffer[i];
-                int x = cell % grid.Width;
-                int y = cell / grid.Width;
-                maxHeight = Mathf.Max(
-                    maxHeight,
-                    TerrainPreviewHeights.GetTopHeight(grid.GetCell(x, y)));
-            }
-
-            ShowHexDragLine(startX, startY, radius, maxHeight);
+            _cancelPreviewOverlay.Refresh(Grid, _cancelPreviewBuffer);
+            ShowScreenSelectionBox(screenStart, screenEnd, maxHeight);
         }
 
         public void HideCancelDrag()
@@ -421,31 +397,98 @@ namespace PvpRts.Game.Terrain
             _cancelPreviewOverlay?.Clear();
         }
 
-        private void ShowHexDragLine(
-            int centerX,
-            int centerY,
-            int radius,
-            float maxHeight)
+        private void BuildScreenSelection(
+            Vector2 screenStart,
+            Vector2 screenEnd,
+            List<int> cells,
+            out float maxHeight)
         {
-            TerrainGrid grid = Grid;
-            float centerWorldX = grid.CellToWorldX(centerX, centerY);
-            float centerWorldZ = grid.CellToWorldZ(centerX, centerY);
-            float ringRadius = (radius * TerrainHex.Sqrt3 + 1f) * grid.CellSize;
-            float height = maxHeight + 0.18f;
+            cells.Clear();
+            maxHeight = 0f;
 
-            _digDragLine.positionCount = TerrainHex.NeighborCount;
-            for (int corner = 0; corner < TerrainHex.NeighborCount; corner++)
+            if (_camera == null || Grid == null)
             {
-                TerrainHex.GetCornerOffset(corner, out float dx, out float dz);
-                _digDragLine.SetPosition(
-                    corner,
-                    new Vector3(
-                        centerWorldX + dx * ringRadius,
-                        height,
-                        centerWorldZ + dz * ringRadius));
+                return;
             }
 
+            float minX = Mathf.Min(screenStart.x, screenEnd.x);
+            float maxX = Mathf.Max(screenStart.x, screenEnd.x);
+            float minY = Mathf.Min(screenStart.y, screenEnd.y);
+            float maxY = Mathf.Max(screenStart.y, screenEnd.y);
+            TerrainGrid grid = Grid;
+
+            for (int y = 0; y < grid.Height; y++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    TerrainCellType type = grid.GetCell(x, y);
+                    float height = TerrainPreviewHeights.GetTopHeight(type);
+                    Vector3 screen = _camera.WorldToScreenPoint(
+                        new Vector3(
+                            grid.CellToWorldX(x, y),
+                            height,
+                            grid.CellToWorldZ(x, y)));
+
+                    if (screen.z <= 0f
+                        || screen.x < minX
+                        || screen.x > maxX
+                        || screen.y < minY
+                        || screen.y > maxY)
+                    {
+                        continue;
+                    }
+
+                    cells.Add(grid.IndexOf(x, y));
+                    maxHeight = Mathf.Max(maxHeight, height);
+                }
+            }
+        }
+
+        private void ShowScreenSelectionBox(
+            Vector2 screenStart,
+            Vector2 screenEnd,
+            float maxHeight)
+        {
+            if (_camera == null || _digDragLine == null)
+            {
+                return;
+            }
+
+            float minX = Mathf.Min(screenStart.x, screenEnd.x);
+            float maxX = Mathf.Max(screenStart.x, screenEnd.x);
+            float minY = Mathf.Min(screenStart.y, screenEnd.y);
+            float maxY = Mathf.Max(screenStart.y, screenEnd.y);
+            float height = maxHeight + 0.3f;
+            var plane = new Plane(Vector3.up, new Vector3(0f, height, 0f));
+
+            if (!TryScreenToPlane(new Vector2(minX, minY), plane, out Vector3 bottomLeft)
+                || !TryScreenToPlane(new Vector2(minX, maxY), plane, out Vector3 topLeft)
+                || !TryScreenToPlane(new Vector2(maxX, maxY), plane, out Vector3 topRight)
+                || !TryScreenToPlane(new Vector2(maxX, minY), plane, out Vector3 bottomRight))
+            {
+                _digDragLine.enabled = false;
+                return;
+            }
+
+            _digDragLine.positionCount = 4;
+            _digDragLine.SetPosition(0, bottomLeft);
+            _digDragLine.SetPosition(1, topLeft);
+            _digDragLine.SetPosition(2, topRight);
+            _digDragLine.SetPosition(3, bottomRight);
             _digDragLine.enabled = true;
+        }
+
+        private bool TryScreenToPlane(Vector2 screenPoint, Plane plane, out Vector3 point)
+        {
+            Ray ray = _camera.ScreenPointToRay(new Vector3(screenPoint.x, screenPoint.y, 0f));
+            if (plane.Raycast(ray, out float distance))
+            {
+                point = ray.GetPoint(distance);
+                return true;
+            }
+
+            point = default;
+            return false;
         }
 
         private void RefreshDigOverlayIfNeeded()
