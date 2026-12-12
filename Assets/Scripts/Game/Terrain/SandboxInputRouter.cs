@@ -188,9 +188,20 @@ namespace PvpRts.Game.Terrain
             Vector3 offset = (forward * input.y + right * input.x)
                 * (_panSpeed * Time.deltaTime);
             Vector3 position = _camera.transform.position + offset;
-            float limit = _controller.MapSize * 0.9f;
-            position.x = Mathf.Clamp(position.x, -limit, limit);
-            position.z = Mathf.Clamp(position.z, -limit, limit);
+
+            // Ограничиваем точку, на которую смотрит камера, а не её позицию:
+            // камера стоит позади и выше фокуса, поэтому clamp позиции обрезал половину карты.
+            Vector3 cameraForward = _camera.transform.forward;
+            if (cameraForward.y < -0.0001f)
+            {
+                float groundDistance = position.y / -cameraForward.y;
+                Vector3 focus = position + cameraForward * groundDistance;
+                float limit = _controller.MapSize;
+                focus.x = Mathf.Clamp(focus.x, -limit, limit);
+                focus.z = Mathf.Clamp(focus.z, -limit, limit);
+                position = focus - cameraForward * groundDistance;
+            }
+
             _camera.transform.position = position;
 
             float scroll = mouse.scroll.ReadValue().y;
