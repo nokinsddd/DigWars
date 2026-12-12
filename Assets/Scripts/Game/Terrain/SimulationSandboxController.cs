@@ -37,18 +37,28 @@ namespace PvpRts.Game.Terrain
         private readonly List<UnitView> _unitViews = new List<UnitView>();
         private readonly List<UnitActivity> _lastActivities = new List<UnitActivity>();
         private readonly List<Material> _teamMaterials = new List<Material>();
+        private readonly List<int> _designationBuffer = new List<int>();
+        private readonly List<int> _dragPreviewBuffer = new List<int>();
+        private readonly List<int> _cancelPreviewBuffer = new List<int>();
 
         private TerrainMap _map;
         private TerrainChunkRenderer _chunkRenderer;
         private UnitDefinitionCatalog _catalog;
         private UnitFactory _factory;
         private TerrainPathfinder _pathfinderShared;
+        private TerrainDigPlanner _digPlanner;
         private UnitPathStore _movementPaths;
         private UnitPathStore _digPaths;
         private WorkerMovementSystem _movementSystem;
         private TerrainDigSystem _digSystem;
+        private DigDesignationSystem _designationSystem;
         private LineRenderer _pathLine;
+        private LineRenderer _digDragLine;
         private Material _pathMaterial;
+        private TerrainDigOverlay _digOverlay;
+        private TerrainDigOverlay _digPreviewOverlay;
+        private TerrainDigOverlay _cancelPreviewOverlay;
+        private int _lastDesignationVersion = -1;
         private UnitView _selectedView;
         private bool _initialized;
 
@@ -151,10 +161,14 @@ namespace PvpRts.Game.Terrain
             UpdateUnitViews();
             TrackActivities();
             UpdatePathLine();
+            RefreshDigOverlayIfNeeded();
         }
 
         private void OnDestroy()
         {
+            _digOverlay?.Dispose();
+            _digPreviewOverlay?.Dispose();
+            _cancelPreviewOverlay?.Dispose();
             _chunkRenderer?.Dispose();
             DestroySafe(_pathMaterial);
 
@@ -274,6 +288,234 @@ namespace PvpRts.Game.Terrain
             return grid.InBounds(cellX, cellY);
         }
 
+        public int DesignateDigArea(int startX, int startY, int endX, int endY)
+        {
+            HideDigDrag();
+            int ownerPlayer = _selectedView != null ? _selectedView.OwnerPlayer : 0;
+            int added = _designationSystem.DesignateArea(
+                ownerPlayer,
+                startX,
+                startY,
+                endX,
+                endY);
+            _lastDesignationVersion = -1;
+            RefreshDigOverlayIfNeeded();
+
+            SimulationDebug.Log(
+                $"Dig designation P{ownerPlayer + 1}: +{added} cells, {_designationSystem.DesignationCount} total");
+            return added;
+        }
+
+        public int CancelDigArea(int startX, int startY, int endX, int endY)
+        {
+            HideCancelDrag();
+            int removed = _designationSystem.CancelArea(
+                World,
+                startX,
+                startY,
+                endX,
+                endY);
+            _lastDesignationVersion = -1;
+            RefreshDigOverlayIfNeeded();
+
+            SimulationDebug.Log(
+                $"Dig cancellation: -{removed} cells, {_designationSystem.DesignationCount} total");
+            return removed;
+        }
+
+        public int CancelAllDig()
+        {
+            HideCancelDrag();
+            HideDigDrag();
+            int removed = _designationSystem.CancelAll(World);
+            _lastDesignationVersion = -1;
+            RefreshDigOverlayIfNeeded();
+
+            SimulationDebug.Log(
+                $"Dig cancellation: -{removed} cells, all pending cleared");
+            return removed;
+        }
+
+        public void ShowDigDrag(int startX, int startY, int endX, int endY)
+        {
+            if (_digDragLine == null || Grid == null)
+            {
+                return;
+            }
+
+            int minX = Mathf.Min(startX, endX);
+            int maxX = Mathf.Max(startX, endX);
+            int minY = Mathf.Min(startY, endY);
+            int maxY = Mathf.Max(startY, endY);
+            TerrainGrid grid = Grid;
+
+            _dragPreviewBuffer.Clear();
+            float maxHeight = 0f;
+
+            for (int y = minY; y <= maxY; y++)
+            {
+                for (int x = minX; x <= maxX; x++)
+                {
+                    if (!grid.InBounds(x, y))
+                    {
+                        continue;
+                    }
+
+                    TerrainCellType type = grid.GetCell(x, y);
+                    maxHeight = Mathf.Max(maxHeight, TerrainPreviewHeights.GetTopHeight(type));
+
+                    if (grid.IsDiggable(x, y))
+                    {
+                        _dragPreviewBuffer.Add(grid.IndexOf(x, y));
+                    }
+                }
+            }
+
+            _digPreviewOverlay.Refresh(grid, _dragPreviewBuffer);
+            ShowDragLine(minX, minY, maxX, maxY, maxHeight);
+        }
+
+        public void HideDigDrag()
+        {
+            if (_digDragLine != null)
+            {
+                _digDragLine.enabled = false;
+            }
+
+            _digPreviewOverlay?.Clear();
+        }
+
+        public void ShowCancelDrag(int startX, int startY, int endX, int endY)
+        {
+            if (_digDragLine == null || Grid == null)
+            {
+                return;
+            }
+
+            int minX = Mathf.Min(startX, endX);
+            int maxX = Mathf.Max(startX, endX);
+            int minY = Mathf.Min(startY, endY);
+            int maxY = Mathf.Max(startY, endY);
+            TerrainGrid grid = Grid;
+
+            _designationSystem.CopyDesignatedCells(_designationBuffer);
+            _cancelPreviewBuffer.Clear();
+
+            for (int i = 0; i < _designationBuffer.Count; i++)
+            {
+                int cell = _designationBuffer[i];
+                int x = cell % grid.Width;
+                int y = cell / grid.Width;
+                if (x >= minX && x <= maxX && y >= minY && y <= maxY)
+                {
+                    _cancelPreviewBuffer.Add(cell);
+                }
+            }
+
+            _cancelPreviewOverlay.Refresh(grid, _cancelPreviewBuffer);
+
+            float maxHeight = 0f;
+            for (int y = minY; y <= maxY; y++)
+            {
+                for (int x = minX; x <= maxX; x++)
+                {
+                    if (grid.InBounds(x, y))
+                    {
+                        maxHeight = Mathf.Max(
+                            maxHeight,
+                            TerrainPreviewHeights.GetTopHeight(grid.GetCell(x, y)));
+                    }
+                }
+            }
+
+            ShowDragLine(minX, minY, maxX, maxY, maxHeight);
+        }
+
+        public void HideCancelDrag()
+        {
+            if (_digDragLine != null)
+            {
+                _digDragLine.enabled = false;
+            }
+
+            _cancelPreviewOverlay?.Clear();
+        }
+
+        private void ShowDragLine(
+            int minX,
+            int minY,
+            int maxX,
+            int maxY,
+            float maxHeight)
+        {
+            GetCellRangeWorldBounds(
+                Grid,
+                minX,
+                minY,
+                maxX,
+                maxY,
+                out float x0,
+                out float x1,
+                out float z0,
+                out float z1);
+            float height = maxHeight + 0.18f;
+
+            _digDragLine.positionCount = 4;
+            _digDragLine.SetPosition(0, new Vector3(x0, height, z0));
+            _digDragLine.SetPosition(1, new Vector3(x0, height, z1));
+            _digDragLine.SetPosition(2, new Vector3(x1, height, z1));
+            _digDragLine.SetPosition(3, new Vector3(x1, height, z0));
+            _digDragLine.enabled = true;
+        }
+
+        private void RefreshDigOverlayIfNeeded()
+        {
+            if (_digOverlay == null || _designationSystem == null)
+            {
+                return;
+            }
+
+            if (_lastDesignationVersion == _designationSystem.Version)
+            {
+                return;
+            }
+
+            _lastDesignationVersion = _designationSystem.Version;
+            _designationSystem.CopyDesignatedCells(_designationBuffer);
+            _digOverlay.Refresh(Grid, _designationBuffer);
+        }
+
+        private static void GetCellRangeWorldBounds(
+            TerrainGrid grid,
+            int minX,
+            int minY,
+            int maxX,
+            int maxY,
+            out float x0,
+            out float x1,
+            out float z0,
+            out float z1)
+        {
+            float minCenterX = Mathf.Min(
+                grid.CellToWorldX(minX, minY),
+                grid.CellToWorldX(minX, maxY));
+            float maxCenterX = Mathf.Max(
+                grid.CellToWorldX(maxX, minY),
+                grid.CellToWorldX(maxX, maxY));
+            float minCenterZ = Mathf.Min(
+                grid.CellToWorldZ(minX, minY),
+                grid.CellToWorldZ(maxX, minY));
+            float maxCenterZ = Mathf.Max(
+                grid.CellToWorldZ(minX, maxY),
+                grid.CellToWorldZ(maxX, maxY));
+            float margin = grid.CellSize;
+
+            x0 = minCenterX - margin;
+            x1 = maxCenterX + margin;
+            z0 = minCenterZ - margin;
+            z1 = maxCenterZ + margin;
+        }
+
         private void Initialize()
         {
             _bootstrap = _bootstrap != null ? _bootstrap : GetComponent<GameBootstrap>();
@@ -304,6 +546,7 @@ namespace PvpRts.Game.Terrain
             _movementPaths = new UnitPathStore(grid.CellCount);
             _digPaths = new UnitPathStore(grid.CellCount);
             _pathfinderShared = new TerrainPathfinder(grid);
+            _digPlanner = new TerrainDigPlanner(grid, _pathfinderShared);
             _movementSystem = new WorkerMovementSystem(
                 grid,
                 _pathfinderShared,
@@ -311,10 +554,12 @@ namespace PvpRts.Game.Terrain
                 _movementPaths);
             _digSystem = new TerrainDigSystem(
                 grid,
-                _pathfinderShared,
+                _digPlanner,
                 _catalog,
                 _digPaths);
+            _designationSystem = new DigDesignationSystem(grid, _digPlanner);
 
+            _bootstrap.Pipeline.AddSystem(_designationSystem);
             _bootstrap.Pipeline.AddSystem(_movementSystem);
             _bootstrap.Pipeline.AddSystem(_digSystem);
 
@@ -328,6 +573,15 @@ namespace PvpRts.Game.Terrain
 
             CreateTeamMaterials();
             CreatePathLine();
+            CreateDigDragLine();
+
+            _digOverlay = new TerrainDigOverlay();
+            _digOverlay.Initialize(transform, new Color32(255, 110, 40, 255), 0.08f);
+            _digPreviewOverlay = new TerrainDigOverlay();
+            _digPreviewOverlay.Initialize(transform, new Color32(255, 235, 140, 255), 0.16f);
+            _cancelPreviewOverlay = new TerrainDigOverlay();
+            _cancelPreviewOverlay.Initialize(transform, new Color32(255, 80, 60, 255), 0.16f);
+
             SpawnUnits(_map);
 
             if (_unitViews.Count > 0)
@@ -392,6 +646,22 @@ namespace PvpRts.Game.Terrain
             _pathLine.enabled = false;
         }
 
+        private void CreateDigDragLine()
+        {
+            var lineObject = new GameObject("Sim Dig Drag");
+            lineObject.transform.SetParent(transform, false);
+
+            _digDragLine = lineObject.AddComponent<LineRenderer>();
+            _digDragLine.sharedMaterial = _pathMaterial;
+            _digDragLine.useWorldSpace = true;
+            _digDragLine.loop = true;
+            _digDragLine.widthMultiplier = 0.35f;
+            _digDragLine.startColor = new Color(1f, 0.75f, 0.25f, 1f);
+            _digDragLine.endColor = new Color(1f, 0.75f, 0.25f, 1f);
+            _digDragLine.positionCount = 4;
+            _digDragLine.enabled = false;
+        }
+
         private void UpdateUnitViews()
         {
             for (int i = 0; i < _unitViews.Count; i++)
@@ -428,8 +698,14 @@ namespace PvpRts.Game.Terrain
                             $"Unit {unit.Id.Index}: moving to ({unit.TargetCellX}, {unit.TargetCellY})");
                         break;
                     case UnitActivity.MovingToDig:
+                        int digX = unit.DigCellX >= 0
+                            ? unit.DigCellX
+                            : unit.TargetCellX;
+                        int digY = unit.DigCellY >= 0
+                            ? unit.DigCellY
+                            : unit.TargetCellY;
                         SimulationDebug.Log(
-                            $"Unit {unit.Id.Index}: moving to dig ({unit.DigCellX}, {unit.DigCellY})");
+                            $"Unit {unit.Id.Index}: moving to dig ({digX}, {digY})");
                         break;
                     case UnitActivity.Digging:
                         SimulationDebug.Log(

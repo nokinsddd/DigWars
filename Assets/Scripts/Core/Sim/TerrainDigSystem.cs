@@ -11,11 +11,9 @@ namespace PvpRts.Core.Sim
     public sealed class TerrainDigSystem : ISimSystem
     {
         private readonly TerrainGrid _grid;
-        private readonly TerrainPathfinder _pathfinder;
+        private readonly TerrainDigPlanner _planner;
         private readonly UnitDefinitionCatalog _catalog;
         private readonly UnitPathStore _paths;
-        private readonly List<TerrainPathStep> _pathBuffer = new List<TerrainPathStep>(64);
-        private readonly List<TerrainPathStep> _bestPath = new List<TerrainPathStep>(64);
 
         public UnitPathStore Paths
         {
@@ -27,9 +25,24 @@ namespace PvpRts.Core.Sim
             TerrainPathfinder pathfinder,
             UnitDefinitionCatalog catalog,
             UnitPathStore paths = null)
+            : this(
+                grid,
+                new TerrainDigPlanner(
+                    grid ?? throw new ArgumentNullException(nameof(grid)),
+                    pathfinder ?? throw new ArgumentNullException(nameof(pathfinder))),
+                catalog,
+                paths)
+        {
+        }
+
+        public TerrainDigSystem(
+            TerrainGrid grid,
+            TerrainDigPlanner planner,
+            UnitDefinitionCatalog catalog,
+            UnitPathStore paths = null)
         {
             _grid = grid ?? throw new ArgumentNullException(nameof(grid));
-            _pathfinder = pathfinder ?? throw new ArgumentNullException(nameof(pathfinder));
+            _planner = planner ?? throw new ArgumentNullException(nameof(planner));
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _paths = paths ?? new UnitPathStore();
         }
@@ -91,22 +104,13 @@ namespace PvpRts.Core.Sim
             List<TerrainPathStep> path)
         {
             ref UnitState unit = ref world.GetUnitRef(id);
-            path.Clear();
 
-            if (!_grid.InBounds(targetX, targetY)
-                || !_grid.IsDiggable(targetX, targetY))
+            if (!_planner.TryPlan(unit, targetX, targetY, path))
             {
                 Reset(ref unit, id);
                 return false;
             }
 
-            if (!TryFindDigStand(unit, targetX, targetY))
-            {
-                Reset(ref unit, id);
-                return false;
-            }
-
-            path.AddRange(_bestPath);
             unit.TargetCellX = targetX;
             unit.TargetCellY = targetY;
             unit.DigCellX = targetX;
@@ -120,57 +124,6 @@ namespace PvpRts.Core.Sim
                 : UnitActivity.MovingToDig;
             UnitPathHelper.UpdateWorldPosition(ref unit, _grid, path);
             return true;
-        }
-
-        private bool TryFindDigStand(UnitState unit, int targetX, int targetY)
-        {
-            _bestPath.Clear();
-            int bestLength = int.MaxValue;
-
-            for (int direction = 0; direction < TerrainHex.NeighborCount; direction++)
-            {
-                _grid.GetNeighbor(targetX, targetY, direction, out int standX, out int standY);
-                if (!_grid.IsWalkable(standX, standY))
-                {
-                    continue;
-                }
-
-                if (!_pathfinder.FindPath(
-                        unit.CellX,
-                        unit.CellY,
-                        standX,
-                        standY,
-                        _pathBuffer))
-                {
-                    continue;
-                }
-
-                if (_pathBuffer.Count >= bestLength)
-                {
-                    continue;
-                }
-
-                bestLength = _pathBuffer.Count;
-                _bestPath.Clear();
-                _bestPath.AddRange(_pathBuffer);
-            }
-
-            if (bestLength != int.MaxValue)
-            {
-                return true;
-            }
-
-            if (!_pathfinder.FindPathAllowingDig(
-                    unit.CellX,
-                    unit.CellY,
-                    targetX,
-                    targetY,
-                    _bestPath))
-            {
-                return false;
-            }
-
-            return _bestPath.Count > 0;
         }
 
         private void AdvanceMovement(World world, EntityId id, List<TerrainPathStep> path)
