@@ -2310,6 +2310,7 @@ namespace PvpRts.Game.Terrain
             _rallyMarkers.Initialize(transform);
 
             SpawnBuildings(_map);
+            World.Occupancy.Rebuild(World, _catalog);
             SpawnUnits(_map);
 
             if (_unitViews.Count > 0)

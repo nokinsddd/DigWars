@@ -66,6 +66,35 @@ namespace PvpRts.Tests.EditMode.Sim
         }
 
         [Test]
+        public void Building_BlocksCellAndNearestFreeCell()
+        {
+            var grid = new TerrainGrid(8, 8, 4f, 4);
+            var world = new World(8, 8);
+            var catalog = CreateCatalog();
+            world.InitializeOccupancy(grid);
+            var factory = new BuildingFactory(SimTestData.BuildingCatalog());
+            factory.CreateBuilding(
+                world,
+                SimTestData.MainBaseId,
+                0,
+                2,
+                2);
+
+            world.Occupancy.Rebuild(world, catalog);
+
+            Assert.IsFalse(world.Occupancy.CanOccupy(catalog.Get(0), 2, 2));
+            Assert.IsTrue(world.Occupancy.GetBlockedMask(UnitSize.Small)[grid.IndexOf(2, 2)]);
+            Assert.IsTrue(world.Occupancy.FindNearestFreeCell(
+                catalog.Get(0),
+                2,
+                2,
+                4,
+                out int x,
+                out int y));
+            Assert.IsFalse(x == 2 && y == 2);
+        }
+
+        [Test]
         public void FindNearestFreeCell_SkipsFullCell()
         {
             var grid = new TerrainGrid(8, 8, 4f, 4);

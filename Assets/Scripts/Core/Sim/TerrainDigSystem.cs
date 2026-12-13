@@ -124,6 +124,17 @@ namespace PvpRts.Core.Sim
                 return false;
             }
 
+            if (path.Count <= 1
+                && TerrainHex.Distance(
+                    unit.CellX,
+                    unit.CellY,
+                    targetX,
+                    targetY) > 1)
+            {
+                Reset(ref unit, id);
+                return false;
+            }
+
             unit.TargetCellX = targetX;
             unit.TargetCellY = targetY;
             unit.DigCellX = targetX;
@@ -148,6 +159,16 @@ namespace PvpRts.Core.Sim
 
             if (path.Count <= 1 || unit.PathIndex >= path.Count - 1)
             {
+                if (TerrainHex.Distance(
+                        unit.CellX,
+                        unit.CellY,
+                        unit.TargetCellX,
+                        unit.TargetCellY) > 1)
+                {
+                    Reset(ref unit, id);
+                    return;
+                }
+
                 unit.Activity = UnitActivity.Digging;
                 unit.MoveProgress = 0f;
                 unit.DigProgress = 0f;
@@ -205,6 +226,19 @@ namespace PvpRts.Core.Sim
             if (!_grid.InBounds(digX, digY) || !_grid.IsDiggable(digX, digY))
             {
                 Reset(ref unit, id);
+                return;
+            }
+
+            // Рабочий может повредить только соседнюю клетку. Если цель оказалась
+            // далеко (устаревший путь, занятый вход), задача перепланируется
+            // следующим тиком, но урон на расстоянии не проходит.
+            if (TerrainHex.Distance(unit.CellX, unit.CellY, digX, digY) > 1)
+            {
+                unit.Activity = UnitActivity.Idle;
+                unit.IsTunneling = false;
+                unit.DigProgress = 0f;
+                unit.DigCellX = -1;
+                unit.DigCellY = -1;
                 return;
             }
 
@@ -312,16 +346,21 @@ namespace PvpRts.Core.Sim
             }
 
             world.Events.Publish(SimEvent.CellDug(digger, cellX, cellY, dugCell));
-            CompleteDiggers(world, cellX, cellY);
+            CompleteDiggers(world, digger, cellX, cellY);
         }
 
-        private void CompleteDiggers(World world, int cellX, int cellY)
+        private void CompleteDiggers(
+            World world,
+            EntityId digger,
+            int cellX,
+            int cellY)
         {
             ReadOnlySpan<UnitState> units = world.Units;
             for (int i = 0; i < units.Length; i++)
             {
                 UnitState unit = units[i];
-                if (!unit.IsAlive
+                if (unit.Id != digger
+                    || !unit.IsAlive
                     || unit.Order.Type != UnitOrderType.Dig
                     || unit.DigCellX != cellX
                     || unit.DigCellY != cellY)

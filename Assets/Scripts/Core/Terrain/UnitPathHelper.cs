@@ -68,6 +68,11 @@ namespace PvpRts.Core.Terrain
                 return true;
             }
 
+            if (!IsNextWalkable(grid, path, unit.PathIndex))
+            {
+                return false;
+            }
+
             float segmentLength = unit.MoveSegmentLengthCells;
             if (segmentLength <= MinSegmentLength)
             {
@@ -80,6 +85,11 @@ namespace PvpRts.Core.Terrain
             while (unit.MoveProgress >= segmentLength
                 && unit.PathIndex < path.Count - 1)
             {
+                if (!IsNextWalkable(grid, path, unit.PathIndex))
+                {
+                    break;
+                }
+
                 unit.MoveProgress -= segmentLength;
                 unit.PathIndex++;
                 TerrainPathStep step = path[unit.PathIndex];
@@ -97,6 +107,20 @@ namespace PvpRts.Core.Terrain
 
             UpdateWorldPosition(ref unit, grid, path);
             return unit.PathIndex >= path.Count - 1;
+        }
+
+        private static bool IsNextWalkable(
+            TerrainGrid grid,
+            IReadOnlyList<TerrainPathStep> path,
+            int pathIndex)
+        {
+            if (path == null || pathIndex + 1 >= path.Count)
+            {
+                return false;
+            }
+
+            TerrainPathStep next = path[pathIndex + 1];
+            return grid.IsWalkable(next.X, next.Y);
         }
 
         public static void UpdateWorldPosition(

@@ -16,6 +16,7 @@ namespace PvpRts.Core.Sim
         private readonly byte[] _large;
         private readonly bool[] _blockedSmall;
         private readonly bool[] _blockedLarge;
+        private readonly bool[] _structures;
 
         public UnitOccupancy(TerrainGrid grid)
         {
@@ -24,6 +25,7 @@ namespace PvpRts.Core.Sim
             _large = new byte[grid.CellCount];
             _blockedSmall = new bool[grid.CellCount];
             _blockedLarge = new bool[grid.CellCount];
+            _structures = new bool[grid.CellCount];
         }
 
         public void Rebuild(World world, UnitDefinitionCatalog catalog)
@@ -42,6 +44,22 @@ namespace PvpRts.Core.Sim
             Array.Clear(_large, 0, _large.Length);
             Array.Clear(_blockedSmall, 0, _blockedSmall.Length);
             Array.Clear(_blockedLarge, 0, _blockedLarge.Length);
+            Array.Clear(_structures, 0, _structures.Length);
+
+            ReadOnlySpan<BuildingState> buildings = world.Buildings;
+            for (int i = 0; i < buildings.Length; i++)
+            {
+                BuildingState building = buildings[i];
+                if (!building.IsAlive
+                    || !_grid.InBounds(building.CellX, building.CellY))
+                {
+                    continue;
+                }
+
+                int cell = building.CellY * _grid.Width + building.CellX;
+                _structures[cell] = true;
+                UpdateMasks(cell);
+            }
 
             ReadOnlySpan<UnitState> units = world.Units;
             for (int i = 0; i < units.Length; i++)
@@ -100,6 +118,11 @@ namespace PvpRts.Core.Sim
                     }
 
                     int cell = y * _grid.Width + x;
+                    if (_structures[cell])
+                    {
+                        return false;
+                    }
+
                     if (definition.Size == UnitSize.Small)
                     {
                         if (_large[cell] > 0
@@ -254,9 +277,12 @@ namespace PvpRts.Core.Sim
 
         private void UpdateMasks(int cell)
         {
-            _blockedSmall[cell] = _large[cell] > 0
+            _blockedSmall[cell] = _structures[cell]
+                || _large[cell] > 0
                 || _small[cell] >= SmallUnitsPerCell;
-            _blockedLarge[cell] = _large[cell] > 0 || _small[cell] > 0;
+            _blockedLarge[cell] = _structures[cell]
+                || _large[cell] > 0
+                || _small[cell] > 0;
         }
     }
 }

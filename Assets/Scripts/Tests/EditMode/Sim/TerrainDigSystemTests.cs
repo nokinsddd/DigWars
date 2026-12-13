@@ -310,6 +310,33 @@ namespace PvpRts.Tests.EditMode.Sim
             Assert.IsFalse(unit.Order.HasOrder);
         }
 
+        [Test]
+        public void Tick_FarDigCell_DoesNotDamageRemoteTerrain()
+        {
+            var grid = new TerrainGrid(32, 32, 4f, 8);
+            grid.SetCell(12, 2, TerrainCellType.Earth);
+            var world = new World(32, 32);
+            EntityId id = world.CreateUnit(SimTestData.WorkerState(cellX: 2, cellY: 2));
+            var system = CreateSystem(grid);
+            ref UnitState unit = ref world.GetUnitRef(id);
+            unit.Order = new UnitOrder(UnitOrderType.Dig, 12, 2);
+            unit.TargetCellX = 12;
+            unit.TargetCellY = 2;
+            unit.DigCellX = 12;
+            unit.DigCellY = 2;
+            unit.Activity = UnitActivity.Digging;
+            var path = system.Paths.GetPath(id);
+            path.Add(new TerrainPathStep(2, 2));
+            path.Add(new TerrainPathStep(12, 2));
+
+            int before = grid.GetCellHealth(12, 2);
+            system.Tick(world);
+
+            Assert.AreEqual(before, grid.GetCellHealth(12, 2));
+            Assert.AreEqual(UnitActivity.Idle, world.GetUnitRef(id).Activity);
+            Assert.IsTrue(world.GetUnitRef(id).Order.HasOrder);
+        }
+
         private static TerrainDigSystem CreateSystem(TerrainGrid grid)
         {
             return new TerrainDigSystem(
