@@ -146,10 +146,9 @@ namespace PvpRts.Editor.Terrain
             }
 
             settings.themeStyleSheet = theme;
-            settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            settings.scaleMode = PanelScaleMode.ConstantPixelSize;
+            settings.scale = 1f;
             settings.referenceResolution = new Vector2Int(1920, 1080);
-            settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
-            settings.match = 0.5f;
             EditorUtility.SetDirty(settings);
             AssetDatabase.SaveAssets();
             return settings;

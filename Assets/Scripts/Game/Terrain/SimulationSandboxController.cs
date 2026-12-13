@@ -49,9 +49,6 @@ namespace PvpRts.Game.Terrain
         private readonly Dictionary<EntityId, UnitView> _unitViewById =
             new Dictionary<EntityId, UnitView>();
         private readonly List<bool> _lastConstructed = new List<bool>();
-        private readonly TextMesh[] _resourceLabels = new TextMesh[4];
-        private readonly int[] _lastGold = new int[4];
-        private readonly int[] _lastMetal = new int[4];
         private readonly List<Material> _buildingMaterials = new List<Material>();
         private readonly List<EntityView> _selectionCandidates = new List<EntityView>();
         private readonly List<EntityView> _selectedViews = new List<EntityView>();
@@ -234,7 +231,6 @@ namespace PvpRts.Game.Terrain
             UpdateBuildingViews();
             TrackActivities();
             UpdatePathLine();
-            UpdateResourceLabels();
             RefreshDigOverlayIfNeeded();
         }
 
@@ -1658,7 +1654,6 @@ namespace PvpRts.Game.Terrain
                     spawn.PlayerIndex,
                     refineryX,
                     refineryY);
-                CreateResourceLabel(spawn.PlayerIndex, spawn.CellX, spawn.CellY);
 
                 SimulationDebug.Log(
                     $"Spawned base {baseId.Index} and refinery {refineryId.Index} (P{spawn.PlayerIndex + 1})");
@@ -1710,64 +1705,6 @@ namespace PvpRts.Game.Terrain
             bool constructed = !World.TryGetBuilding(id, out BuildingState building)
                 || building.IsConstructed;
             _lastConstructed.Add(constructed);
-        }
-
-        private void CreateResourceLabel(int playerIndex, int cellX, int cellY)
-        {
-            if (playerIndex < 0 || playerIndex >= _resourceLabels.Length)
-            {
-                return;
-            }
-
-            var labelObject = new GameObject($"Resources P{playerIndex + 1}");
-            labelObject.transform.SetParent(transform, false);
-            labelObject.transform.position = new Vector3(
-                _map.Grid.CellToWorldX(cellX, cellY),
-                8.5f,
-                _map.Grid.CellToWorldZ(cellX, cellY));
-
-            var text = labelObject.AddComponent<TextMesh>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = 48;
-            text.characterSize = 0.45f;
-            text.anchor = TextAnchor.MiddleCenter;
-            text.alignment = TextAlignment.Center;
-            text.color = Color.Lerp(
-                TerrainPreviewPalette.GetSpawnColor(playerIndex),
-                Color.white,
-                0.35f);
-            text.text = $"P{playerIndex + 1}  G:0  M:0";
-
-            _resourceLabels[playerIndex] = text;
-        }
-
-        private void UpdateResourceLabels()
-        {
-            for (int player = 0; player < _resourceLabels.Length; player++)
-            {
-                TextMesh label = _resourceLabels[player];
-                if (label == null)
-                {
-                    continue;
-                }
-
-                int gold = World.GetResource(player, ResourceType.Gold);
-                int metal = World.GetResource(player, ResourceType.Metal);
-                if (gold != _lastGold[player] || metal != _lastMetal[player])
-                {
-                    _lastGold[player] = gold;
-                    _lastMetal[player] = metal;
-                    SimulationDebug.Log(
-                        $"P{player + 1} resources: gold {gold}, metal {metal}");
-                }
-
-                label.text = $"P{player + 1}  G:{gold}  M:{metal}  U:{World.CountUnits(player)}/{_productionSystem.UnitCap}";
-                if (_camera != null)
-                {
-                    label.transform.rotation = Quaternion.LookRotation(
-                        label.transform.position - _camera.transform.position);
-                }
-            }
         }
 
         private void SpawnUnits(TerrainMap map)

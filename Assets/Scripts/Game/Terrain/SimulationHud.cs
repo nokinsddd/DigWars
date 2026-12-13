@@ -38,6 +38,7 @@ namespace PvpRts.Game.Terrain
         private int _lastCap = -1;
         private int _lastSecond = -1;
         private Font _font;
+        private UnityEngine.TextCore.Text.FontAsset _fontAsset;
 
         public void Configure(SimulationSandboxController controller)
         {
@@ -62,6 +63,11 @@ namespace PvpRts.Game.Terrain
             if (_minimapTexture != null)
             {
                 Destroy(_minimapTexture);
+            }
+
+            if (_fontAsset != null)
+            {
+                Destroy(_fontAsset);
             }
         }
 
@@ -101,8 +107,10 @@ namespace PvpRts.Game.Terrain
             _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (_font != null)
             {
-                root.style.unityFont = _font;
+                _fontAsset = UnityEngine.TextCore.Text.FontAsset.CreateFontAsset(_font);
             }
+
+            ApplyFont(root);
 
             var topBar = new VisualElement();
             topBar.pickingMode = PickingMode.Ignore;
@@ -110,7 +118,7 @@ namespace PvpRts.Game.Terrain
             topBar.style.left = 0f;
             topBar.style.right = 0f;
             topBar.style.top = 0f;
-            topBar.style.height = 48f;
+            topBar.style.height = 56f;
             topBar.style.flexDirection = FlexDirection.Row;
             topBar.style.alignItems = Align.Center;
             topBar.style.paddingLeft = 16f;
@@ -131,10 +139,10 @@ namespace PvpRts.Game.Terrain
 
             _timerLabel = new Label("00:00");
             _timerLabel.pickingMode = PickingMode.Ignore;
-            _timerLabel.style.fontSize = 22f;
+            _timerLabel.style.fontSize = 24f;
             _timerLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
             _timerLabel.style.color = new StyleColor(new Color32(235, 225, 205, 255));
-            _timerLabel.style.unityFont = _font;
+            ApplyFont(_timerLabel);
             topBar.Add(_timerLabel);
 
             _minimap = new VisualElement();
@@ -142,8 +150,8 @@ namespace PvpRts.Game.Terrain
             _minimap.style.position = Position.Absolute;
             _minimap.style.left = 16f;
             _minimap.style.bottom = 16f;
-            _minimap.style.width = 220f;
-            _minimap.style.height = 220f;
+            _minimap.style.width = 200f;
+            _minimap.style.height = 200f;
             _minimap.style.backgroundColor = new Color(0.05f, 0.05f, 0.06f, 0.95f);
             _minimap.style.borderLeftWidth = 2f;
             _minimap.style.borderRightWidth = 2f;
@@ -160,12 +168,11 @@ namespace PvpRts.Game.Terrain
             _detailsPanel.style.position = Position.Absolute;
             _detailsPanel.style.right = 16f;
             _detailsPanel.style.bottom = 16f;
-            _detailsPanel.style.width = 380f;
-            _detailsPanel.style.minHeight = 280f;
+            _detailsPanel.style.width = 340f;
             _detailsPanel.style.paddingLeft = 14f;
             _detailsPanel.style.paddingRight = 14f;
             _detailsPanel.style.paddingTop = 12f;
-            _detailsPanel.style.paddingBottom = 12f;
+            _detailsPanel.style.paddingBottom = 14f;
             _detailsPanel.style.backgroundColor = new Color(0.09f, 0.086f, 0.078f, 0.95f);
             _detailsPanel.style.borderLeftWidth = 2f;
             _detailsPanel.style.borderRightWidth = 2f;
@@ -180,30 +187,30 @@ namespace PvpRts.Game.Terrain
 
             _detailsTitle = new Label();
             _detailsTitle.pickingMode = PickingMode.Ignore;
-            _detailsTitle.style.fontSize = 21f;
+            _detailsTitle.style.fontSize = 22f;
             _detailsTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
             _detailsTitle.style.color = new StyleColor(new Color32(235, 220, 190, 255));
-            _detailsTitle.style.unityFont = _font;
+            ApplyFont(_detailsTitle);
             _detailsPanel.Add(_detailsTitle);
 
             _detailsRole = new Label();
             _detailsRole.pickingMode = PickingMode.Ignore;
-            _detailsRole.style.fontSize = 13f;
+            _detailsRole.style.fontSize = 14f;
             _detailsRole.style.color = new StyleColor(new Color32(176, 141, 87, 255));
-            _detailsRole.style.unityFont = _font;
+            ApplyFont(_detailsRole);
             _detailsRole.style.marginBottom = 8f;
             _detailsPanel.Add(_detailsRole);
 
             _detailsHp = new Label();
             _detailsHp.pickingMode = PickingMode.Ignore;
-            _detailsHp.style.fontSize = 13f;
+            _detailsHp.style.fontSize = 14f;
             _detailsHp.style.color = new StyleColor(new Color32(220, 220, 220, 255));
-            _detailsHp.style.unityFont = _font;
+            ApplyFont(_detailsHp);
             _detailsPanel.Add(_detailsHp);
 
             var hpBackground = new VisualElement();
             hpBackground.pickingMode = PickingMode.Ignore;
-            hpBackground.style.height = 10f;
+            hpBackground.style.height = 12f;
             hpBackground.style.marginTop = 4f;
             hpBackground.style.marginBottom = 10f;
             hpBackground.style.backgroundColor = new Color(0.18f, 0.17f, 0.15f, 1f);
@@ -211,17 +218,17 @@ namespace PvpRts.Game.Terrain
 
             _hpFill = new VisualElement();
             _hpFill.pickingMode = PickingMode.Ignore;
-            _hpFill.style.height = 10f;
+            _hpFill.style.height = 12f;
             _hpFill.style.width = Length.Percent(100f);
             _hpFill.style.backgroundColor = new StyleColor(new Color32(90, 190, 90, 255));
             hpBackground.Add(_hpFill);
 
             _detailsExtra = new Label();
             _detailsExtra.pickingMode = PickingMode.Ignore;
-            _detailsExtra.style.fontSize = 13f;
+            _detailsExtra.style.fontSize = 14f;
             _detailsExtra.style.whiteSpace = WhiteSpace.Normal;
             _detailsExtra.style.color = new StyleColor(new Color32(205, 205, 205, 255));
-            _detailsExtra.style.unityFont = _font;
+            ApplyFont(_detailsExtra);
             _detailsPanel.Add(_detailsExtra);
         }
 
@@ -232,13 +239,28 @@ namespace PvpRts.Game.Terrain
         {
             var label = new Label(text);
             label.pickingMode = PickingMode.Ignore;
-            label.style.fontSize = 18f;
+            label.style.fontSize = 20f;
             label.style.unityFontStyleAndWeight = FontStyle.Bold;
             label.style.color = new StyleColor(color);
-            label.style.unityFont = _font;
+            ApplyFont(label);
             label.style.marginRight = 24f;
             parent.Add(label);
             return label;
+        }
+
+        private void ApplyFont(VisualElement element)
+        {
+            if (_fontAsset != null)
+            {
+                element.style.unityFontDefinition = new StyleFontDefinition(
+                    FontDefinition.FromSDFFont(_fontAsset));
+                return;
+            }
+
+            if (_font != null)
+            {
+                element.style.unityFont = _font;
+            }
         }
 
         private void InitializeMinimap()
