@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using PvpRts.Core.Terrain;
+using PvpRts.Core.Visibility;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -21,7 +22,17 @@ namespace PvpRts.Game.Terrain
             var triangles = new List<int>(grid.CellCount * 18);
             var colors = new List<Color32>(grid.CellCount * 6);
 
-            AddRegion(grid, vertices, triangles, colors, 0, 0, grid.Width - 1, grid.Height - 1);
+            AddRegion(
+                grid,
+                vertices,
+                triangles,
+                colors,
+                0,
+                0,
+                grid.Width - 1,
+                grid.Height - 1,
+                null,
+                0);
 
             for (int i = 0; i < map.Spawns.Count; i++)
             {
@@ -32,14 +43,19 @@ namespace PvpRts.Game.Terrain
             return CreateMesh(vertices, triangles, colors, "Terrain Preview");
         }
 
-        public static Mesh BuildChunk(TerrainGrid grid, int chunkX, int chunkY)
+        public static Mesh BuildChunk(
+            TerrainGrid grid,
+            int chunkX,
+            int chunkY,
+            FogOfWar fog = null,
+            int player = 0)
         {
             grid.GetChunkBounds(chunkX, chunkY, out int minX, out int minY, out int maxX, out int maxY);
             var vertices = new List<Vector3>((maxX - minX + 1) * (maxY - minY + 1) * 6);
             var triangles = new List<int>((maxX - minX + 1) * (maxY - minY + 1) * 18);
             var colors = new List<Color32>((maxX - minX + 1) * (maxY - minY + 1) * 6);
 
-            AddRegion(grid, vertices, triangles, colors, minX, minY, maxX, maxY);
+            AddRegion(grid, vertices, triangles, colors, minX, minY, maxX, maxY, fog, player);
             return CreateMesh(vertices, triangles, colors, $"Terrain Chunk {chunkX}_{chunkY}");
         }
 
@@ -51,12 +67,17 @@ namespace PvpRts.Game.Terrain
             int minX,
             int minY,
             int maxX,
-            int maxY)
+            int maxY,
+            FogOfWar fog,
+            int player)
         {
             for (int y = minY; y <= maxY; y++)
             {
                 for (int x = minX; x <= maxX; x++)
                 {
+                    FogState fogState = fog != null
+                        ? fog.GetState(player, x, y)
+                        : FogState.Visible;
                     TerrainCellType cell = grid.GetCell(x, y);
                     if (cell == TerrainCellType.Empty)
                     {
@@ -68,7 +89,9 @@ namespace PvpRts.Game.Terrain
                             x,
                             y,
                             0f,
-                            Shade(TerrainPreviewPalette.Empty, x, y));
+                            ApplyFog(
+                                Shade(TerrainPreviewPalette.Empty, x, y),
+                                fogState));
                         continue;
                     }
 
@@ -81,7 +104,9 @@ namespace PvpRts.Game.Terrain
                         x,
                         y,
                         height,
-                        Shade(TerrainPreviewPalette.GetTopColor(cell), x, y));
+                        ApplyFog(
+                            Shade(TerrainPreviewPalette.GetTopColor(cell), x, y),
+                            fogState));
                     AddHexSides(
                         grid,
                         vertices,
@@ -90,9 +115,37 @@ namespace PvpRts.Game.Terrain
                         x,
                         y,
                         height,
-                        TerrainPreviewPalette.GetSideColor(cell));
+                        ApplyFog(
+                            TerrainPreviewPalette.GetSideColor(cell),
+                            fogState));
                 }
             }
+        }
+
+        private static Color32 ApplyFog(Color32 color, FogState state)
+        {
+            switch (state)
+            {
+                case FogState.Explored:
+                    return Dim(color, 0.42f, 2f, 4f);
+                case FogState.Unexplored:
+                    return new Color32(5, 5, 8, 255);
+                default:
+                    return color;
+            }
+        }
+
+        private static Color32 Dim(
+            Color32 color,
+            float factor,
+            float addR,
+            float addB)
+        {
+            return new Color32(
+                (byte)(color.r * factor + addR),
+                (byte)(color.g * factor + addR),
+                (byte)(color.b * factor + addB),
+                255);
         }
 
         private static void AddHexTop(

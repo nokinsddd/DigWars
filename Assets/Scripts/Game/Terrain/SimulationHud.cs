@@ -2,6 +2,7 @@ using System;
 using PvpRts.Core.Economy;
 using PvpRts.Core.Sim;
 using PvpRts.Core.Terrain;
+using PvpRts.Core.Visibility;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -559,12 +560,30 @@ namespace PvpRts.Game.Terrain
                 return;
             }
 
+            FogOfWar fog = _controller.Fog;
+            int player = _controller.ActiveOwnerPlayer;
+
             for (int y = 0; y < grid.Height; y++)
             {
+                int row = y * grid.Width;
                 for (int x = 0; x < grid.Width; x++)
                 {
-                    _minimapPixels[y * grid.Width + x] =
-                        GetTerrainColor(grid.GetCell(x, y));
+                    int cell = row + x;
+                    Color32 color = GetTerrainColor(grid.GetCell(x, y));
+                    if (fog != null)
+                    {
+                        FogState state = fog.GetStateAt(player, cell);
+                        if (state == FogState.Unexplored)
+                        {
+                            color = new Color32(6, 6, 9, 255);
+                        }
+                        else if (state == FogState.Explored)
+                        {
+                            color = Dim(color, 0.45f);
+                        }
+                    }
+
+                    _minimapPixels[cell] = color;
                 }
             }
 
@@ -573,6 +592,13 @@ namespace PvpRts.Game.Terrain
             {
                 BuildingState building = buildings[i];
                 if (!building.IsAlive)
+                {
+                    continue;
+                }
+
+                if (fog != null
+                    && building.OwnerPlayer != player
+                    && !fog.IsExplored(player, building.CellX, building.CellY))
                 {
                     continue;
                 }
@@ -596,6 +622,13 @@ namespace PvpRts.Game.Terrain
                     continue;
                 }
 
+                if (fog != null
+                    && unit.OwnerPlayer != player
+                    && !fog.IsVisible(player, unit.CellX, unit.CellY))
+                {
+                    continue;
+                }
+
                 DrawMinimapRect(
                     grid,
                     unit.CellX,
@@ -607,6 +640,15 @@ namespace PvpRts.Game.Terrain
 
             _minimapTexture.SetPixels32(_minimapPixels);
             _minimapTexture.Apply(false);
+        }
+
+        private static Color32 Dim(Color32 color, float factor)
+        {
+            return new Color32(
+                (byte)(color.r * factor),
+                (byte)(color.g * factor),
+                (byte)(color.b * factor),
+                color.a);
         }
 
         private void DrawMinimapRect(

@@ -18,6 +18,7 @@ namespace PvpRts.Core.Sim
         public float BuildSeconds { get; }
         public int EnergyProduction { get; }
         public int EnergyConsumption { get; }
+        public float SightRadiusCells { get; }
 
         public BuildingDefinition(
             string id,
@@ -30,7 +31,8 @@ namespace PvpRts.Core.Sim
             int metalCost = 0,
             float buildSeconds = 0f,
             int energyProduction = 0,
-            int energyConsumption = 0)
+            int energyConsumption = 0,
+            float sightRadiusCells = 5f)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -86,6 +88,13 @@ namespace PvpRts.Core.Sim
                 throw new ArgumentOutOfRangeException(nameof(energyConsumption));
             }
 
+            if (sightRadiusCells < 0f
+                || float.IsNaN(sightRadiusCells)
+                || float.IsInfinity(sightRadiusCells))
+            {
+                throw new ArgumentOutOfRangeException(nameof(sightRadiusCells));
+            }
+
             Id = id;
             Type = type;
             MaxHealth = maxHealth;
@@ -97,6 +106,7 @@ namespace PvpRts.Core.Sim
             BuildSeconds = buildSeconds;
             EnergyProduction = energyProduction;
             EnergyConsumption = energyConsumption;
+            SightRadiusCells = sightRadiusCells;
         }
     }
 }

@@ -1,11 +1,13 @@
 using PvpRts.Core.Terrain;
+using PvpRts.Core.Visibility;
 using UnityEngine;
 
 namespace PvpRts.Game.Terrain
 {
     /// <summary>
-    /// Чанковый рендер террейна. Перестраивает только те чанки, у которых изменилась версия.
-    /// Меши содержат MeshCollider — по ним работают клики в песочнице.
+    /// Чанковый рендер террейна. Перестраивает только те чанки, у которых изменилась
+    /// версия террейна или тумана войны. Меши содержат MeshCollider — по ним работают
+    /// клики в песочнице.
     /// </summary>
     public sealed class TerrainChunkRenderer
     {
@@ -16,17 +18,26 @@ namespace PvpRts.Game.Terrain
             public MeshCollider Collider;
             public Mesh Mesh;
             public int Version = -1;
+            public int FogVersion = -1;
             public int ChunkX;
             public int ChunkY;
         }
 
         private TerrainGrid _grid;
+        private FogOfWar _fog;
         private ChunkView[] _chunks;
+        private int _player = -1;
+        private int _refreshCursor;
         private bool _suppressRebuildLog;
 
-        public void Initialize(TerrainGrid grid, Material material, Transform parent)
+        public void Initialize(
+            TerrainGrid grid,
+            Material material,
+            Transform parent,
+            FogOfWar fog)
         {
             _grid = grid;
+            _fog = fog;
 
             var root = new GameObject("Terrain Chunks");
             if (parent != null)
@@ -68,30 +79,46 @@ namespace PvpRts.Game.Terrain
                 }
             }
 
-            RefreshDirtyChunks(int.MaxValue);
+            RefreshDirtyChunks(int.MaxValue, 0);
             _suppressRebuildLog = false;
             SandboxDebug.Log("Terrain chunks ready");
         }
 
-        public void RefreshDirtyChunks(int maxPerFrame)
+        public void RefreshDirtyChunks(int maxPerFrame, int player)
         {
             if (_grid == null || _chunks == null || maxPerFrame <= 0)
             {
                 return;
             }
 
-            int rebuilt = 0;
-            for (int i = 0; i < _chunks.Length; i++)
+            if (player != _player)
             {
-                ChunkView chunk = _chunks[i];
+                _player = player;
+                for (int i = 0; i < _chunks.Length; i++)
+                {
+                    _chunks[i].Version = -1;
+                    _chunks[i].FogVersion = -1;
+                }
+            }
+
+            int rebuilt = 0;
+            int start = _refreshCursor;
+            for (int step = 0; step < _chunks.Length; step++)
+            {
+                int index = (start + step) % _chunks.Length;
+                ChunkView chunk = _chunks[index];
                 int version = _grid.GetChunkVersion(chunk.ChunkX, chunk.ChunkY);
-                if (chunk.Version == version)
+                int fogVersion = _fog != null
+                    ? _fog.GetChunkVersion(player, chunk.ChunkX, chunk.ChunkY)
+                    : 0;
+                if (chunk.Version == version && chunk.FogVersion == fogVersion)
                 {
                     continue;
                 }
 
                 RebuildChunk(chunk);
                 chunk.Version = version;
+                chunk.FogVersion = fogVersion;
                 rebuilt++;
 
                 if (!_suppressRebuildLog)
@@ -102,8 +129,14 @@ namespace PvpRts.Game.Terrain
 
                 if (rebuilt >= maxPerFrame)
                 {
+                    _refreshCursor = (index + 1) % _chunks.Length;
                     break;
                 }
+            }
+
+            if (rebuilt < maxPerFrame)
+            {
+                _refreshCursor = 0;
             }
         }
 
@@ -130,11 +163,17 @@ namespace PvpRts.Game.Terrain
 
             _chunks = null;
             _grid = null;
+            _fog = null;
         }
 
         private void RebuildChunk(ChunkView chunk)
         {
-            Mesh mesh = TerrainMeshBuilder.BuildChunk(_grid, chunk.ChunkX, chunk.ChunkY);
+            Mesh mesh = TerrainMeshBuilder.BuildChunk(
+                _grid,
+                chunk.ChunkX,
+                chunk.ChunkY,
+                _fog,
+                _player);
             mesh.hideFlags = HideFlags.DontSave;
 
             chunk.Filter.sharedMesh = null;

@@ -24,6 +24,7 @@ namespace PvpRts.Game.Data
         [SerializeField] private int _attackDamage;
         [SerializeField] private int _attackRangeCells;
         [SerializeField] private float _attackCooldownSeconds;
+        [SerializeField] private float _sightRadiusCells = 4f;
 
         public string Id
         {
@@ -46,7 +47,8 @@ namespace PvpRts.Game.Data
                 _buildPower,
                 _attackDamage,
                 _attackRangeCells,
-                _attackCooldownSeconds);
+                _attackCooldownSeconds,
+                _sightRadiusCells);
         }
     }
 }

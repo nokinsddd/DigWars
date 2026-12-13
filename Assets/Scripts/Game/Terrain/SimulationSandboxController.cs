@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using PvpRts.Core.Economy;
 using PvpRts.Core.Sim;
 using PvpRts.Core.Terrain;
+using PvpRts.Core.Visibility;
 using PvpRts.Game.Bootstrap;
 using PvpRts.Game.Data;
 using UnityEngine;
@@ -97,6 +98,8 @@ namespace PvpRts.Game.Terrain
         private TerrainDigOverlay _digPreviewOverlay;
         private TerrainDigOverlay _cancelPreviewOverlay;
         private TerrainDigOverlay _cellSelectionOverlay;
+        private FogOfWar _fog;
+        private VisionSystem _visionSystem;
         private readonly List<int> _cellSelectionBuffer = new List<int>(1);
         private int _selectedCellX = -1;
         private int _selectedCellY = -1;
@@ -113,6 +116,11 @@ namespace PvpRts.Game.Terrain
         public TerrainGrid Grid
         {
             get { return _map != null ? _map.Grid : null; }
+        }
+
+        public FogOfWar Fog
+        {
+            get { return _fog; }
         }
 
         public TerrainMap Map
@@ -236,7 +244,7 @@ namespace PvpRts.Game.Terrain
                 return;
             }
 
-            _chunkRenderer.RefreshDirtyChunks(2);
+            _chunkRenderer.RefreshDirtyChunks(2, _activeOwnerPlayer);
             DrainEvents();
             UpdateUnitViews();
             UpdateBuildingViews();
@@ -283,7 +291,9 @@ namespace PvpRts.Game.Terrain
 
         public void SelectCell(Vector3 worldPoint)
         {
-            if (!TryGetCell(worldPoint, out int cellX, out int cellY))
+            if (!TryGetCell(worldPoint, out int cellX, out int cellY)
+                || (_fog != null
+                    && !_fog.IsExplored(_activeOwnerPlayer, cellX, cellY)))
             {
                 ClearSelection();
                 return;
@@ -402,7 +412,8 @@ namespace PvpRts.Game.Terrain
             for (int i = 0; i < _unitViews.Count; i++)
             {
                 UnitView view = _unitViews[i];
-                if (!World.TryGetUnit(view.UnitId, out UnitState unit))
+                if (!view.IsVisible
+                    || !World.TryGetUnit(view.UnitId, out UnitState unit))
                 {
                     continue;
                 }
@@ -424,7 +435,8 @@ namespace PvpRts.Game.Terrain
             for (int i = 0; i < _buildingViews.Count; i++)
             {
                 BuildingView view = _buildingViews[i];
-                if (!World.TryGetBuilding(view.BuildingId, out BuildingState building))
+                if (!view.IsVisible
+                    || !World.TryGetBuilding(view.BuildingId, out BuildingState building))
                 {
                     continue;
                 }
@@ -829,7 +841,8 @@ namespace PvpRts.Game.Terrain
             BuildingDefinitionAsset definition = GetBuildableDefinition(type);
             if (definition == null
                 || _constructionSystem == null
-                || !TryGetCell(worldPoint, out int cellX, out int cellY))
+                || !TryGetCell(worldPoint, out int cellX, out int cellY)
+                || !IsExploredCell(_activeOwnerPlayer, cellX, cellY))
             {
                 HideBuildPreview();
                 return;
@@ -879,6 +892,13 @@ namespace PvpRts.Game.Terrain
             }
 
             int player = _activeOwnerPlayer;
+            if (!IsExploredCell(player, cellX, cellY))
+            {
+                SimulationDebug.Warn(
+                    $"BUILD ignored: cell ({cellX}, {cellY}) is not explored");
+                return false;
+            }
+
             if (!_constructionSystem.TryPlaceBuilding(
                     World,
                     definition.Id,
@@ -1359,6 +1379,39 @@ namespace PvpRts.Game.Terrain
             return EntityId.Invalid;
         }
 
+        private bool IsExploredCell(int player, int cellX, int cellY)
+        {
+            return _fog == null || _fog.IsExplored(player, cellX, cellY);
+        }
+
+        private void FilterExploredCells(int player, List<int> cells)
+        {
+            if (_fog == null)
+            {
+                return;
+            }
+
+            int kept = 0;
+            for (int i = 0; i < cells.Count; i++)
+            {
+                int cell = cells[i];
+                int cellX = cell % Grid.Width;
+                int cellY = cell / Grid.Width;
+                if (!_fog.IsExplored(player, cellX, cellY))
+                {
+                    continue;
+                }
+
+                cells[kept] = cell;
+                kept++;
+            }
+
+            if (kept < cells.Count)
+            {
+                cells.RemoveRange(kept, cells.Count - kept);
+            }
+        }
+
         public int DesignateDigArea(Vector2 screenStart, Vector2 screenEnd)
         {
             HideDigDrag();
@@ -1366,6 +1419,7 @@ namespace PvpRts.Game.Terrain
             int ownerPlayer = _primaryView != null
                 ? _primaryView.OwnerPlayer
                 : _activeOwnerPlayer;
+            FilterExploredCells(ownerPlayer, _areaBuffer);
             int added = _designationSystem.DesignateCells(ownerPlayer, _areaBuffer);
             _lastDesignationVersion = -1;
             RefreshDigOverlayIfNeeded();
@@ -1385,6 +1439,10 @@ namespace PvpRts.Game.Terrain
                 return 0;
             }
 
+            int ownerPlayer = _primaryView != null
+                ? _primaryView.OwnerPlayer
+                : _activeOwnerPlayer;
+
             if (!grid.IsDiggable(cellX, cellY))
             {
                 SimulationDebug.Warn(
@@ -1392,11 +1450,15 @@ namespace PvpRts.Game.Terrain
                 return 0;
             }
 
+            if (!IsExploredCell(ownerPlayer, cellX, cellY))
+            {
+                SimulationDebug.Warn(
+                    $"DIG click ignored: cell ({cellX}, {cellY}) is not explored");
+                return 0;
+            }
+
             _areaBuffer.Clear();
             _areaBuffer.Add(grid.IndexOf(cellX, cellY));
-            int ownerPlayer = _primaryView != null
-                ? _primaryView.OwnerPlayer
-                : _activeOwnerPlayer;
             int added = _designationSystem.DesignateCells(ownerPlayer, _areaBuffer);
             _lastDesignationVersion = -1;
             RefreshDigOverlayIfNeeded();
@@ -1680,6 +1742,7 @@ namespace PvpRts.Game.Terrain
 
             _map = new TerrainGenerator(CreateConfig()).Generate();
             TerrainGrid grid = _map.Grid;
+            _fog = new FogOfWar(grid);
 
             _catalog = new UnitDefinitionCatalog(new[]
             {
@@ -1745,6 +1808,11 @@ namespace PvpRts.Game.Terrain
                 grid,
                 _buildingCatalog,
                 _buildingFactory);
+            _visionSystem = new VisionSystem(
+                grid,
+                _fog,
+                _catalog,
+                _buildingCatalog);
 
             _bootstrap.Pipeline.AddSystem(_energySystem);
             _bootstrap.Pipeline.AddSystem(_productionSystem);
@@ -1755,6 +1823,7 @@ namespace PvpRts.Game.Terrain
             _bootstrap.Pipeline.AddSystem(_combatSystem);
             _bootstrap.Pipeline.AddSystem(_haulSystem);
             _bootstrap.Pipeline.AddSystem(_conversionSystem);
+            _bootstrap.Pipeline.AddSystem(_visionSystem);
 
             if (_terrainMaterial == null)
             {
@@ -1762,7 +1831,7 @@ namespace PvpRts.Game.Terrain
             }
 
             _chunkRenderer = new TerrainChunkRenderer();
-            _chunkRenderer.Initialize(grid, _terrainMaterial, transform);
+            _chunkRenderer.Initialize(grid, _terrainMaterial, transform, _fog);
 
             CreateTeamMaterials();
             CreatePathLine();
@@ -2019,7 +2088,35 @@ namespace PvpRts.Game.Terrain
                 }
 
                 view.UpdateView(unit);
+
+                bool isVisible = unit.OwnerPlayer == _activeOwnerPlayer
+                    || _fog == null
+                    || _fog.IsVisible(_activeOwnerPlayer, unit.CellX, unit.CellY);
+                if (!isVisible)
+                {
+                    DeselectView(view);
+                }
+
+                view.SetVisible(isVisible);
             }
+        }
+
+        private void DeselectView(EntityView view)
+        {
+            if (!_selectedViews.Remove(view))
+            {
+                return;
+            }
+
+            view.SetSelected(false);
+            if (_primaryView == view)
+            {
+                _primaryView = _selectedViews.Count > 0
+                    ? _selectedViews[0]
+                    : null;
+            }
+
+            UpdatePathLine();
         }
 
         private void CreateUnitView(in UnitState unit)
@@ -2087,6 +2184,20 @@ namespace PvpRts.Game.Terrain
                 }
 
                 view.UpdateConstruction(building);
+
+                bool isVisible = building.OwnerPlayer == _activeOwnerPlayer
+                    || _fog == null
+                    || _fog.GetState(
+                        _activeOwnerPlayer,
+                        building.CellX,
+                        building.CellY) != FogState.Unexplored;
+                if (!isVisible)
+                {
+                    DeselectView(view);
+                }
+
+                view.SetVisible(isVisible);
+
                 if (building.IsConstructed && !_lastConstructed[i])
                 {
                     _lastConstructed[i] = true;

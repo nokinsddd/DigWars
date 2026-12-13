@@ -145,7 +145,7 @@ namespace PvpRts.Game.Terrain
                 steps++;
             }
 
-            _chunkRenderer.RefreshDirtyChunks(2);
+            _chunkRenderer.RefreshDirtyChunks(2, 0);
             TrackWorkerActions();
             UpdateWorkerViews();
             UpdatePathLine();
@@ -534,7 +534,7 @@ namespace PvpRts.Game.Terrain
             }
 
             _chunkRenderer = new TerrainChunkRenderer();
-            _chunkRenderer.Initialize(map.Grid, _terrainMaterial, transform);
+            _chunkRenderer.Initialize(map.Grid, _terrainMaterial, transform, null);
 
             CreateTeamMaterials();
             CreateSpawnPads(map);

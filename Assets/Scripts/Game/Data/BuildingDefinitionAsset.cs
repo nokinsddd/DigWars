@@ -20,6 +20,7 @@ namespace PvpRts.Game.Data
         [SerializeField] private float _buildSeconds;
         [SerializeField] private int _energyProduction;
         [SerializeField] private int _energyConsumption;
+        [SerializeField] private float _sightRadiusCells = 5f;
 
         public string Id
         {
@@ -39,7 +40,8 @@ namespace PvpRts.Game.Data
                 _metalCost,
                 _buildSeconds,
                 _energyProduction,
-                _energyConsumption);
+                _energyConsumption,
+                _sightRadiusCells);
         }
     }
 }

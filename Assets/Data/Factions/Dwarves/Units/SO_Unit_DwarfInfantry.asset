@@ -26,3 +26,4 @@ MonoBehaviour:
   _attackDamage: 18
   _attackRangeCells: 1
   _attackCooldownSeconds: 1
+  _sightRadiusCells: 5

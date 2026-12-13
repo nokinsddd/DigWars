@@ -22,6 +22,7 @@ namespace PvpRts.Core.Sim
         public int AttackDamage { get; }
         public int AttackRangeCells { get; }
         public float AttackCooldownSeconds { get; }
+        public float SightRadiusCells { get; }
 
         public UnitDefinition(
             string id,
@@ -37,7 +38,8 @@ namespace PvpRts.Core.Sim
             float buildPower = 0f,
             int attackDamage = 0,
             int attackRangeCells = 0,
-            float attackCooldownSeconds = 0f)
+            float attackCooldownSeconds = 0f,
+            float sightRadiusCells = 4f)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -124,6 +126,13 @@ namespace PvpRts.Core.Sim
                     "Attacking units need positive range and cooldown.");
             }
 
+            if (sightRadiusCells < 0f
+                || float.IsNaN(sightRadiusCells)
+                || float.IsInfinity(sightRadiusCells))
+            {
+                throw new ArgumentOutOfRangeException(nameof(sightRadiusCells));
+            }
+
             Id = id;
             Type = type;
             MaxHealth = maxHealth;
@@ -138,6 +147,7 @@ namespace PvpRts.Core.Sim
             AttackDamage = attackDamage;
             AttackRangeCells = attackRangeCells;
             AttackCooldownSeconds = attackCooldownSeconds;
+            SightRadiusCells = sightRadiusCells;
         }
 
         private static bool IsPositiveFinite(float value)

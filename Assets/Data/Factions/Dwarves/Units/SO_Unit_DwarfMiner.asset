@@ -23,3 +23,7 @@ MonoBehaviour:
   _metalCost: 0
   _productionSeconds: 6
   _buildPower: 1
+  _attackDamage: 0
+  _attackRangeCells: 0
+  _attackCooldownSeconds: 0
+  _sightRadiusCells: 4.5

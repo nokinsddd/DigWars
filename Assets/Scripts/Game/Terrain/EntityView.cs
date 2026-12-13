@@ -15,5 +15,18 @@ namespace PvpRts.Game.Terrain
         public abstract string DisplayName { get; }
         public abstract string RoleLabel { get; }
         public abstract void SetSelected(bool selected);
+
+        public bool IsVisible
+        {
+            get { return gameObject.activeSelf; }
+        }
+
+        public void SetVisible(bool visible)
+        {
+            if (gameObject.activeSelf != visible)
+            {
+                gameObject.SetActive(visible);
+            }
+        }
     }
 }
