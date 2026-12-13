@@ -21,3 +21,5 @@ MonoBehaviour:
   _goldCost: 0
   _metalCost: 0
   _buildSeconds: 0
+  _energyProduction: 40
+  _energyConsumption: 0

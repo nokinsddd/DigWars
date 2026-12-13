@@ -18,6 +18,8 @@ namespace PvpRts.Game.Data
         [SerializeField] private int _goldCost;
         [SerializeField] private int _metalCost;
         [SerializeField] private float _buildSeconds;
+        [SerializeField] private int _energyProduction;
+        [SerializeField] private int _energyConsumption;
 
         public string Id
         {
@@ -35,7 +37,9 @@ namespace PvpRts.Game.Data
                 _conversionPerSecond,
                 _goldCost,
                 _metalCost,
-                _buildSeconds);
+                _buildSeconds,
+                _energyProduction,
+                _energyConsumption);
         }
     }
 }

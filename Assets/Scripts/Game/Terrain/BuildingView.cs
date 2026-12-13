@@ -70,6 +70,9 @@ namespace PvpRts.Game.Terrain
                 case BuildingType.Refinery:
                     view = buildingObject.AddComponent<DwarfRefineryView>();
                     break;
+                case BuildingType.Generator:
+                    view = buildingObject.AddComponent<DwarfGeneratorView>();
+                    break;
                 default:
                     view = buildingObject.AddComponent<DwarfBarracksView>();
                     break;

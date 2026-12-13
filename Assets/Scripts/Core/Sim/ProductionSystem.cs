@@ -122,6 +122,7 @@ namespace PvpRts.Core.Sim
                 BuildingState snapshot = buildings[i];
                 if (!snapshot.IsAlive
                     || !snapshot.IsConstructed
+                    || !snapshot.IsPowered
                     || snapshot.ProductionUnitDefinitionIndex < 0)
                 {
                     continue;

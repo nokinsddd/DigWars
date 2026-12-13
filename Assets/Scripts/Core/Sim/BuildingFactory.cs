@@ -56,6 +56,7 @@ namespace PvpRts.Core.Sim
                 CellX = cellX,
                 CellY = cellY,
                 IsConstructed = isConstructed || definition.BuildSeconds <= 0f,
+                IsPowered = true,
                 ProductionUnitDefinitionIndex = -1
             };
 

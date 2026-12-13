@@ -283,6 +283,7 @@ MonoBehaviour:
   _mainBaseDefinition: {fileID: 11400000, guid: 0c42e9aab000641009976b513044b88c, type: 2}
   _refineryDefinition: {fileID: 11400000, guid: 0dfbc7187ea51e5909e61a3b9dbfafe8, type: 2}
   _barracksDefinition: {fileID: 11400000, guid: c1b9ebbd58c645e46aaa233346ac4474, type: 2}
+  _generatorDefinition: {fileID: 11400000, guid: e6a73127753d53e0aa3aca8f753a01f8, type: 2}
   _economySettings: {fileID: 11400000, guid: f05c1b7bce5fb378ca5fca2fa7c8b303, type: 2}
   _bootstrap: {fileID: 0}
 --- !u!114 &510002823

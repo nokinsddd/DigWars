@@ -17,6 +17,7 @@ namespace PvpRts.Game.Terrain
 
         private Label _goldLabel;
         private Label _metalLabel;
+        private Label _energyLabel;
         private Label _unitsLabel;
         private Label _timerLabel;
         private VisualElement _minimap;
@@ -34,6 +35,8 @@ namespace PvpRts.Game.Terrain
         private EntityView _lastSelection;
         private int _lastGold = -1;
         private int _lastMetal = -1;
+        private int _lastEnergyProduction = -1;
+        private int _lastEnergyConsumption = -1;
         private int _lastUnits = -1;
         private int _lastCap = -1;
         private int _lastSecond = -1;
@@ -130,6 +133,7 @@ namespace PvpRts.Game.Terrain
 
             _goldLabel = CreateTopLabel(topBar, "Gold: 0", new Color32(232, 198, 95, 255));
             _metalLabel = CreateTopLabel(topBar, "Metal: 0", new Color32(178, 195, 205, 255));
+            _energyLabel = CreateTopLabel(topBar, "Energy: 0/0", new Color32(255, 185, 90, 255));
             _unitsLabel = CreateTopLabel(topBar, "Units: 0/100", new Color32(225, 210, 180, 255));
 
             var spacer = new VisualElement();
@@ -309,6 +313,22 @@ namespace PvpRts.Game.Terrain
             {
                 _lastMetal = metal;
                 _metalLabel.text = $"Metal: {metal}";
+            }
+
+            int energyProduction = _controller.GetEnergyProduction(
+                _controller.ActiveOwnerPlayer);
+            int energyConsumption = _controller.GetEnergyConsumption(
+                _controller.ActiveOwnerPlayer);
+            if (energyProduction != _lastEnergyProduction
+                || energyConsumption != _lastEnergyConsumption)
+            {
+                _lastEnergyProduction = energyProduction;
+                _lastEnergyConsumption = energyConsumption;
+                _energyLabel.text =
+                    $"Energy: {energyProduction}/{energyConsumption}";
+                _energyLabel.style.color = energyProduction >= energyConsumption
+                    ? new StyleColor(new Color32(255, 185, 90, 255))
+                    : new StyleColor(new Color32(235, 85, 70, 255));
             }
 
             if (units != _lastUnits || cap != _lastCap)

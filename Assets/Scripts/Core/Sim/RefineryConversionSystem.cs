@@ -22,7 +22,9 @@ namespace PvpRts.Core.Sim
             for (int i = 0; i < buildings.Length; i++)
             {
                 BuildingState snapshot = buildings[i];
-                if (!snapshot.IsAlive)
+                if (!snapshot.IsAlive
+                    || !snapshot.IsConstructed
+                    || !snapshot.IsPowered)
                 {
                     continue;
                 }

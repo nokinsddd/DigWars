@@ -10,6 +10,7 @@ namespace PvpRts.Tests.EditMode.Sim
         public const string RefineryId = "building.test_refinery";
         public const string MainBaseId = "building.test_main_base";
         public const string BarracksId = "building.test_barracks";
+        public const string GeneratorId = "building.test_generator";
 
         public static UnitDefinition WorkerDefinition()
         {
@@ -74,18 +75,29 @@ namespace PvpRts.Tests.EditMode.Sim
                     maxHealth: 100f,
                     isResourceDropOff: true,
                     bufferCapacity: bufferCapacity,
-                    conversionPerSecond: conversionPerSecond),
+                    conversionPerSecond: conversionPerSecond,
+                    energyConsumption: 10),
                 new BuildingDefinition(
                     MainBaseId,
                     BuildingType.MainBase,
-                    maxHealth: 2000f),
+                    maxHealth: 2000f,
+                    energyProduction: 40),
                 new BuildingDefinition(
                     BarracksId,
                     BuildingType.Barracks,
                     maxHealth: 600f,
                     goldCost: 150,
                     metalCost: 75,
-                    buildSeconds: 15f)
+                    buildSeconds: 15f,
+                    energyConsumption: 10),
+                new BuildingDefinition(
+                    GeneratorId,
+                    BuildingType.Generator,
+                    maxHealth: 500f,
+                    goldCost: 80,
+                    metalCost: 40,
+                    buildSeconds: 10f,
+                    energyProduction: 50)
             });
         }
 

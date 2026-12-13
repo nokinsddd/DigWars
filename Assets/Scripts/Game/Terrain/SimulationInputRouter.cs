@@ -149,9 +149,16 @@ namespace PvpRts.Game.Terrain
                 }
             }
 
-            if (keyboard.digit2Key.wasPressedThisFrame && !_buildMode)
+            if (keyboard.digit2Key.wasPressedThisFrame)
             {
-                _controller.TryQueueInfantry();
+                if (_buildMode)
+                {
+                    SelectBuildType(1);
+                }
+                else
+                {
+                    _controller.TryQueueInfantry();
+                }
             }
 
             if (keyboard.backspaceKey.wasPressedThisFrame)

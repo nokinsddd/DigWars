@@ -29,6 +29,8 @@ namespace PvpRts.Editor.Terrain
             "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfRefinery.asset";
         private const string BarracksDefinitionPath =
             "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfBarracks.asset";
+        private const string GeneratorDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfGenerator.asset";
         private const string EconomySettingsPath =
             "Assets/Data/Economy/SO_Economy.asset";
         private const string RuntimeThemePath =
@@ -80,6 +82,7 @@ namespace PvpRts.Editor.Terrain
                 EnsureRefineryDefinition(),
                 EnsureBarracksDefinition(),
                 EnsureEconomySettings());
+            controller.SetGeneratorDefinition(EnsureGeneratorDefinition());
 
             var hudObject = new GameObject("Simulation HUD");
             var document = hudObject.AddComponent<UIDocument>();
@@ -292,7 +295,8 @@ namespace PvpRts.Editor.Terrain
                 conversionPerSecond: 0f,
                 goldCost: 0,
                 metalCost: 0,
-                buildSeconds: 0f);
+                buildSeconds: 0f,
+                energyProduction: 40);
         }
 
         private static BuildingDefinitionAsset EnsureRefineryDefinition()
@@ -307,7 +311,8 @@ namespace PvpRts.Editor.Terrain
                 conversionPerSecond: 4f,
                 goldCost: 0,
                 metalCost: 0,
-                buildSeconds: 0f);
+                buildSeconds: 0f,
+                energyConsumption: 10);
         }
 
         private static BuildingDefinitionAsset EnsureBarracksDefinition()
@@ -322,7 +327,24 @@ namespace PvpRts.Editor.Terrain
                 conversionPerSecond: 0f,
                 goldCost: 30,
                 metalCost: 80,
-                buildSeconds: 15f);
+                buildSeconds: 15f,
+                energyConsumption: 10);
+        }
+
+        private static BuildingDefinitionAsset EnsureGeneratorDefinition()
+        {
+            return EnsureBuildingDefinition(
+                GeneratorDefinitionPath,
+                "building.dwarf_generator",
+                BuildingType.Generator,
+                maxHealth: 500f,
+                isDropOff: false,
+                bufferCapacity: 0,
+                conversionPerSecond: 0f,
+                goldCost: 80,
+                metalCost: 40,
+                buildSeconds: 10f,
+                energyProduction: 50);
         }
 
         private static BuildingDefinitionAsset EnsureBuildingDefinition(
@@ -335,7 +357,9 @@ namespace PvpRts.Editor.Terrain
             float conversionPerSecond,
             int goldCost,
             int metalCost,
-            float buildSeconds)
+            float buildSeconds,
+            int energyProduction = 0,
+            int energyConsumption = 0)
         {
             BuildingDefinitionAsset definition =
                 AssetDatabase.LoadAssetAtPath<BuildingDefinitionAsset>(path);
@@ -359,6 +383,8 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_goldCost").intValue = goldCost;
             serialized.FindProperty("_metalCost").intValue = metalCost;
             serialized.FindProperty("_buildSeconds").floatValue = buildSeconds;
+            serialized.FindProperty("_energyProduction").intValue = energyProduction;
+            serialized.FindProperty("_energyConsumption").intValue = energyConsumption;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             EditorUtility.SetDirty(definition);

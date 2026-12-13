@@ -16,6 +16,8 @@ namespace PvpRts.Core.Sim
         public int GoldCost { get; }
         public int MetalCost { get; }
         public float BuildSeconds { get; }
+        public int EnergyProduction { get; }
+        public int EnergyConsumption { get; }
 
         public BuildingDefinition(
             string id,
@@ -26,7 +28,9 @@ namespace PvpRts.Core.Sim
             float conversionPerSecond = 0f,
             int goldCost = 0,
             int metalCost = 0,
-            float buildSeconds = 0f)
+            float buildSeconds = 0f,
+            int energyProduction = 0,
+            int energyConsumption = 0)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -72,6 +76,16 @@ namespace PvpRts.Core.Sim
                 throw new ArgumentOutOfRangeException(nameof(buildSeconds));
             }
 
+            if (energyProduction < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(energyProduction));
+            }
+
+            if (energyConsumption < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(energyConsumption));
+            }
+
             Id = id;
             Type = type;
             MaxHealth = maxHealth;
@@ -81,6 +95,8 @@ namespace PvpRts.Core.Sim
             GoldCost = goldCost;
             MetalCost = metalCost;
             BuildSeconds = buildSeconds;
+            EnergyProduction = energyProduction;
+            EnergyConsumption = energyConsumption;
         }
     }
 }

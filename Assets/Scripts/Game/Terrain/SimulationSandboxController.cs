@@ -39,6 +39,7 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private BuildingDefinitionAsset _mainBaseDefinition;
         [SerializeField] private BuildingDefinitionAsset _refineryDefinition;
         [SerializeField] private BuildingDefinitionAsset _barracksDefinition;
+        [SerializeField] private BuildingDefinitionAsset _generatorDefinition;
         [SerializeField] private EconomySettingsAsset _economySettings;
         [SerializeField] private GameBootstrap _bootstrap;
 
@@ -81,6 +82,7 @@ namespace PvpRts.Game.Terrain
         private CombatSystem _combatSystem;
         private WorkerHaulSystem _haulSystem;
         private RefineryConversionSystem _conversionSystem;
+        private EnergySystem _energySystem;
         private ProductionSystem _productionSystem;
         private ConstructionSystem _constructionSystem;
         private LineRenderer _pathLine;
@@ -174,6 +176,11 @@ namespace PvpRts.Game.Terrain
             _refineryDefinition = refinery;
             _barracksDefinition = barracks;
             _economySettings = economySettings;
+        }
+
+        public void SetGeneratorDefinition(BuildingDefinitionAsset generator)
+        {
+            _generatorDefinition = generator;
         }
 
         public void SetCamera(Camera camera)
@@ -572,6 +579,25 @@ namespace PvpRts.Game.Terrain
             return _catalog.Get(unit.DefinitionIndex);
         }
 
+        public int GetEnergyProduction(int player)
+        {
+            return _energySystem != null
+                ? _energySystem.GetProduction(player)
+                : 0;
+        }
+
+        public int GetEnergyConsumption(int player)
+        {
+            return _energySystem != null
+                ? _energySystem.GetConsumption(player)
+                : 0;
+        }
+
+        public bool IsEnergyPowered(int player)
+        {
+            return _energySystem == null || _energySystem.IsPowered(player);
+        }
+
         public bool TryQueueWorker()
         {
             int player = _activeOwnerPlayer;
@@ -643,17 +669,33 @@ namespace PvpRts.Game.Terrain
 
         public int BuildableCount
         {
-            get { return 1; }
+            get { return 2; }
         }
 
         public BuildingType GetBuildableType(int index)
         {
-            return index == 0 ? BuildingType.Barracks : BuildingType.None;
+            switch (index)
+            {
+                case 0:
+                    return BuildingType.Barracks;
+                case 1:
+                    return BuildingType.Generator;
+                default:
+                    return BuildingType.None;
+            }
         }
 
         public string GetBuildableName(int index)
         {
-            return index == 0 ? "Barracks" : "Unknown";
+            switch (index)
+            {
+                case 0:
+                    return "Barracks";
+                case 1:
+                    return "Generator";
+                default:
+                    return "Unknown";
+            }
         }
 
         public void ShowBuildPreview(BuildingType type, Vector3 worldPoint)
@@ -988,7 +1030,15 @@ namespace PvpRts.Game.Terrain
 
         private BuildingDefinitionAsset GetBuildableDefinition(BuildingType type)
         {
-            return type == BuildingType.Barracks ? _barracksDefinition : null;
+            switch (type)
+            {
+                case BuildingType.Barracks:
+                    return _barracksDefinition;
+                case BuildingType.Generator:
+                    return _generatorDefinition;
+                default:
+                    return null;
+            }
         }
 
         private void EnsureBuildPreview(BuildingType type)
@@ -1489,6 +1539,7 @@ namespace PvpRts.Game.Terrain
                 || _mainBaseDefinition == null
                 || _refineryDefinition == null
                 || _barracksDefinition == null
+                || _generatorDefinition == null
                 || _economySettings == null)
             {
                 Debug.LogError(
@@ -1514,7 +1565,8 @@ namespace PvpRts.Game.Terrain
             {
                 _mainBaseDefinition.ToDefinition(),
                 _refineryDefinition.ToDefinition(),
-                _barracksDefinition.ToDefinition()
+                _barracksDefinition.ToDefinition(),
+                _generatorDefinition.ToDefinition()
             });
             _buildingFactory = new BuildingFactory(_buildingCatalog);
             _resourceYield = _economySettings.ToResourceYield();
@@ -1557,6 +1609,7 @@ namespace PvpRts.Game.Terrain
                 _catalog,
                 _combatPaths);
             _conversionSystem = new RefineryConversionSystem(_buildingCatalog);
+            _energySystem = new EnergySystem(_buildingCatalog);
             _productionSystem = new ProductionSystem(
                 grid,
                 _catalog,
@@ -1567,6 +1620,7 @@ namespace PvpRts.Game.Terrain
                 _buildingCatalog,
                 _buildingFactory);
 
+            _bootstrap.Pipeline.AddSystem(_energySystem);
             _bootstrap.Pipeline.AddSystem(_productionSystem);
             _bootstrap.Pipeline.AddSystem(_designationSystem);
             _bootstrap.Pipeline.AddSystem(_movementSystem);
@@ -1681,6 +1735,9 @@ namespace PvpRts.Game.Terrain
                     break;
                 case BuildingType.Refinery:
                     color = new Color(0.85f, 0.66f, 0.22f);
+                    break;
+                case BuildingType.Generator:
+                    color = new Color(0.88f, 0.58f, 0.18f);
                     break;
                 default:
                     color = new Color(0.52f, 0.58f, 0.45f);
