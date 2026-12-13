@@ -204,7 +204,10 @@ namespace PvpRts.Core.Sim
                 return;
             }
 
-            if (unit.CargoAmount >= definition.CargoCapacity)
+            int cargoCapacity = world.Modifiers.GetCargoCapacity(
+                unit.OwnerPlayer,
+                definition.CargoCapacity);
+            if (unit.CargoAmount >= cargoCapacity)
             {
                 Reset(ref unit, id);
                 return;
@@ -228,7 +231,8 @@ namespace PvpRts.Core.Sim
                 return;
             }
 
-            float damagePerSecond = _miningRates.GetCellDamagePerSecond(targetType);
+            float damagePerSecond = _miningRates.GetCellDamagePerSecond(targetType)
+                * world.Modifiers.GetMiningSpeedMultiplier(unit.OwnerPlayer);
             if (damagePerSecond <= 0f)
             {
                 Reset(ref unit, id);
@@ -247,7 +251,7 @@ namespace PvpRts.Core.Sim
             }
 
             float remainder = accumulated - wholeUnits;
-            int capacityLeft = definition.CargoCapacity - unit.CargoAmount;
+            int capacityLeft = cargoCapacity - unit.CargoAmount;
             int applied = targetResource == ResourceType.None
                 ? Math.Min(wholeUnits, health)
                 : Math.Min(Math.Min(wholeUnits, health), capacityLeft);
@@ -287,7 +291,7 @@ namespace PvpRts.Core.Sim
             _extractionRemainderByCell[cellIndex] = remainder;
 
             if (targetResource != ResourceType.None
-                && unit.CargoAmount >= definition.CargoCapacity)
+                && unit.CargoAmount >= cargoCapacity)
             {
                 Reset(ref unit, id);
             }

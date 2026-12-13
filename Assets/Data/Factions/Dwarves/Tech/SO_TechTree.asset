@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5830934554ac4268ab37ee4723466b7a, type: 3}
+  m_Name: SO_TechTree
+  m_EditorClassIdentifier: PvpRts.Game::PvpRts.Game.Data.TechTreeAsset
+  _techs:
+  - Id: tech.dwarf_steam_drills
+    DisplayName: Steam Drills
+    Description: Steam-driven drills extract ore faster.
+    Branch: 1
+    GoldCost: 100
+    MetalCost: 50
+    ResearchSeconds: 30
+    Prerequisites: []
+    Effects:
+    - Type: 1
+      Value: 0.5
+  - Id: tech.dwarf_cargo_racks
+    DisplayName: Cargo Racks
+    Description: Reinforced racks increase worker cargo capacity.
+    Branch: 1
+    GoldCost: 150
+    MetalCost: 75
+    ResearchSeconds: 45
+    Prerequisites:
+    - tech.dwarf_steam_drills
+    Effects:
+    - Type: 2
+      Value: 15
+  - Id: tech.dwarf_rifled_bores
+    DisplayName: Rifled Bores
+    Description: Rifled barrels increase infantry damage.
+    Branch: 2
+    GoldCost: 100
+    MetalCost: 75
+    ResearchSeconds: 30
+    Prerequisites: []
+    Effects:
+    - Type: 3
+      Value: 6
+  - Id: tech.dwarf_long_barrels
+    DisplayName: Long Barrels
+    Description: Longer barrels increase infantry attack range.
+    Branch: 2
+    GoldCost: 150
+    MetalCost: 100
+    ResearchSeconds: 45
+    Prerequisites:
+    - tech.dwarf_rifled_bores
+    Effects:
+    - Type: 4
+      Value: 1

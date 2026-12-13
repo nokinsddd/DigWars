@@ -258,6 +258,58 @@ namespace PvpRts.Tests.EditMode.Sim
             Assert.AreEqual(UnitActivity.Idle, world.GetUnitRef(id).Activity);
         }
 
+        [Test]
+        public void Tick_MiningSpeedModifier_ExtractsFaster()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            grid.SetCell(3, 2, TerrainCellType.GoldVein);
+            var world = new World(8, 8);
+            EntityId id = world.CreateUnit(SimTestData.WorkerState(cellX: 2, cellY: 2));
+            world.Modifiers.Apply(
+                0,
+                PvpRts.Core.Tech.TechEffectType.MiningSpeedMultiplier,
+                1f);
+            var system = CreateSystem(grid);
+
+            world.GetUnitRef(id).Order = new UnitOrder(UnitOrderType.Dig, 3, 2);
+
+            for (int i = 0; i < 24; i++)
+            {
+                system.Tick(world);
+            }
+
+            UnitState unit = world.GetUnitRef(id);
+            Assert.AreEqual(740, grid.GetCellHealth(3, 2));
+            Assert.AreEqual(10, unit.CargoAmount);
+            Assert.IsFalse(unit.Order.HasOrder);
+        }
+
+        [Test]
+        public void Tick_CargoCapacityModifier_AllowsBiggerLoad()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            grid.SetCell(3, 2, TerrainCellType.GoldVein);
+            var world = new World(8, 8);
+            EntityId id = world.CreateUnit(SimTestData.WorkerState(cellX: 2, cellY: 2));
+            world.Modifiers.Apply(
+                0,
+                PvpRts.Core.Tech.TechEffectType.CargoCapacityBonus,
+                10f);
+            var system = CreateSystem(grid);
+
+            world.GetUnitRef(id).Order = new UnitOrder(UnitOrderType.Dig, 3, 2);
+
+            for (int i = 0; i < 84; i++)
+            {
+                system.Tick(world);
+            }
+
+            UnitState unit = world.GetUnitRef(id);
+            Assert.AreEqual(730, grid.GetCellHealth(3, 2));
+            Assert.AreEqual(20, unit.CargoAmount);
+            Assert.IsFalse(unit.Order.HasOrder);
+        }
+
         private static TerrainDigSystem CreateSystem(TerrainGrid grid)
         {
             return new TerrainDigSystem(

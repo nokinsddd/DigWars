@@ -9,6 +9,8 @@ namespace PvpRts.Core.Sim
         MainBase = 1,
         Refinery = 2,
         Barracks = 3,
-        Generator = 4
+        Generator = 4,
+        ScienceCenter = 5,
+        Hangar = 6
     }
 }

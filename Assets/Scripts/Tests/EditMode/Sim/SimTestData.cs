@@ -11,6 +11,9 @@ namespace PvpRts.Tests.EditMode.Sim
         public const string MainBaseId = "building.test_main_base";
         public const string BarracksId = "building.test_barracks";
         public const string GeneratorId = "building.test_generator";
+        public const string ScienceCenterId = "building.test_science_center";
+        public const string HangarId = "building.test_hangar";
+        public const string DrillingMachineId = "unit.test_drilling_machine";
 
         public static UnitDefinition WorkerDefinition()
         {
@@ -58,6 +61,33 @@ namespace PvpRts.Tests.EditMode.Sim
             });
         }
 
+        public static UnitDefinition DrillingMachineDefinition()
+        {
+            return new UnitDefinition(
+                DrillingMachineId,
+                UnitType.DrillingMachine,
+                maxHealth: 250f,
+                moveSpeedCellsPerSecond: 1.5f,
+                radiusCells: 0.6f,
+                cargoCapacity: 60,
+                canDig: true,
+                goldCost: 120,
+                metalCost: 80,
+                productionSeconds: 15f,
+                buildPower: 2f,
+                sightRadiusCells: 5f);
+        }
+
+        public static UnitDefinitionCatalog FullCatalog()
+        {
+            return new UnitDefinitionCatalog(new[]
+            {
+                WorkerDefinition(),
+                InfantryDefinition(),
+                DrillingMachineDefinition()
+            });
+        }
+
         public static MiningRates MiningRates()
         {
             return new MiningRates(5f, 10f, 100f);
@@ -97,7 +127,23 @@ namespace PvpRts.Tests.EditMode.Sim
                     goldCost: 80,
                     metalCost: 40,
                     buildSeconds: 10f,
-                    energyProduction: 50)
+                    energyProduction: 50),
+                new BuildingDefinition(
+                    ScienceCenterId,
+                    BuildingType.ScienceCenter,
+                    maxHealth: 500f,
+                    goldCost: 150,
+                    metalCost: 100,
+                    buildSeconds: 20f,
+                    energyConsumption: 10),
+                new BuildingDefinition(
+                    HangarId,
+                    BuildingType.Hangar,
+                    maxHealth: 700f,
+                    goldCost: 200,
+                    metalCost: 100,
+                    buildSeconds: 25f,
+                    energyConsumption: 10)
             });
         }
 

@@ -156,5 +156,65 @@ namespace PvpRts.Tests.EditMode.Sim
             Assert.IsFalse(world.IsAlive(target));
             Assert.IsTrue(world.IsAlive(attacker));
         }
+        [Test]
+        public void Attack_DamageModifier_AppliesToDamage()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 16);
+            var catalog = SimTestData.CombatCatalog();
+            EntityId attacker = world.CreateUnit(
+                SimTestData.InfantryState(cellX: 2, cellY: 2));
+            EntityId target = world.CreateUnit(
+                SimTestData.WorkerState(ownerPlayer: 1, cellX: 3, cellY: 2));
+            world.Modifiers.Apply(
+                0,
+                PvpRts.Core.Tech.TechEffectType.AttackDamageBonus,
+                82f);
+            world.GetUnitRef(attacker).Order = new UnitOrder(
+                UnitOrderType.Attack,
+                3,
+                2,
+                default,
+                target);
+            var system = new CombatSystem(
+                grid,
+                new TerrainPathfinder(grid),
+                catalog);
+
+            system.Tick(world);
+
+            Assert.IsFalse(world.IsAlive(target));
+        }
+
+        [Test]
+        public void Attack_RangeModifier_AttacksFromTwoCells()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 16);
+            var catalog = SimTestData.CombatCatalog();
+            EntityId attacker = world.CreateUnit(
+                SimTestData.InfantryState(cellX: 2, cellY: 2));
+            EntityId target = world.CreateUnit(
+                SimTestData.WorkerState(ownerPlayer: 1, cellX: 4, cellY: 2));
+            world.Modifiers.Apply(
+                0,
+                PvpRts.Core.Tech.TechEffectType.AttackRangeBonus,
+                1f);
+            world.GetUnitRef(attacker).Order = new UnitOrder(
+                UnitOrderType.Attack,
+                4,
+                2,
+                default,
+                target);
+            var system = new CombatSystem(
+                grid,
+                new TerrainPathfinder(grid),
+                catalog);
+
+            system.Tick(world);
+
+            Assert.AreEqual(82f, world.GetUnitRef(target).Health);
+            Assert.AreEqual(2, world.GetUnitRef(attacker).CellX);
+        }
     }
 }

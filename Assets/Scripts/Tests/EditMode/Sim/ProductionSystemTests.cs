@@ -132,5 +132,45 @@ namespace PvpRts.Tests.EditMode.Sim
                 0,
                 SimTestData.WorkerId));
         }
+        [Test]
+        public void QueueDrillingMachine_FromHangar_ProducesMachine()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var unitCatalog = SimTestData.FullCatalog();
+            var unitFactory = new UnitFactory(unitCatalog);
+            var buildingCatalog = SimTestData.BuildingCatalog();
+            var buildingFactory = new BuildingFactory(buildingCatalog);
+            EntityId hangarId = buildingFactory.CreateBuilding(
+                world,
+                SimTestData.HangarId,
+                0,
+                4,
+                4);
+            world.AddResource(0, ResourceType.Gold, 200);
+            world.AddResource(0, ResourceType.Metal, 100);
+            var system = new ProductionSystem(
+                grid,
+                unitCatalog,
+                unitFactory,
+                unitCap: 10);
+
+            Assert.IsTrue(system.TryQueueUnit(
+                world,
+                hangarId,
+                0,
+                SimTestData.DrillingMachineId));
+            Assert.AreEqual(80, world.GetResource(0, ResourceType.Gold));
+            Assert.AreEqual(20, world.GetResource(0, ResourceType.Metal));
+
+            for (int i = 0; i < 320; i++)
+            {
+                system.Tick(world);
+            }
+
+            Assert.AreEqual(1, world.CountUnits(0));
+            UnitState unit = world.GetUnitAt(0);
+            Assert.AreEqual(UnitType.DrillingMachine, unit.Type);
+        }
     }
 }

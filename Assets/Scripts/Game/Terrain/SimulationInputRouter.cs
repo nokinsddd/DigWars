@@ -162,6 +162,26 @@ namespace PvpRts.Game.Terrain
                 }
             }
 
+            if (keyboard.digit3Key.wasPressedThisFrame)
+            {
+                if (_buildMode)
+                {
+                    SelectBuildType(2);
+                }
+                else
+                {
+                    _controller.TryQueueDrillingMachine();
+                }
+            }
+
+            if (keyboard.digit4Key.wasPressedThisFrame)
+            {
+                if (_buildMode)
+                {
+                    SelectBuildType(3);
+                }
+            }
+
             if (keyboard.backspaceKey.wasPressedThisFrame)
             {
                 _digMode = false;

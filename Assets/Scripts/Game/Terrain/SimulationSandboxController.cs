@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using PvpRts.Core.Economy;
 using PvpRts.Core.Sim;
+using PvpRts.Core.Tech;
 using PvpRts.Core.Terrain;
 using PvpRts.Core.Visibility;
 using PvpRts.Game.Bootstrap;
@@ -41,6 +42,10 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private BuildingDefinitionAsset _refineryDefinition;
         [SerializeField] private BuildingDefinitionAsset _barracksDefinition;
         [SerializeField] private BuildingDefinitionAsset _generatorDefinition;
+        [SerializeField] private BuildingDefinitionAsset _scienceCenterDefinition;
+        [SerializeField] private BuildingDefinitionAsset _hangarDefinition;
+        [SerializeField] private UnitDefinitionAsset _drillingMachineDefinition;
+        [SerializeField] private TechTreeAsset _techTree;
         [SerializeField] private EconomySettingsAsset _economySettings;
         [SerializeField] private GameBootstrap _bootstrap;
 
@@ -100,6 +105,8 @@ namespace PvpRts.Game.Terrain
         private TerrainDigOverlay _cellSelectionOverlay;
         private FogOfWar _fog;
         private VisionSystem _visionSystem;
+        private TechCatalog _techCatalog;
+        private ResearchSystem _researchSystem;
         private readonly List<int> _cellSelectionBuffer = new List<int>(1);
         private int _selectedCellX = -1;
         private int _selectedCellY = -1;
@@ -121,6 +128,16 @@ namespace PvpRts.Game.Terrain
         public FogOfWar Fog
         {
             get { return _fog; }
+        }
+
+        public TechCatalog TechCatalog
+        {
+            get { return _techCatalog; }
+        }
+
+        public ResearchSystem Research
+        {
+            get { return _researchSystem; }
         }
 
         public TerrainMap Map
@@ -193,6 +210,18 @@ namespace PvpRts.Game.Terrain
         public void SetGeneratorDefinition(BuildingDefinitionAsset generator)
         {
             _generatorDefinition = generator;
+        }
+
+        public void SetAdvancedDefinitions(
+            BuildingDefinitionAsset scienceCenter,
+            BuildingDefinitionAsset hangar,
+            UnitDefinitionAsset drillingMachine,
+            TechTreeAsset techTree)
+        {
+            _scienceCenterDefinition = scienceCenter;
+            _hangarDefinition = hangar;
+            _drillingMachineDefinition = drillingMachine;
+            _techTree = techTree;
         }
 
         public void SetCamera(Camera camera)
@@ -867,9 +896,70 @@ namespace PvpRts.Game.Terrain
             return queued;
         }
 
+        public bool TryStartResearch(int techIndex)
+        {
+            int player = _activeOwnerPlayer;
+            bool started = _researchSystem != null
+                && _researchSystem.TryStartResearch(World, player, techIndex);
+            if (started)
+            {
+                SimulationDebug.Log(
+                    $"Research started: {_techCatalog.Get(techIndex).DisplayName} P{player + 1}");
+            }
+            else
+            {
+                SimulationDebug.Warn(
+                    $"RESEARCH rejected: index {techIndex} for P{player + 1}");
+            }
+
+            return started;
+        }
+
+        public bool TryQueueDrillingMachine()
+        {
+            int player = _activeOwnerPlayer;
+            EntityId hangar = EntityId.Invalid;
+            for (int i = 0; i < World.BuildingCount; i++)
+            {
+                BuildingState building = World.GetBuildingAt(i);
+                if (building.OwnerPlayer == player
+                    && building.Type == BuildingType.Hangar
+                    && building.IsAlive
+                    && building.IsConstructed)
+                {
+                    hangar = building.Id;
+                    break;
+                }
+            }
+
+            if (!hangar.IsValid)
+            {
+                SimulationDebug.Warn("PRODUCE ignored: no constructed hangar");
+                return false;
+            }
+
+            bool queued = _productionSystem.TryQueueUnit(
+                World,
+                hangar,
+                player,
+                _drillingMachineDefinition.Id);
+            if (queued)
+            {
+                SimulationDebug.Log(
+                    $"Drilling machine production queued for P{player + 1}");
+            }
+            else
+            {
+                SimulationDebug.Warn(
+                    $"PRODUCE rejected: cap, resources or queue limit for P{player + 1}");
+            }
+
+            return queued;
+        }
+
         public int BuildableCount
         {
-            get { return 2; }
+            get { return 4; }
         }
 
         public BuildingType GetBuildableType(int index)
@@ -880,6 +970,10 @@ namespace PvpRts.Game.Terrain
                     return BuildingType.Barracks;
                 case 1:
                     return BuildingType.Generator;
+                case 2:
+                    return BuildingType.ScienceCenter;
+                case 3:
+                    return BuildingType.Hangar;
                 default:
                     return BuildingType.None;
             }
@@ -893,6 +987,10 @@ namespace PvpRts.Game.Terrain
                     return "Barracks";
                 case 1:
                     return "Generator";
+                case 2:
+                    return "Science Center";
+                case 3:
+                    return "Hangar";
                 default:
                     return "Unknown";
             }
@@ -1181,7 +1279,7 @@ namespace PvpRts.Game.Terrain
                     || view.OwnerPlayer != building.OwnerPlayer
                     || !World.TryGetUnit(view.UnitId, out UnitState unit)
                     || !unit.IsAlive
-                    || unit.Type != UnitType.Worker)
+                    || !CanBuildUnit(unit))
                 {
                     continue;
                 }
@@ -1220,7 +1318,7 @@ namespace PvpRts.Game.Terrain
                 if (!(_selectedViews[i] is UnitView view)
                     || !World.TryGetUnit(view.UnitId, out UnitState unit)
                     || !unit.IsAlive
-                    || unit.Type != UnitType.Worker)
+                    || !CanDigUnit(unit))
                 {
                     continue;
                 }
@@ -1258,6 +1356,10 @@ namespace PvpRts.Game.Terrain
                     return _barracksDefinition;
                 case BuildingType.Generator:
                     return _generatorDefinition;
+                case BuildingType.ScienceCenter:
+                    return _scienceCenterDefinition;
+                case BuildingType.Hangar:
+                    return _hangarDefinition;
                 default:
                     return null;
             }
@@ -1374,6 +1476,18 @@ namespace PvpRts.Game.Terrain
             return material;
         }
 
+        private bool CanDigUnit(in UnitState unit)
+        {
+            return _catalog != null
+                && _catalog.Get(unit.DefinitionIndex).CanDig;
+        }
+
+        private bool CanBuildUnit(in UnitState unit)
+        {
+            return _catalog != null
+                && _catalog.Get(unit.DefinitionIndex).BuildPower > 0f;
+        }
+
         private void AssignBuilders(
             EntityId buildingId,
             int player,
@@ -1388,7 +1502,7 @@ namespace PvpRts.Game.Terrain
                     && view.OwnerPlayer == player
                     && World.TryGetUnit(view.UnitId, out UnitState unit)
                     && unit.IsAlive
-                    && unit.Type == UnitType.Worker)
+                    && CanBuildUnit(unit))
                 {
                     _builders.Add(view.UnitId);
                 }
@@ -1401,7 +1515,7 @@ namespace PvpRts.Game.Terrain
                     UnitState unit = World.GetUnitAt(i);
                     if (unit.OwnerPlayer != player
                         || !unit.IsAlive
-                        || unit.Type != UnitType.Worker
+                        || !CanBuildUnit(unit)
                         || unit.Order.HasOrder
                         || unit.CargoAmount > 0)
                     {
@@ -1804,6 +1918,10 @@ namespace PvpRts.Game.Terrain
                 || _refineryDefinition == null
                 || _barracksDefinition == null
                 || _generatorDefinition == null
+                || _scienceCenterDefinition == null
+                || _hangarDefinition == null
+                || _drillingMachineDefinition == null
+                || _techTree == null
                 || _economySettings == null)
             {
                 Debug.LogError(
@@ -1823,7 +1941,8 @@ namespace PvpRts.Game.Terrain
             _catalog = new UnitDefinitionCatalog(new[]
             {
                 _workerDefinition.ToDefinition(),
-                _infantryDefinition.ToDefinition()
+                _infantryDefinition.ToDefinition(),
+                _drillingMachineDefinition.ToDefinition()
             });
             _factory = new UnitFactory(_catalog);
             _buildingCatalog = new BuildingDefinitionCatalog(new[]
@@ -1831,10 +1950,13 @@ namespace PvpRts.Game.Terrain
                 _mainBaseDefinition.ToDefinition(),
                 _refineryDefinition.ToDefinition(),
                 _barracksDefinition.ToDefinition(),
-                _generatorDefinition.ToDefinition()
+                _generatorDefinition.ToDefinition(),
+                _scienceCenterDefinition.ToDefinition(),
+                _hangarDefinition.ToDefinition()
             });
             _buildingFactory = new BuildingFactory(_buildingCatalog);
             _miningRates = _economySettings.ToMiningRates();
+            _techCatalog = _techTree.ToCatalog();
             _movementPaths = new UnitPathStore(grid.CellCount);
             _digPaths = new UnitPathStore(grid.CellCount);
             _buildPaths = new UnitPathStore(grid.CellCount);
@@ -1889,8 +2011,12 @@ namespace PvpRts.Game.Terrain
                 _fog,
                 _catalog,
                 _buildingCatalog);
+            _researchSystem = new ResearchSystem(
+                _techCatalog,
+                _buildingCatalog);
 
             _bootstrap.Pipeline.AddSystem(new OrderQueueSystem());
+            _bootstrap.Pipeline.AddSystem(_researchSystem);
             _bootstrap.Pipeline.AddSystem(_energySystem);
             _bootstrap.Pipeline.AddSystem(_productionSystem);
             _bootstrap.Pipeline.AddSystem(_designationSystem);
@@ -1990,7 +2116,17 @@ namespace PvpRts.Game.Terrain
 
         private static float GetBuildingHeight(BuildingType type)
         {
-            return type == BuildingType.MainBase ? 2f : 1.5f;
+            switch (type)
+            {
+                case BuildingType.MainBase:
+                    return 2f;
+                case BuildingType.Hangar:
+                    return 2f;
+                case BuildingType.ScienceCenter:
+                    return 1.75f;
+                default:
+                    return 1.5f;
+            }
         }
 
         private void AddBuildingView(
@@ -2012,6 +2148,12 @@ namespace PvpRts.Game.Terrain
                     break;
                 case BuildingType.Generator:
                     color = new Color(0.88f, 0.58f, 0.18f);
+                    break;
+                case BuildingType.ScienceCenter:
+                    color = new Color(0.42f, 0.63f, 0.78f);
+                    break;
+                case BuildingType.Hangar:
+                    color = new Color(0.62f, 0.44f, 0.28f);
                     break;
                 default:
                     color = new Color(0.52f, 0.58f, 0.45f);

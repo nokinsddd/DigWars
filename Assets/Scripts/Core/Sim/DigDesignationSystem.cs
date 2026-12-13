@@ -311,11 +311,14 @@ namespace PvpRts.Core.Sim
             buffer.AddRange(_designatedCells);
         }
 
-        public bool HasCompatibleDesignation(UnitState unit)
+        public bool HasCompatibleDesignation(World world, UnitState unit)
         {
             UnitDefinition definition = _catalog.Get(unit.DefinitionIndex);
+            int cargoCapacity = world.Modifiers.GetCargoCapacity(
+                unit.OwnerPlayer,
+                definition.CargoCapacity);
             if (!definition.CanDig
-                || unit.CargoAmount >= definition.CargoCapacity)
+                || unit.CargoAmount >= cargoCapacity)
             {
                 return false;
             }
@@ -521,7 +524,10 @@ namespace PvpRts.Core.Sim
         private bool TryAssignNearest(World world, UnitState unit)
         {
             UnitDefinition definition = _catalog.Get(unit.DefinitionIndex);
-            if (unit.CargoAmount >= definition.CargoCapacity)
+            int cargoCapacity = world.Modifiers.GetCargoCapacity(
+                unit.OwnerPlayer,
+                definition.CargoCapacity);
+            if (unit.CargoAmount >= cargoCapacity)
             {
                 return false;
             }

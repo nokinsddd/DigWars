@@ -14,6 +14,7 @@ namespace PvpRts.Core.Sim
 
         private readonly SimEventQueue _events;
         private readonly UnitOrderQueue _orders;
+        private readonly PlayerModifiers _modifiers;
         private readonly int[] _gold = new int[MaxPlayers];
         private readonly int[] _metal = new int[MaxPlayers];
         private int[] _generations;
@@ -91,6 +92,11 @@ namespace PvpRts.Core.Sim
             get { return _orders; }
         }
 
+        public PlayerModifiers Modifiers
+        {
+            get { return _modifiers; }
+        }
+
         public World(int entityCapacity = 1024, int eventCapacity = 256)
         {
             if (entityCapacity <= 0)
@@ -107,6 +113,7 @@ namespace PvpRts.Core.Sim
             _buildingByEntity = new int[entityCapacity];
             _events = new SimEventQueue(eventCapacity);
             _orders = new UnitOrderQueue(entityCapacity);
+            _modifiers = new PlayerModifiers();
 
             for (int i = 0; i < _unitByEntity.Length; i++)
             {

@@ -73,6 +73,12 @@ namespace PvpRts.Game.Terrain
                 case BuildingType.Generator:
                     view = buildingObject.AddComponent<DwarfGeneratorView>();
                     break;
+                case BuildingType.ScienceCenter:
+                    view = buildingObject.AddComponent<DwarfScienceCenterView>();
+                    break;
+                case BuildingType.Hangar:
+                    view = buildingObject.AddComponent<DwarfHangarView>();
+                    break;
                 default:
                     view = buildingObject.AddComponent<DwarfBarracksView>();
                     break;
@@ -132,6 +138,10 @@ namespace PvpRts.Game.Terrain
                     return new Vector3(4f, 1.5f, 4f);
                 case BuildingType.Barracks:
                     return new Vector3(5f, 3f, 5f);
+                case BuildingType.ScienceCenter:
+                    return new Vector3(5f, 3.5f, 5f);
+                case BuildingType.Hangar:
+                    return new Vector3(6f, 4f, 6f);
                 default:
                     return new Vector3(4f, 3f, 4f);
             }

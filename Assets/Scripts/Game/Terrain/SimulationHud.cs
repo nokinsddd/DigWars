@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using PvpRts.Core.Economy;
 using PvpRts.Core.Sim;
+using PvpRts.Core.Tech;
 using PvpRts.Core.Terrain;
 using PvpRts.Core.Visibility;
 using UnityEngine;
@@ -37,6 +39,9 @@ namespace PvpRts.Game.Terrain
         private Label _detailsExtra;
         private VisualElement _hpFill;
         private Button _trainButton;
+        private VisualElement _techContainer;
+        private Label _researchLabel;
+        private readonly List<Button> _techButtons = new List<Button>();
         private BuildingType _actionBuildingType;
 
         private Texture2D _minimapTexture;
@@ -349,6 +354,20 @@ namespace PvpRts.Game.Terrain
             _trainButton.style.display = DisplayStyle.None;
             ApplyFont(_trainButton);
             _detailsPanel.Add(_trainButton);
+
+            _techContainer = new VisualElement();
+            _techContainer.pickingMode = PickingMode.Ignore;
+            _techContainer.style.display = DisplayStyle.None;
+            _detailsPanel.Add(_techContainer);
+
+            _researchLabel = new Label();
+            _researchLabel.pickingMode = PickingMode.Ignore;
+            _researchLabel.style.fontSize = 13f;
+            _researchLabel.style.color = new StyleColor(new Color32(220, 200, 160, 255));
+            _researchLabel.style.marginTop = 10f;
+            _researchLabel.style.marginBottom = 6f;
+            ApplyFont(_researchLabel);
+            _techContainer.Add(_researchLabel);
         }
 
         private void OnTrainClicked()
@@ -360,6 +379,120 @@ namespace PvpRts.Game.Terrain
             else if (_actionBuildingType == BuildingType.Barracks)
             {
                 _controller.TryQueueInfantry();
+            }
+            else if (_actionBuildingType == BuildingType.Hangar)
+            {
+                _controller.TryQueueDrillingMachine();
+            }
+        }
+
+        private void EnsureTechButtons()
+        {
+            int count = _controller.TechCatalog != null
+                ? _controller.TechCatalog.Count
+                : 0;
+            if (_techButtons.Count == count)
+            {
+                return;
+            }
+
+            _techContainer.Clear();
+            _techButtons.Clear();
+
+            _researchLabel = new Label();
+            _researchLabel.pickingMode = PickingMode.Ignore;
+            _researchLabel.style.fontSize = 13f;
+            _researchLabel.style.color = new StyleColor(new Color32(220, 200, 160, 255));
+            _researchLabel.style.marginBottom = 6f;
+            ApplyFont(_researchLabel);
+            _techContainer.Add(_researchLabel);
+
+            for (int i = 0; i < count; i++)
+            {
+                var button = new Button();
+                button.pickingMode = PickingMode.Ignore;
+                button.style.height = 30f;
+                button.style.marginTop = 4f;
+                button.style.fontSize = 12f;
+                button.style.backgroundColor = new StyleColor(
+                    new Color32(70, 62, 48, 255));
+                button.style.color = new StyleColor(
+                    new Color32(235, 225, 200, 255));
+                button.style.borderLeftWidth = 1f;
+                button.style.borderRightWidth = 1f;
+                button.style.borderTopWidth = 1f;
+                button.style.borderBottomWidth = 1f;
+                button.style.borderLeftColor = new StyleColor(
+                    new Color32(176, 141, 87, 255));
+                button.style.borderRightColor = new StyleColor(
+                    new Color32(176, 141, 87, 255));
+                button.style.borderTopColor = new StyleColor(
+                    new Color32(176, 141, 87, 255));
+                button.style.borderBottomColor = new StyleColor(
+                    new Color32(176, 141, 87, 255));
+                ApplyFont(button);
+                _techContainer.Add(button);
+                _techButtons.Add(button);
+            }
+        }
+
+        private void UpdateResearchUi()
+        {
+            EnsureTechButtons();
+            int player = _controller.ActiveOwnerPlayer;
+            int current = _controller.Research.GetCurrentTechIndex(player);
+            int count = _controller.TechCatalog.Count;
+
+            if (current >= 0)
+            {
+                TechDefinition active = _controller.TechCatalog.Get(current);
+                _researchLabel.text =
+                    $"Researching: {active.DisplayName} "
+                    + $"{_controller.Research.GetProgress(player) * 100f:0}%";
+            }
+            else
+            {
+                _researchLabel.text = "Research: choose a technology";
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                TechDefinition tech = _controller.TechCatalog.Get(i);
+                bool researched = _controller.Research.IsResearched(player, i);
+                bool prerequisites = _controller.Research.ArePrerequisitesResearched(
+                    player,
+                    i);
+                bool available = _controller.Research.CanStartResearch(
+                    _controller.World,
+                    player,
+                    i);
+
+                string status;
+                if (researched)
+                {
+                    status = "done";
+                }
+                else if (!prerequisites)
+                {
+                    status = "locked";
+                }
+                else if (current == i)
+                {
+                    status = $"{_controller.Research.GetProgress(player) * 100f:0}%";
+                }
+                else
+                {
+                    status = $"{tech.GoldCost}g / {tech.MetalCost}m";
+                }
+
+                Button button = _techButtons[i];
+                button.text = $"{tech.Branch}: {tech.DisplayName} ({status})";
+                button.style.color = new StyleColor(
+                    researched
+                        ? new Color32(130, 200, 130, 255)
+                        : available
+                            ? new Color32(240, 220, 170, 255)
+                            : new Color32(150, 150, 150, 255));
             }
         }
 
@@ -444,7 +577,7 @@ namespace PvpRts.Game.Terrain
 
                 _modeOptions.text = options;
                 _modeHint.text = buildIndex < 0
-                    ? "Choose a building type: 1 or 2."
+                    ? "Choose a building type: 1-4."
                     : "LMB place · B/Esc cancel";
             }
             else
@@ -709,6 +842,11 @@ namespace PvpRts.Game.Terrain
             _lastSelection = view;
             _lastCellX = _controller.SelectedCellX;
             _lastCellY = _controller.SelectedCellY;
+            if (_techContainer != null)
+            {
+                _techContainer.style.display = DisplayStyle.None;
+            }
+
             if (view == null)
             {
                 if (_controller.HasSelectedCell)
@@ -719,6 +857,7 @@ namespace PvpRts.Game.Terrain
                 {
                     _detailsPanel.style.display = DisplayStyle.None;
                     _trainButton.style.display = DisplayStyle.None;
+                    _techContainer.style.display = DisplayStyle.None;
                 }
 
                 return;
@@ -868,6 +1007,18 @@ namespace PvpRts.Game.Terrain
                 _trainButton.text = "Train Infantry (35g / 25m)";
                 _trainButton.style.display = DisplayStyle.Flex;
             }
+            else if (building.Type == BuildingType.Hangar)
+            {
+                _actionBuildingType = BuildingType.Hangar;
+                _trainButton.text = "Produce Drilling Machine (120g / 80m)";
+                _trainButton.style.display = DisplayStyle.Flex;
+            }
+            else if (building.Type == BuildingType.ScienceCenter)
+            {
+                _trainButton.style.display = DisplayStyle.None;
+                _techContainer.style.display = DisplayStyle.Flex;
+                UpdateResearchUi();
+            }
             else
             {
                 _trainButton.style.display = DisplayStyle.None;
@@ -881,29 +1032,50 @@ namespace PvpRts.Game.Terrain
                 return false;
             }
 
-            return Contains(_instance._topBar, screenPoint)
-                || Contains(_instance._minimap, screenPoint)
-                || Contains(_instance._modePanel, screenPoint)
-                || Contains(_instance._detailsPanel, screenPoint);
+            Vector2 panelPoint = ToPanelPoint(screenPoint);
+            return Contains(_instance._topBar, panelPoint)
+                || Contains(_instance._minimap, panelPoint)
+                || Contains(_instance._modePanel, panelPoint)
+                || Contains(_instance._detailsPanel, panelPoint);
         }
 
         public static bool TryHandleUiClick(Vector2 screenPoint)
         {
-            if (_instance == null
-                || _instance._trainButton == null
-                || _instance._trainButton.style.display.value
-                    == DisplayStyle.None)
+            if (_instance == null)
             {
                 return false;
             }
 
-            if (!_instance._trainButton.worldBound.Contains(screenPoint))
+            Vector2 panelPoint = ToPanelPoint(screenPoint);
+            if (_instance._techContainer != null
+                && _instance._techContainer.style.display.value
+                    == DisplayStyle.Flex)
+            {
+                for (int i = 0; i < _instance._techButtons.Count; i++)
+                {
+                    if (_instance._techButtons[i].worldBound.Contains(panelPoint))
+                    {
+                        _instance._controller.TryStartResearch(i);
+                        return true;
+                    }
+                }
+            }
+
+            if (_instance._trainButton == null
+                || _instance._trainButton.style.display.value
+                    == DisplayStyle.None
+                || !_instance._trainButton.worldBound.Contains(panelPoint))
             {
                 return false;
             }
 
             _instance.OnTrainClicked();
             return true;
+        }
+
+        private static Vector2 ToPanelPoint(Vector2 screenPoint)
+        {
+            return new Vector2(screenPoint.x, Screen.height - screenPoint.y);
         }
 
         private static bool Contains(VisualElement element, Vector2 screenPoint)

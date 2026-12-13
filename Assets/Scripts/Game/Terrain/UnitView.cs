@@ -49,8 +49,17 @@ namespace PvpRts.Game.Terrain
             unitObject.transform.SetParent(parent, false);
 
             bool isInfantry = type == UnitType.Infantry;
-            float bodyHeight = isInfantry ? InfantryBodyHeight : WorkerBodyHeight;
-            float bodyWidth = isInfantry ? 1.4f : 1.8f;
+            bool isMachine = type == UnitType.DrillingMachine;
+            float bodyHeight = isInfantry
+                ? InfantryBodyHeight
+                : isMachine
+                    ? 2.2f
+                    : WorkerBodyHeight;
+            float bodyWidth = isInfantry
+                ? 1.4f
+                : isMachine
+                    ? 3.2f
+                    : 1.8f;
             unitObject.transform.localScale = new Vector3(bodyWidth, bodyHeight, bodyWidth);
 
             MeshRenderer renderer = unitObject.GetComponent<MeshRenderer>();
@@ -59,9 +68,20 @@ namespace PvpRts.Game.Terrain
                 renderer.sharedMaterial = material;
             }
 
-            UnitView view = isInfantry
-                ? unitObject.AddComponent<DwarfInfantryView>()
-                : (UnitView)unitObject.AddComponent<DwarfMinerView>();
+            UnitView view;
+            if (isInfantry)
+            {
+                view = unitObject.AddComponent<DwarfInfantryView>();
+            }
+            else if (isMachine)
+            {
+                view = unitObject.AddComponent<DrillingMachineView>();
+            }
+            else
+            {
+                view = unitObject.AddComponent<DwarfMinerView>();
+            }
+
             view.UnitId = unitId;
             view.Kind = type;
             view._ownerPlayer = ownerPlayer;

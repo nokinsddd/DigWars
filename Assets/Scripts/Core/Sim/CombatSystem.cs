@@ -122,12 +122,18 @@ namespace PvpRts.Core.Sim
                 return;
             }
 
+            int attackRange = world.Modifiers.GetAttackRange(
+                unit.OwnerPlayer,
+                definition.AttackRangeCells);
+            int attackDamage = world.Modifiers.GetAttackDamage(
+                unit.OwnerPlayer,
+                definition.AttackDamage);
             int distance = TerrainHex.Distance(
                 unit.CellX,
                 unit.CellY,
                 target.CellX,
                 target.CellY);
-            if (distance <= definition.AttackRangeCells)
+            if (distance <= attackRange)
             {
                 ref UnitState attacker = ref world.GetUnitRef(unit.Id);
                 attacker.Activity = UnitActivity.Attacking;
@@ -138,7 +144,7 @@ namespace PvpRts.Core.Sim
 
                 if (unit.AttackCooldown <= 0f)
                 {
-                    DealDamage(world, unit, unit.Order.Target, definition.AttackDamage);
+                    DealDamage(world, unit, unit.Order.Target, attackDamage);
                     attacker.AttackCooldown = definition.AttackCooldownSeconds;
                 }
 
@@ -260,12 +266,15 @@ namespace PvpRts.Core.Sim
                 path,
                 definition.MoveSpeedCellsPerSecond);
 
+            int attackRange = world.Modifiers.GetAttackRange(
+                unit.OwnerPlayer,
+                definition.AttackRangeCells);
             int distance = TerrainHex.Distance(
                 unit.CellX,
                 unit.CellY,
                 targetX,
                 targetY);
-            if (distance <= definition.AttackRangeCells)
+            if (distance <= attackRange)
             {
                 unit.Activity = UnitActivity.Attacking;
                 unit.MoveProgress = 0f;
@@ -284,10 +293,13 @@ namespace PvpRts.Core.Sim
             UnitState unit,
             UnitDefinition definition)
         {
+            int attackRange = world.Modifiers.GetAttackRange(
+                unit.OwnerPlayer,
+                definition.AttackRangeCells);
             if (!TryFindNearestEnemyInRange(
                     world,
                     unit,
-                    definition.AttackRangeCells,
+                    attackRange,
                     out EntityId target))
             {
                 if (unit.Activity == UnitActivity.Attacking)
@@ -313,7 +325,10 @@ namespace PvpRts.Core.Sim
                 return;
             }
 
-            DealDamage(world, unit, target, definition.AttackDamage);
+            int attackDamage = world.Modifiers.GetAttackDamage(
+                unit.OwnerPlayer,
+                definition.AttackDamage);
+            DealDamage(world, unit, target, attackDamage);
             attacker.AttackCooldown = definition.AttackCooldownSeconds;
         }
 

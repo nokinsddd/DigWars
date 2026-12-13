@@ -69,7 +69,8 @@ namespace PvpRts.Core.Sim
                     continue;
                 }
 
-                if (_designations != null && _designations.HasCompatibleDesignation(snapshot))
+                if (_designations != null
+                    && _designations.HasCompatibleDesignation(world, snapshot))
                 {
                     continue;
                 }

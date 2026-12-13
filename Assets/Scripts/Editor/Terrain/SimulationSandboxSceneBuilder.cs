@@ -1,4 +1,5 @@
 using PvpRts.Core.Sim;
+using PvpRts.Core.Tech;
 using PvpRts.Game.Bootstrap;
 using PvpRts.Game.Data;
 using PvpRts.Game.Terrain;
@@ -31,6 +32,14 @@ namespace PvpRts.Editor.Terrain
             "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfBarracks.asset";
         private const string GeneratorDefinitionPath =
             "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfGenerator.asset";
+        private const string ScienceCenterDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfScienceCenter.asset";
+        private const string HangarDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfHangar.asset";
+        private const string DrillingMachineDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfDrillingMachine.asset";
+        private const string TechTreePath =
+            "Assets/Data/Factions/Dwarves/Tech/SO_TechTree.asset";
         private const string EconomySettingsPath =
             "Assets/Data/Economy/SO_Economy.asset";
         private const string RuntimeThemePath =
@@ -83,6 +92,11 @@ namespace PvpRts.Editor.Terrain
                 EnsureBarracksDefinition(),
                 EnsureEconomySettings());
             controller.SetGeneratorDefinition(EnsureGeneratorDefinition());
+            controller.SetAdvancedDefinitions(
+                EnsureScienceCenterDefinition(),
+                EnsureHangarDefinition(),
+                EnsureDrillingMachineDefinition(),
+                EnsureTechTree());
 
             Vector3 focus = controller.GetFirstSpawnWorldPosition();
             float size = 35f;
@@ -354,6 +368,192 @@ namespace PvpRts.Editor.Terrain
                 energyProduction: 50);
         }
 
+        private static BuildingDefinitionAsset EnsureScienceCenterDefinition()
+        {
+            return EnsureBuildingDefinition(
+                ScienceCenterDefinitionPath,
+                "building.dwarf_science_center",
+                BuildingType.ScienceCenter,
+                maxHealth: 500f,
+                isDropOff: false,
+                bufferCapacity: 0,
+                conversionPerSecond: 0f,
+                goldCost: 150,
+                metalCost: 100,
+                buildSeconds: 20f,
+                energyConsumption: 10,
+                sightRadiusCells: 6f);
+        }
+
+        private static BuildingDefinitionAsset EnsureHangarDefinition()
+        {
+            return EnsureBuildingDefinition(
+                HangarDefinitionPath,
+                "building.dwarf_hangar",
+                BuildingType.Hangar,
+                maxHealth: 700f,
+                isDropOff: false,
+                bufferCapacity: 0,
+                conversionPerSecond: 0f,
+                goldCost: 200,
+                metalCost: 100,
+                buildSeconds: 25f,
+                energyConsumption: 10);
+        }
+
+        private static UnitDefinitionAsset EnsureDrillingMachineDefinition()
+        {
+            UnitDefinitionAsset definition =
+                AssetDatabase.LoadAssetAtPath<UnitDefinitionAsset>(
+                    DrillingMachineDefinitionPath);
+            if (definition == null)
+            {
+                EnsureFolder("Assets/Data");
+                EnsureFolder("Assets/Data/Factions");
+                EnsureFolder("Assets/Data/Factions/Dwarves");
+                EnsureFolder("Assets/Data/Factions/Dwarves/Units");
+                definition = ScriptableObject.CreateInstance<UnitDefinitionAsset>();
+                AssetDatabase.CreateAsset(definition, DrillingMachineDefinitionPath);
+            }
+
+            var serialized = new SerializedObject(definition);
+            serialized.FindProperty("_id").stringValue =
+                "unit.dwarf_drilling_machine";
+            serialized.FindProperty("_type").intValue =
+                (int)UnitType.DrillingMachine;
+            serialized.FindProperty("_maxHealth").floatValue = 250f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 1.5f;
+            serialized.FindProperty("_radiusCells").floatValue = 0.6f;
+            serialized.FindProperty("_cargoCapacity").intValue = 60;
+            serialized.FindProperty("_canDig").boolValue = true;
+            serialized.FindProperty("_goldCost").intValue = 120;
+            serialized.FindProperty("_metalCost").intValue = 80;
+            serialized.FindProperty("_productionSeconds").floatValue = 15f;
+            serialized.FindProperty("_buildPower").floatValue = 2f;
+            serialized.FindProperty("_attackDamage").intValue = 0;
+            serialized.FindProperty("_attackRangeCells").intValue = 0;
+            serialized.FindProperty("_attackCooldownSeconds").floatValue = 0f;
+            serialized.FindProperty("_sightRadiusCells").floatValue = 5f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(definition);
+            AssetDatabase.SaveAssets();
+            return definition;
+        }
+
+        private static TechTreeAsset EnsureTechTree()
+        {
+            TechTreeAsset tree = AssetDatabase.LoadAssetAtPath<TechTreeAsset>(
+                TechTreePath);
+            if (tree == null)
+            {
+                EnsureFolder("Assets/Data");
+                EnsureFolder("Assets/Data/Factions");
+                EnsureFolder("Assets/Data/Factions/Dwarves");
+                EnsureFolder("Assets/Data/Factions/Dwarves/Tech");
+                tree = ScriptableObject.CreateInstance<TechTreeAsset>();
+                AssetDatabase.CreateAsset(tree, TechTreePath);
+            }
+
+            var serialized = new SerializedObject(tree);
+            SerializedProperty techs = serialized.FindProperty("_techs");
+            techs.arraySize = 4;
+            SetTech(
+                techs,
+                0,
+                "tech.dwarf_steam_drills",
+                "Steam Drills",
+                "Steam-driven drills extract ore faster.",
+                TechBranch.Drilling,
+                100,
+                50,
+                30f,
+                null,
+                TechEffectType.MiningSpeedMultiplier,
+                0.5f);
+            SetTech(
+                techs,
+                1,
+                "tech.dwarf_cargo_racks",
+                "Cargo Racks",
+                "Reinforced racks increase worker cargo capacity.",
+                TechBranch.Drilling,
+                150,
+                75,
+                45f,
+                "tech.dwarf_steam_drills",
+                TechEffectType.CargoCapacityBonus,
+                15f);
+            SetTech(
+                techs,
+                2,
+                "tech.dwarf_rifled_bores",
+                "Rifled Bores",
+                "Rifled barrels increase infantry damage.",
+                TechBranch.Siege,
+                100,
+                75,
+                30f,
+                null,
+                TechEffectType.AttackDamageBonus,
+                6f);
+            SetTech(
+                techs,
+                3,
+                "tech.dwarf_long_barrels",
+                "Long Barrels",
+                "Longer barrels increase infantry attack range.",
+                TechBranch.Siege,
+                150,
+                100,
+                45f,
+                "tech.dwarf_rifled_bores",
+                TechEffectType.AttackRangeBonus,
+                1f);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(tree);
+            AssetDatabase.SaveAssets();
+            return tree;
+        }
+
+        private static void SetTech(
+            SerializedProperty techs,
+            int index,
+            string id,
+            string displayName,
+            string description,
+            TechBranch branch,
+            int gold,
+            int metal,
+            float seconds,
+            string prerequisite,
+            TechEffectType effectType,
+            float effectValue)
+        {
+            SerializedProperty tech = techs.GetArrayElementAtIndex(index);
+            tech.FindPropertyRelative("Id").stringValue = id;
+            tech.FindPropertyRelative("DisplayName").stringValue = displayName;
+            tech.FindPropertyRelative("Description").stringValue = description;
+            tech.FindPropertyRelative("Branch").intValue = (int)branch;
+            tech.FindPropertyRelative("GoldCost").intValue = gold;
+            tech.FindPropertyRelative("MetalCost").intValue = metal;
+            tech.FindPropertyRelative("ResearchSeconds").floatValue = seconds;
+
+            SerializedProperty prerequisites =
+                tech.FindPropertyRelative("Prerequisites");
+            prerequisites.arraySize = string.IsNullOrEmpty(prerequisite) ? 0 : 1;
+            if (!string.IsNullOrEmpty(prerequisite))
+            {
+                prerequisites.GetArrayElementAtIndex(0).stringValue =
+                    prerequisite;
+            }
+
+            SerializedProperty effects = tech.FindPropertyRelative("Effects");
+            effects.arraySize = 1;
+            SerializedProperty effect = effects.GetArrayElementAtIndex(0);
+            effect.FindPropertyRelative("Type").intValue = (int)effectType;
+            effect.FindPropertyRelative("Value").floatValue = effectValue;
+        }
+
         private static BuildingDefinitionAsset EnsureBuildingDefinition(
             string path,
             string id,
@@ -366,7 +566,8 @@ namespace PvpRts.Editor.Terrain
             int metalCost,
             float buildSeconds,
             int energyProduction = 0,
-            int energyConsumption = 0)
+            int energyConsumption = 0,
+            float sightRadiusCells = -1f)
         {
             BuildingDefinitionAsset definition =
                 AssetDatabase.LoadAssetAtPath<BuildingDefinitionAsset>(path);
@@ -392,6 +593,12 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_buildSeconds").floatValue = buildSeconds;
             serialized.FindProperty("_energyProduction").intValue = energyProduction;
             serialized.FindProperty("_energyConsumption").intValue = energyConsumption;
+            if (sightRadiusCells >= 0f)
+            {
+                serialized.FindProperty("_sightRadiusCells").floatValue =
+                    sightRadiusCells;
+            }
+
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             EditorUtility.SetDirty(definition);
