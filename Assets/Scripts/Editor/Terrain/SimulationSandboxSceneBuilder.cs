@@ -84,12 +84,6 @@ namespace PvpRts.Editor.Terrain
                 EnsureEconomySettings());
             controller.SetGeneratorDefinition(EnsureGeneratorDefinition());
 
-            var hudObject = new GameObject("Simulation HUD");
-            var document = hudObject.AddComponent<UIDocument>();
-            document.panelSettings = EnsurePanelSettings();
-            var hud = hudObject.AddComponent<SimulationHud>();
-            hud.Configure(controller);
-
             Vector3 focus = controller.GetFirstSpawnWorldPosition();
             float size = 35f;
             Vector3 cameraPosition = focus + new Vector3(35f, 55f, -35f);
@@ -110,6 +104,13 @@ namespace PvpRts.Editor.Terrain
             var input = cameraObject.AddComponent<SimulationInputRouter>();
             input.Configure(controller, camera);
             input.SetZoomRange(15f, 1200f);
+
+            var hudObject = new GameObject("Simulation HUD");
+            var document = hudObject.AddComponent<UIDocument>();
+            document.panelSettings = EnsurePanelSettings();
+            var hud = hudObject.AddComponent<SimulationHud>();
+            hud.Configure(controller);
+            hud.SetInputRouter(input);
 
             RenderSettings.ambientLight = new Color(0.35f, 0.33f, 0.3f);
 

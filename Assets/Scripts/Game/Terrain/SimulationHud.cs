@@ -14,6 +14,7 @@ namespace PvpRts.Game.Terrain
     public sealed class SimulationHud : MonoBehaviour
     {
         [SerializeField] private SimulationSandboxController _controller;
+        [SerializeField] private SimulationInputRouter _inputRouter;
 
         private Label _goldLabel;
         private Label _metalLabel;
@@ -22,6 +23,10 @@ namespace PvpRts.Game.Terrain
         private Label _timerLabel;
         private VisualElement _minimap;
         private VisualElement _detailsPanel;
+        private VisualElement _modePanel;
+        private Label _modeTitle;
+        private Label _modeOptions;
+        private Label _modeHint;
         private Label _detailsTitle;
         private Label _detailsRole;
         private Label _detailsHp;
@@ -40,12 +45,19 @@ namespace PvpRts.Game.Terrain
         private int _lastUnits = -1;
         private int _lastCap = -1;
         private int _lastSecond = -1;
+        private int _lastMode = -1;
+        private int _lastBuildIndex = -2;
         private Font _font;
         private UnityEngine.TextCore.Text.FontAsset _fontAsset;
 
         public void Configure(SimulationSandboxController controller)
         {
             _controller = controller;
+        }
+
+        public void SetInputRouter(SimulationInputRouter inputRouter)
+        {
+            _inputRouter = inputRouter;
         }
 
         private void Start()
@@ -98,6 +110,8 @@ namespace PvpRts.Game.Terrain
                 _detailsTimer = 0.1f;
                 UpdateDetails();
             }
+
+            UpdateModeUi();
         }
 
         private void BuildUi()
@@ -148,6 +162,61 @@ namespace PvpRts.Game.Terrain
             _timerLabel.style.color = new StyleColor(new Color32(235, 225, 205, 255));
             ApplyFont(_timerLabel);
             topBar.Add(_timerLabel);
+
+            _modePanel = new VisualElement();
+            _modePanel.pickingMode = PickingMode.Ignore;
+            _modePanel.style.position = Position.Absolute;
+            _modePanel.style.left = 0f;
+            _modePanel.style.right = 0f;
+            _modePanel.style.top = 66f;
+            _modePanel.style.alignItems = Align.Center;
+            _modePanel.style.display = DisplayStyle.None;
+
+            var modeBox = new VisualElement();
+            modeBox.pickingMode = PickingMode.Ignore;
+            modeBox.style.width = 540f;
+            modeBox.style.paddingLeft = 16f;
+            modeBox.style.paddingRight = 16f;
+            modeBox.style.paddingTop = 10f;
+            modeBox.style.paddingBottom = 10f;
+            modeBox.style.backgroundColor = new Color(0.09f, 0.086f, 0.078f, 0.96f);
+            modeBox.style.borderLeftWidth = 2f;
+            modeBox.style.borderRightWidth = 2f;
+            modeBox.style.borderTopWidth = 2f;
+            modeBox.style.borderBottomWidth = 2f;
+            modeBox.style.borderLeftColor = new StyleColor(new Color32(255, 185, 90, 255));
+            modeBox.style.borderRightColor = new StyleColor(new Color32(255, 185, 90, 255));
+            modeBox.style.borderTopColor = new StyleColor(new Color32(255, 185, 90, 255));
+            modeBox.style.borderBottomColor = new StyleColor(new Color32(255, 185, 90, 255));
+            _modePanel.Add(modeBox);
+
+            _modeTitle = new Label();
+            _modeTitle.pickingMode = PickingMode.Ignore;
+            _modeTitle.style.fontSize = 18f;
+            _modeTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
+            _modeTitle.style.color = new StyleColor(new Color32(255, 185, 90, 255));
+            _modeTitle.style.marginBottom = 6f;
+            ApplyFont(_modeTitle);
+            modeBox.Add(_modeTitle);
+
+            _modeOptions = new Label();
+            _modeOptions.pickingMode = PickingMode.Ignore;
+            _modeOptions.style.fontSize = 15f;
+            _modeOptions.style.whiteSpace = WhiteSpace.Normal;
+            _modeOptions.style.color = new StyleColor(new Color32(235, 225, 205, 255));
+            _modeOptions.style.marginBottom = 6f;
+            ApplyFont(_modeOptions);
+            modeBox.Add(_modeOptions);
+
+            _modeHint = new Label();
+            _modeHint.pickingMode = PickingMode.Ignore;
+            _modeHint.style.fontSize = 13f;
+            _modeHint.style.whiteSpace = WhiteSpace.Normal;
+            _modeHint.style.color = new StyleColor(new Color32(170, 165, 155, 255));
+            ApplyFont(_modeHint);
+            modeBox.Add(_modeHint);
+
+            root.Add(_modePanel);
 
             _minimap = new VisualElement();
             _minimap.pickingMode = PickingMode.Ignore;
@@ -264,6 +333,68 @@ namespace PvpRts.Game.Terrain
             if (_font != null)
             {
                 element.style.unityFont = _font;
+            }
+        }
+
+        private void UpdateModeUi()
+        {
+            if (_inputRouter == null)
+            {
+                _modePanel.style.display = DisplayStyle.None;
+                _lastMode = 0;
+                return;
+            }
+
+            int mode = _inputRouter.IsBuildMode
+                ? 1
+                : _inputRouter.IsDigMode
+                    ? 2
+                    : 0;
+
+            if (mode == 0)
+            {
+                _modePanel.style.display = DisplayStyle.None;
+                _lastMode = 0;
+                return;
+            }
+
+            int buildIndex = _inputRouter.SelectedBuildIndex;
+            if (mode == _lastMode && buildIndex == _lastBuildIndex)
+            {
+                return;
+            }
+
+            _lastMode = mode;
+            _lastBuildIndex = buildIndex;
+            _modePanel.style.display = DisplayStyle.Flex;
+
+            if (mode == 1)
+            {
+                _modeTitle.text = "BUILD MODE";
+                string options = "";
+                for (int i = 0; i < _controller.BuildableCount; i++)
+                {
+                    if (i > 0)
+                    {
+                        options += "\n";
+                    }
+
+                    options += (i == buildIndex ? "▶ " : "   ")
+                        + (i + 1) + ". "
+                        + _controller.GetBuildableDescription(i);
+                }
+
+                _modeOptions.text = options;
+                _modeHint.text = buildIndex < 0
+                    ? "Choose a building type: 1 or 2."
+                    : "LMB place · B/Esc cancel";
+            }
+            else
+            {
+                _modeTitle.text = "DIG MODE";
+                _modeOptions.text = "";
+                _modeHint.text =
+                    "Click or hold LMB to mark cells. Click a marked cell to clear it. X/Esc exit.";
             }
         }
 

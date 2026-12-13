@@ -348,6 +348,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: PvpRts.Game::PvpRts.Game.Terrain.SimulationHud
   _controller: {fileID: 510002822}
+  _inputRouter: {fileID: 252855815}
 --- !u!114 &2083360092
 MonoBehaviour:
   m_ObjectHideFlags: 0

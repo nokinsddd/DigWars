@@ -698,6 +698,19 @@ namespace PvpRts.Game.Terrain
             }
         }
 
+        public string GetBuildableDescription(int index)
+        {
+            BuildingDefinitionAsset asset = GetBuildableDefinition(
+                GetBuildableType(index));
+            if (asset == null)
+            {
+                return GetBuildableName(index);
+            }
+
+            BuildingDefinition definition = asset.ToDefinition();
+            return $"{GetBuildableName(index)} — {definition.GoldCost}g / {definition.MetalCost}m";
+        }
+
         public void ShowBuildPreview(BuildingType type, Vector3 worldPoint)
         {
             BuildingDefinitionAsset definition = GetBuildableDefinition(type);
