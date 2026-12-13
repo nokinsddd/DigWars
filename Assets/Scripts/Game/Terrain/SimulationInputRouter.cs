@@ -10,6 +10,8 @@ namespace PvpRts.Game.Terrain
     [DisallowMultipleComponent]
     public sealed class SimulationInputRouter : MonoBehaviour
     {
+        private const float ClickThresholdSqr = 36f;
+
         [SerializeField] private SimulationSandboxController _controller;
         [SerializeField] private Camera _camera;
         [SerializeField] private float _panSpeed = 90f;
@@ -23,6 +25,7 @@ namespace PvpRts.Game.Terrain
         private bool _draggingDig;
         private Vector2 _digStartScreen;
         private Vector2 _digEndScreen;
+        private Vector3 _digStartWorldPoint;
         private bool _draggingCancel;
         private Vector2 _cancelStartScreen;
         private Vector2 _cancelEndScreen;
@@ -232,7 +235,8 @@ namespace PvpRts.Game.Terrain
             if (_draggingSelection && mouse.leftButton.wasReleasedThisFrame)
             {
                 _selectionEndScreen = mouse.position.ReadValue();
-                bool isClick = (_selectionEndScreen - _selectionStartScreen).sqrMagnitude < 36f;
+                bool isClick = (_selectionEndScreen - _selectionStartScreen).sqrMagnitude
+                    < ClickThresholdSqr;
                 _draggingSelection = false;
                 _controller.HideSelectionDrag();
 
@@ -275,13 +279,14 @@ namespace PvpRts.Game.Terrain
 
             if (_draggingDig && mouse.leftButton.wasReleasedThisFrame)
             {
+                _digEndScreen = mouse.position.ReadValue();
                 EndDigDrag();
             }
         }
 
         private void BeginDigDrag(Mouse mouse)
         {
-            if (!TryGetGroundPoint(mouse, out _))
+            if (!TryGetGroundPoint(mouse, out _digStartWorldPoint))
             {
                 SimulationDebug.Warn("Dig drag: no terrain cell under cursor");
                 return;
@@ -307,9 +312,19 @@ namespace PvpRts.Game.Terrain
                 return;
             }
 
+            bool isClick = (_digEndScreen - _digStartScreen).sqrMagnitude
+                < ClickThresholdSqr;
             _draggingDig = false;
-            _controller.DesignateDigArea(_digStartScreen, _digEndScreen);
             _controller.HideDigDrag();
+
+            if (isClick)
+            {
+                int added = _controller.DesignateDigCell(_digStartWorldPoint);
+                SimulationDebug.Log($"Dig click finished: +{added} cell");
+                return;
+            }
+
+            _controller.DesignateDigArea(_digStartScreen, _digEndScreen);
             SimulationDebug.Log("Dig drag finished");
         }
 

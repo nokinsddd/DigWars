@@ -648,6 +648,37 @@ namespace PvpRts.Game.Terrain
             return added;
         }
 
+        public int DesignateDigCell(Vector3 worldPoint)
+        {
+            TerrainGrid grid = Grid;
+            if (grid == null
+                || !TryGetCell(worldPoint, out int cellX, out int cellY))
+            {
+                SimulationDebug.Warn("DIG click ignored: no cell under cursor");
+                return 0;
+            }
+
+            if (!grid.IsDiggable(cellX, cellY))
+            {
+                SimulationDebug.Warn(
+                    $"DIG click ignored: cell ({cellX}, {cellY}) is not diggable");
+                return 0;
+            }
+
+            _areaBuffer.Clear();
+            _areaBuffer.Add(grid.IndexOf(cellX, cellY));
+            int ownerPlayer = _primaryView != null
+                ? _primaryView.OwnerPlayer
+                : _activeOwnerPlayer;
+            int added = _designationSystem.DesignateCells(ownerPlayer, _areaBuffer);
+            _lastDesignationVersion = -1;
+            RefreshDigOverlayIfNeeded();
+
+            SimulationDebug.Log(
+                $"Dig designation P{ownerPlayer + 1}: +{added} cell ({cellX}, {cellY}), {_designationSystem.DesignationCount} total");
+            return added;
+        }
+
         public int CancelDigArea(Vector2 screenStart, Vector2 screenEnd)
         {
             HideCancelDrag();
