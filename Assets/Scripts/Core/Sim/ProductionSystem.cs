@@ -89,7 +89,8 @@ namespace PvpRts.Core.Sim
 
             ref BuildingState building = ref world.GetBuildingRef(buildingId);
             if (building.ProductionUnitDefinitionIndex >= 0
-                && building.ProductionQueued >= MaxQueued)
+                && (building.ProductionUnitDefinitionIndex != unitIndex
+                    || building.ProductionQueued >= MaxQueued))
             {
                 return false;
             }
@@ -186,7 +187,8 @@ namespace PvpRts.Core.Sim
             return (buildingType == BuildingType.MainBase && unitType == UnitType.Worker)
                 || (buildingType == BuildingType.Barracks && unitType == UnitType.Infantry)
                 || (buildingType == BuildingType.Hangar
-                    && unitType == UnitType.DrillingMachine);
+                    && (unitType == UnitType.DrillingMachine
+                        || unitType == UnitType.SteamWalker));
         }
 
         private int CountPendingUnits(World world, int player)

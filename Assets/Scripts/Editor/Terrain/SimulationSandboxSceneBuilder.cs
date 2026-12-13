@@ -38,6 +38,8 @@ namespace PvpRts.Editor.Terrain
             "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfHangar.asset";
         private const string DrillingMachineDefinitionPath =
             "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfDrillingMachine.asset";
+        private const string SteamWalkerDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfSteamWalker.asset";
         private const string TechTreePath =
             "Assets/Data/Factions/Dwarves/Tech/SO_TechTree.asset";
         private const string EconomySettingsPath =
@@ -97,6 +99,7 @@ namespace PvpRts.Editor.Terrain
                 EnsureHangarDefinition(),
                 EnsureDrillingMachineDefinition(),
                 EnsureTechTree());
+            controller.SetSteamWalkerDefinition(EnsureSteamWalkerDefinition());
 
             Vector3 focus = controller.GetFirstSpawnWorldPosition();
             float size = 35f;
@@ -440,6 +443,44 @@ namespace PvpRts.Editor.Terrain
             return definition;
         }
 
+        private static UnitDefinitionAsset EnsureSteamWalkerDefinition()
+        {
+            UnitDefinitionAsset definition =
+                AssetDatabase.LoadAssetAtPath<UnitDefinitionAsset>(
+                    SteamWalkerDefinitionPath);
+            if (definition == null)
+            {
+                EnsureFolder("Assets/Data");
+                EnsureFolder("Assets/Data/Factions");
+                EnsureFolder("Assets/Data/Factions/Dwarves");
+                EnsureFolder("Assets/Data/Factions/Dwarves/Units");
+                definition = ScriptableObject.CreateInstance<UnitDefinitionAsset>();
+                AssetDatabase.CreateAsset(definition, SteamWalkerDefinitionPath);
+            }
+
+            var serialized = new SerializedObject(definition);
+            serialized.FindProperty("_id").stringValue = "unit.dwarf_steam_walker";
+            serialized.FindProperty("_type").intValue =
+                (int)UnitType.SteamWalker;
+            serialized.FindProperty("_maxHealth").floatValue = 600f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 1.2f;
+            serialized.FindProperty("_radiusCells").floatValue = 0.8f;
+            serialized.FindProperty("_cargoCapacity").intValue = 0;
+            serialized.FindProperty("_canDig").boolValue = false;
+            serialized.FindProperty("_goldCost").intValue = 220;
+            serialized.FindProperty("_metalCost").intValue = 160;
+            serialized.FindProperty("_productionSeconds").floatValue = 28f;
+            serialized.FindProperty("_buildPower").floatValue = 0f;
+            serialized.FindProperty("_attackDamage").intValue = 40;
+            serialized.FindProperty("_attackRangeCells").intValue = 2;
+            serialized.FindProperty("_attackCooldownSeconds").floatValue = 1.8f;
+            serialized.FindProperty("_sightRadiusCells").floatValue = 7f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(definition);
+            AssetDatabase.SaveAssets();
+            return definition;
+        }
+
         private static TechTreeAsset EnsureTechTree()
         {
             TechTreeAsset tree = AssetDatabase.LoadAssetAtPath<TechTreeAsset>(
@@ -456,7 +497,7 @@ namespace PvpRts.Editor.Terrain
 
             var serialized = new SerializedObject(tree);
             SerializedProperty techs = serialized.FindProperty("_techs");
-            techs.arraySize = 4;
+            techs.arraySize = 5;
             SetTech(
                 techs,
                 0,
@@ -509,6 +550,19 @@ namespace PvpRts.Editor.Terrain
                 "tech.dwarf_rifled_bores",
                 TechEffectType.AttackRangeBonus,
                 1f);
+            SetTech(
+                techs,
+                4,
+                "tech.dwarf_steam_walker",
+                "Steam Walker",
+                "Unlocks the Steam Walker in the Hangar.",
+                TechBranch.Siege,
+                250,
+                150,
+                60f,
+                "tech.dwarf_long_barrels",
+                TechEffectType.None,
+                0f);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(tree);
             AssetDatabase.SaveAssets();
@@ -548,10 +602,13 @@ namespace PvpRts.Editor.Terrain
             }
 
             SerializedProperty effects = tech.FindPropertyRelative("Effects");
-            effects.arraySize = 1;
-            SerializedProperty effect = effects.GetArrayElementAtIndex(0);
-            effect.FindPropertyRelative("Type").intValue = (int)effectType;
-            effect.FindPropertyRelative("Value").floatValue = effectValue;
+            effects.arraySize = effectType == TechEffectType.None ? 0 : 1;
+            if (effects.arraySize > 0)
+            {
+                SerializedProperty effect = effects.GetArrayElementAtIndex(0);
+                effect.FindPropertyRelative("Type").intValue = (int)effectType;
+                effect.FindPropertyRelative("Value").floatValue = effectValue;
+            }
         }
 
         private static BuildingDefinitionAsset EnsureBuildingDefinition(
@@ -619,6 +676,10 @@ namespace PvpRts.Editor.Terrain
             EnsureFolder("Assets/Data/Economy");
             settings = ScriptableObject.CreateInstance<EconomySettingsAsset>();
             AssetDatabase.CreateAsset(settings, EconomySettingsPath);
+            var serialized = new SerializedObject(settings);
+            serialized.FindProperty("_startingGold").intValue = 200;
+            serialized.FindProperty("_startingMetal").intValue = 100;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(settings);
             AssetDatabase.SaveAssets();
             return settings;

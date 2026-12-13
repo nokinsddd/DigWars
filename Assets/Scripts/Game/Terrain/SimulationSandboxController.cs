@@ -45,6 +45,7 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private BuildingDefinitionAsset _scienceCenterDefinition;
         [SerializeField] private BuildingDefinitionAsset _hangarDefinition;
         [SerializeField] private UnitDefinitionAsset _drillingMachineDefinition;
+        [SerializeField] private UnitDefinitionAsset _steamWalkerDefinition;
         [SerializeField] private TechTreeAsset _techTree;
         [SerializeField] private EconomySettingsAsset _economySettings;
         [SerializeField] private GameBootstrap _bootstrap;
@@ -107,6 +108,7 @@ namespace PvpRts.Game.Terrain
         private VisionSystem _visionSystem;
         private TechCatalog _techCatalog;
         private ResearchSystem _researchSystem;
+        private int _steamWalkerTechIndex = -1;
         private readonly List<int> _cellSelectionBuffer = new List<int>(1);
         private int _selectedCellX = -1;
         private int _selectedCellY = -1;
@@ -222,6 +224,11 @@ namespace PvpRts.Game.Terrain
             _hangarDefinition = hangar;
             _drillingMachineDefinition = drillingMachine;
             _techTree = techTree;
+        }
+
+        public void SetSteamWalkerDefinition(UnitDefinitionAsset definition)
+        {
+            _steamWalkerDefinition = definition;
         }
 
         public void SetCamera(Camera camera)
@@ -913,6 +920,80 @@ namespace PvpRts.Game.Terrain
             }
 
             return started;
+        }
+
+        private void ApplyStartingResources()
+        {
+            for (int i = 0; i < _map.Spawns.Count; i++)
+            {
+                int player = _map.Spawns[i].PlayerIndex;
+                if (_economySettings.StartingGold > 0)
+                {
+                    World.AddResource(
+                        player,
+                        ResourceType.Gold,
+                        _economySettings.StartingGold);
+                }
+
+                if (_economySettings.StartingMetal > 0)
+                {
+                    World.AddResource(
+                        player,
+                        ResourceType.Metal,
+                        _economySettings.StartingMetal);
+                }
+            }
+        }
+
+        public bool TryQueueSteamWalker()
+        {
+            int player = _activeOwnerPlayer;
+            if (_steamWalkerTechIndex < 0
+                || _researchSystem == null
+                || !_researchSystem.IsResearched(player, _steamWalkerTechIndex))
+            {
+                SimulationDebug.Warn(
+                    "PRODUCE ignored: Steam Walker technology is not researched");
+                return false;
+            }
+
+            EntityId hangar = EntityId.Invalid;
+            for (int i = 0; i < World.BuildingCount; i++)
+            {
+                BuildingState building = World.GetBuildingAt(i);
+                if (building.OwnerPlayer == player
+                    && building.Type == BuildingType.Hangar
+                    && building.IsAlive
+                    && building.IsConstructed)
+                {
+                    hangar = building.Id;
+                    break;
+                }
+            }
+
+            if (!hangar.IsValid)
+            {
+                SimulationDebug.Warn("PRODUCE ignored: no constructed hangar");
+                return false;
+            }
+
+            bool queued = _productionSystem.TryQueueUnit(
+                World,
+                hangar,
+                player,
+                _steamWalkerDefinition.Id);
+            if (queued)
+            {
+                SimulationDebug.Log(
+                    $"Steam Walker production queued for P{player + 1}");
+            }
+            else
+            {
+                SimulationDebug.Warn(
+                    $"PRODUCE rejected: cap, resources or queue limit for P{player + 1}");
+            }
+
+            return queued;
         }
 
         public bool TryQueueDrillingMachine()
@@ -1921,6 +2002,7 @@ namespace PvpRts.Game.Terrain
                 || _scienceCenterDefinition == null
                 || _hangarDefinition == null
                 || _drillingMachineDefinition == null
+                || _steamWalkerDefinition == null
                 || _techTree == null
                 || _economySettings == null)
             {
@@ -1937,12 +2019,14 @@ namespace PvpRts.Game.Terrain
             _map = new TerrainGenerator(CreateConfig()).Generate();
             TerrainGrid grid = _map.Grid;
             _fog = new FogOfWar(grid);
+            ApplyStartingResources();
 
             _catalog = new UnitDefinitionCatalog(new[]
             {
                 _workerDefinition.ToDefinition(),
                 _infantryDefinition.ToDefinition(),
-                _drillingMachineDefinition.ToDefinition()
+                _drillingMachineDefinition.ToDefinition(),
+                _steamWalkerDefinition.ToDefinition()
             });
             _factory = new UnitFactory(_catalog);
             _buildingCatalog = new BuildingDefinitionCatalog(new[]
@@ -1957,6 +2041,8 @@ namespace PvpRts.Game.Terrain
             _buildingFactory = new BuildingFactory(_buildingCatalog);
             _miningRates = _economySettings.ToMiningRates();
             _techCatalog = _techTree.ToCatalog();
+            _steamWalkerTechIndex = _techCatalog.IndexOf(
+                "tech.dwarf_steam_walker");
             _movementPaths = new UnitPathStore(grid.CellCount);
             _digPaths = new UnitPathStore(grid.CellCount);
             _buildPaths = new UnitPathStore(grid.CellCount);

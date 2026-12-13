@@ -50,16 +50,21 @@ namespace PvpRts.Game.Terrain
 
             bool isInfantry = type == UnitType.Infantry;
             bool isMachine = type == UnitType.DrillingMachine;
+            bool isWalker = type == UnitType.SteamWalker;
             float bodyHeight = isInfantry
                 ? InfantryBodyHeight
                 : isMachine
                     ? 2.2f
-                    : WorkerBodyHeight;
+                    : isWalker
+                        ? 4.4f
+                        : WorkerBodyHeight;
             float bodyWidth = isInfantry
                 ? 1.4f
                 : isMachine
                     ? 3.2f
-                    : 1.8f;
+                    : isWalker
+                        ? 4.4f
+                        : 1.8f;
             unitObject.transform.localScale = new Vector3(bodyWidth, bodyHeight, bodyWidth);
 
             MeshRenderer renderer = unitObject.GetComponent<MeshRenderer>();
@@ -76,6 +81,10 @@ namespace PvpRts.Game.Terrain
             else if (isMachine)
             {
                 view = unitObject.AddComponent<DrillingMachineView>();
+            }
+            else if (isWalker)
+            {
+                view = unitObject.AddComponent<SteamWalkerView>();
             }
             else
             {

@@ -180,6 +180,10 @@ namespace PvpRts.Game.Terrain
                 {
                     SelectBuildType(3);
                 }
+                else
+                {
+                    _controller.TryQueueSteamWalker();
+                }
             }
 
             if (keyboard.backspaceKey.wasPressedThisFrame)

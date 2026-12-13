@@ -15,3 +15,5 @@ MonoBehaviour:
   _goldPerSecond: 5
   _metalPerSecond: 10
   _earthDamagePerSecond: 100
+  _startingGold: 200
+  _startingMetal: 100

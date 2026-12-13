@@ -172,5 +172,79 @@ namespace PvpRts.Tests.EditMode.Sim
             UnitState unit = world.GetUnitAt(0);
             Assert.AreEqual(UnitType.DrillingMachine, unit.Type);
         }
+        [Test]
+        public void QueueSteamWalker_FromHangar_ProducesWalker()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var unitCatalog = SimTestData.FullCatalog();
+            var unitFactory = new UnitFactory(unitCatalog);
+            var buildingCatalog = SimTestData.BuildingCatalog();
+            var buildingFactory = new BuildingFactory(buildingCatalog);
+            EntityId hangarId = buildingFactory.CreateBuilding(
+                world,
+                SimTestData.HangarId,
+                0,
+                4,
+                4);
+            world.AddResource(0, ResourceType.Gold, 300);
+            world.AddResource(0, ResourceType.Metal, 200);
+            var system = new ProductionSystem(
+                grid,
+                unitCatalog,
+                unitFactory,
+                unitCap: 10);
+
+            Assert.IsTrue(system.TryQueueUnit(
+                world,
+                hangarId,
+                0,
+                SimTestData.SteamWalkerId));
+            Assert.AreEqual(80, world.GetResource(0, ResourceType.Gold));
+            Assert.AreEqual(40, world.GetResource(0, ResourceType.Metal));
+
+            for (int i = 0; i < 580; i++)
+            {
+                system.Tick(world);
+            }
+
+            Assert.AreEqual(1, world.CountUnits(0));
+            UnitState unit = world.GetUnitAt(0);
+            Assert.AreEqual(UnitType.SteamWalker, unit.Type);
+        }
+        [Test]
+        public void QueueDifferentUnitWhileProducing_IsRejected()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var unitCatalog = SimTestData.FullCatalog();
+            var unitFactory = new UnitFactory(unitCatalog);
+            var buildingCatalog = SimTestData.BuildingCatalog();
+            var buildingFactory = new BuildingFactory(buildingCatalog);
+            EntityId hangarId = buildingFactory.CreateBuilding(
+                world,
+                SimTestData.HangarId,
+                0,
+                4,
+                4);
+            world.AddResource(0, ResourceType.Gold, 500);
+            world.AddResource(0, ResourceType.Metal, 300);
+            var system = new ProductionSystem(
+                grid,
+                unitCatalog,
+                unitFactory,
+                unitCap: 10);
+
+            Assert.IsTrue(system.TryQueueUnit(
+                world,
+                hangarId,
+                0,
+                SimTestData.DrillingMachineId));
+            Assert.IsFalse(system.TryQueueUnit(
+                world,
+                hangarId,
+                0,
+                SimTestData.SteamWalkerId));
+        }
     }
 }

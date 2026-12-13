@@ -14,6 +14,7 @@ namespace PvpRts.Tests.EditMode.Sim
         public const string ScienceCenterId = "building.test_science_center";
         public const string HangarId = "building.test_hangar";
         public const string DrillingMachineId = "unit.test_drilling_machine";
+        public const string SteamWalkerId = "unit.test_steam_walker";
 
         public static UnitDefinition WorkerDefinition()
         {
@@ -78,13 +79,31 @@ namespace PvpRts.Tests.EditMode.Sim
                 sightRadiusCells: 5f);
         }
 
+        public static UnitDefinition SteamWalkerDefinition()
+        {
+            return new UnitDefinition(
+                SteamWalkerId,
+                UnitType.SteamWalker,
+                maxHealth: 600f,
+                moveSpeedCellsPerSecond: 1.2f,
+                radiusCells: 0.8f,
+                goldCost: 220,
+                metalCost: 160,
+                productionSeconds: 28f,
+                attackDamage: 40,
+                attackRangeCells: 2,
+                attackCooldownSeconds: 1.8f,
+                sightRadiusCells: 7f);
+        }
+
         public static UnitDefinitionCatalog FullCatalog()
         {
             return new UnitDefinitionCatalog(new[]
             {
                 WorkerDefinition(),
                 InfantryDefinition(),
-                DrillingMachineDefinition()
+                DrillingMachineDefinition(),
+                SteamWalkerDefinition()
             });
         }
 

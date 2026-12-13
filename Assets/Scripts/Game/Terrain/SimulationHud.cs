@@ -39,6 +39,7 @@ namespace PvpRts.Game.Terrain
         private Label _detailsExtra;
         private VisualElement _hpFill;
         private Button _trainButton;
+        private Button _trainButton2;
         private VisualElement _techContainer;
         private Label _researchLabel;
         private readonly List<Button> _techButtons = new List<Button>();
@@ -355,6 +356,31 @@ namespace PvpRts.Game.Terrain
             ApplyFont(_trainButton);
             _detailsPanel.Add(_trainButton);
 
+            _trainButton2 = new Button(OnSecondaryClicked);
+            _trainButton2.text = "Produce Steam Walker";
+            _trainButton2.pickingMode = PickingMode.Ignore;
+            _trainButton2.style.height = 34f;
+            _trainButton2.style.marginTop = 6f;
+            _trainButton2.style.backgroundColor = new StyleColor(
+                new Color32(110, 70, 42, 255));
+            _trainButton2.style.color = new StyleColor(
+                new Color32(255, 225, 175, 255));
+            _trainButton2.style.borderLeftWidth = 1f;
+            _trainButton2.style.borderRightWidth = 1f;
+            _trainButton2.style.borderTopWidth = 1f;
+            _trainButton2.style.borderBottomWidth = 1f;
+            _trainButton2.style.borderLeftColor = new StyleColor(
+                new Color32(176, 141, 87, 255));
+            _trainButton2.style.borderRightColor = new StyleColor(
+                new Color32(176, 141, 87, 255));
+            _trainButton2.style.borderTopColor = new StyleColor(
+                new Color32(176, 141, 87, 255));
+            _trainButton2.style.borderBottomColor = new StyleColor(
+                new Color32(176, 141, 87, 255));
+            _trainButton2.style.display = DisplayStyle.None;
+            ApplyFont(_trainButton2);
+            _detailsPanel.Add(_trainButton2);
+
             _techContainer = new VisualElement();
             _techContainer.pickingMode = PickingMode.Ignore;
             _techContainer.style.display = DisplayStyle.None;
@@ -383,6 +409,14 @@ namespace PvpRts.Game.Terrain
             else if (_actionBuildingType == BuildingType.Hangar)
             {
                 _controller.TryQueueDrillingMachine();
+            }
+        }
+
+        private void OnSecondaryClicked()
+        {
+            if (_actionBuildingType == BuildingType.Hangar)
+            {
+                _controller.TryQueueSteamWalker();
             }
         }
 
@@ -847,6 +881,11 @@ namespace PvpRts.Game.Terrain
                 _techContainer.style.display = DisplayStyle.None;
             }
 
+            if (_trainButton2 != null)
+            {
+                _trainButton2.style.display = DisplayStyle.None;
+            }
+
             if (view == null)
             {
                 if (_controller.HasSelectedCell)
@@ -857,6 +896,7 @@ namespace PvpRts.Game.Terrain
                 {
                     _detailsPanel.style.display = DisplayStyle.None;
                     _trainButton.style.display = DisplayStyle.None;
+                    _trainButton2.style.display = DisplayStyle.None;
                     _techContainer.style.display = DisplayStyle.None;
                 }
 
@@ -988,6 +1028,7 @@ namespace PvpRts.Game.Terrain
             }
 
             _detailsExtra.text = extra;
+            _trainButton2.style.display = DisplayStyle.None;
 
             if (!building.IsConstructed)
             {
@@ -1012,6 +1053,19 @@ namespace PvpRts.Game.Terrain
                 _actionBuildingType = BuildingType.Hangar;
                 _trainButton.text = "Produce Drilling Machine (120g / 80m)";
                 _trainButton.style.display = DisplayStyle.Flex;
+
+                bool walkerUnlocked = _controller.Research != null
+                    && _controller.Research.IsResearched(
+                        _controller.ActiveOwnerPlayer,
+                        WalkerTechIndex());
+                _trainButton2.text = walkerUnlocked
+                    ? "Produce Steam Walker (220g / 160m)"
+                    : "Steam Walker (locked: research)";
+                _trainButton2.style.color = new StyleColor(
+                    walkerUnlocked
+                        ? new Color32(255, 225, 175, 255)
+                        : new Color32(150, 150, 150, 255));
+                _trainButton2.style.display = DisplayStyle.Flex;
             }
             else if (building.Type == BuildingType.ScienceCenter)
             {
@@ -1023,6 +1077,13 @@ namespace PvpRts.Game.Terrain
             {
                 _trainButton.style.display = DisplayStyle.None;
             }
+        }
+
+        private int WalkerTechIndex()
+        {
+            return _controller.TechCatalog != null
+                ? _controller.TechCatalog.IndexOf("tech.dwarf_steam_walker")
+                : -1;
         }
 
         public static bool IsPointerOverUi(Vector2 screenPoint)
@@ -1061,16 +1122,25 @@ namespace PvpRts.Game.Terrain
                 }
             }
 
-            if (_instance._trainButton == null
-                || _instance._trainButton.style.display.value
-                    == DisplayStyle.None
-                || !_instance._trainButton.worldBound.Contains(panelPoint))
+            if (_instance._trainButton != null
+                && _instance._trainButton.style.display.value
+                    == DisplayStyle.Flex
+                && _instance._trainButton.worldBound.Contains(panelPoint))
             {
-                return false;
+                _instance.OnTrainClicked();
+                return true;
             }
 
-            _instance.OnTrainClicked();
-            return true;
+            if (_instance._trainButton2 != null
+                && _instance._trainButton2.style.display.value
+                    == DisplayStyle.Flex
+                && _instance._trainButton2.worldBound.Contains(panelPoint))
+            {
+                _instance.OnSecondaryClicked();
+                return true;
+            }
+
+            return false;
         }
 
         private static Vector2 ToPanelPoint(Vector2 screenPoint)

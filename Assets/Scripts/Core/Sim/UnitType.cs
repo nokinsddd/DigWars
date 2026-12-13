@@ -8,6 +8,7 @@ namespace PvpRts.Core.Sim
         None = 0,
         Worker = 1,
         Infantry = 2,
-        DrillingMachine = 3
+        DrillingMachine = 3,
+        SteamWalker = 4
     }
 }

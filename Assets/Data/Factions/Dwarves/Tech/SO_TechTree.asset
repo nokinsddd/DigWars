@@ -59,3 +59,13 @@ MonoBehaviour:
     Effects:
     - Type: 4
       Value: 1
+  - Id: tech.dwarf_steam_walker
+    DisplayName: Steam Walker
+    Description: Unlocks the Steam Walker in the Hangar.
+    Branch: 2
+    GoldCost: 250
+    MetalCost: 150
+    ResearchSeconds: 60
+    Prerequisites:
+    - tech.dwarf_long_barrels
+    Effects: []

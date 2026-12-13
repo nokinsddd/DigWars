@@ -287,6 +287,7 @@ MonoBehaviour:
   _scienceCenterDefinition: {fileID: 11400000, guid: 8ef0d2423ff6b8bef8a128d2fd1c8958, type: 2}
   _hangarDefinition: {fileID: 11400000, guid: c42296b90f81235b7bcf456f74df7b55, type: 2}
   _drillingMachineDefinition: {fileID: 11400000, guid: c19088659ef6ad43da8469d5f1fe6964, type: 2}
+  _steamWalkerDefinition: {fileID: 11400000, guid: 2856d912b86bf7cd3b77b2d2c57cab08, type: 2}
   _techTree: {fileID: 11400000, guid: f738c22731368fd50b0985081e3c0eae, type: 2}
   _economySettings: {fileID: 11400000, guid: f05c1b7bce5fb378ca5fca2fa7c8b303, type: 2}
   _bootstrap: {fileID: 0}
