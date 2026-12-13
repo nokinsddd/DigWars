@@ -101,6 +101,80 @@ namespace PvpRts.Tests.EditMode.Sim
         }
 
         [Test]
+        public void Tick_QueuedMove_AppendsWhileCurrentOrderIsActive()
+        {
+            var world = new World(4, 8);
+            EntityId unit = world.CreateUnit(SimTestData.WorkerState());
+            var commands = new SimCommandQueue(4);
+            var system = new UnitCommandSystem(commands);
+
+            commands.Enqueue(SimCommand.Move(unit, 0, 1, 1));
+            commands.Enqueue(SimCommand.Move(unit, 0, 2, 2, queued: true));
+            system.Tick(world);
+
+            UnitState state = world.GetUnitRef(unit);
+            Assert.AreEqual(1, state.Order.CellX);
+            Assert.AreEqual(1, state.Order.CellY);
+            Assert.AreEqual(1, world.Orders.Count(unit));
+            Assert.IsTrue(world.Orders.TryDequeue(unit, out UnitOrder queued));
+            Assert.AreEqual(2, queued.CellX);
+            Assert.AreEqual(2, queued.CellY);
+        }
+
+        [Test]
+        public void Tick_QueuedMoveWhileIdle_StartsImmediately()
+        {
+            var world = new World(4, 8);
+            EntityId unit = world.CreateUnit(SimTestData.WorkerState());
+            var commands = new SimCommandQueue(4);
+            var system = new UnitCommandSystem(commands);
+
+            commands.Enqueue(SimCommand.Move(unit, 0, 2, 2, queued: true));
+            system.Tick(world);
+
+            UnitOrder order = world.GetUnitRef(unit).Order;
+            Assert.AreEqual(2, order.CellX);
+            Assert.AreEqual(2, order.CellY);
+            Assert.AreEqual(0, world.Orders.Count(unit));
+        }
+
+        [Test]
+        public void Tick_NonQueuedMove_ClearsQueuedOrders()
+        {
+            var world = new World(4, 8);
+            EntityId unit = world.CreateUnit(SimTestData.WorkerState());
+            var commands = new SimCommandQueue(4);
+            var system = new UnitCommandSystem(commands);
+
+            commands.Enqueue(SimCommand.Move(unit, 0, 1, 1));
+            commands.Enqueue(SimCommand.Move(unit, 0, 2, 2, queued: true));
+            commands.Enqueue(SimCommand.Move(unit, 0, 3, 3));
+            system.Tick(world);
+
+            UnitOrder order = world.GetUnitRef(unit).Order;
+            Assert.AreEqual(3, order.CellX);
+            Assert.AreEqual(3, order.CellY);
+            Assert.AreEqual(0, world.Orders.Count(unit));
+        }
+
+        [Test]
+        public void Tick_Stop_ClearsQueuedOrders()
+        {
+            var world = new World(4, 8);
+            EntityId unit = world.CreateUnit(SimTestData.WorkerState());
+            var commands = new SimCommandQueue(4);
+            var system = new UnitCommandSystem(commands);
+
+            commands.Enqueue(SimCommand.Move(unit, 0, 1, 1));
+            commands.Enqueue(SimCommand.Move(unit, 0, 2, 2, queued: true));
+            commands.Enqueue(SimCommand.Stop(unit, 0));
+            system.Tick(world);
+
+            Assert.IsFalse(world.GetUnitRef(unit).Order.HasOrder);
+            Assert.AreEqual(0, world.Orders.Count(unit));
+        }
+
+        [Test]
         public void Tick_MultipleCommands_LastOneWins()
         {
             var world = new World(4, 8);

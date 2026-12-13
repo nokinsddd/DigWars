@@ -199,7 +199,7 @@ namespace PvpRts.Game.Terrain
             }
             else
             {
-                HandleSelectionDrag(mouse);
+                HandleSelectionDrag(mouse, keyboard);
 
                 if (_digPressActive)
                 {
@@ -209,7 +209,7 @@ namespace PvpRts.Game.Terrain
 
             if (mouse.rightButton.wasPressedThisFrame)
             {
-                HandleRightClick(mouse);
+                HandleRightClick(mouse, keyboard);
             }
         }
 
@@ -303,7 +303,7 @@ namespace PvpRts.Game.Terrain
             }
         }
 
-        private void HandleSelectionDrag(Mouse mouse)
+        private void HandleSelectionDrag(Mouse mouse, Keyboard keyboard)
         {
             if (!_draggingSelection && _pointerOverUi)
             {
@@ -331,15 +331,26 @@ namespace PvpRts.Game.Terrain
                 _draggingSelection = false;
                 _controller.HideSelectionDrag();
 
+                bool additive = IsShiftHeld(keyboard);
                 if (isClick)
                 {
-                    HandleLeftClick(mouse);
+                    HandleLeftClick(mouse, additive);
                 }
                 else
                 {
-                    _controller.SelectEntitiesInRect(
-                        _selectionStartScreen,
-                        _selectionEndScreen);
+                    if (additive)
+                    {
+                        _controller.AddEntitiesInRect(
+                            _selectionStartScreen,
+                            _selectionEndScreen);
+                    }
+                    else
+                    {
+                        _controller.SelectEntitiesInRect(
+                            _selectionStartScreen,
+                            _selectionEndScreen);
+                    }
+
                     SimulationDebug.Log("Selection box finished");
                 }
             }
@@ -499,12 +510,25 @@ namespace PvpRts.Game.Terrain
             SimulationDebug.Log("Dig brush cancelled");
         }
 
-        private void HandleLeftClick(Mouse mouse)
+        private void HandleLeftClick(Mouse mouse, bool additive)
         {
             EntityView nearest = FindEntityUnderCursor(mouse);
             if (nearest != null)
             {
-                _controller.SelectEntity(nearest);
+                if (additive)
+                {
+                    _controller.AddEntityToSelection(nearest);
+                }
+                else
+                {
+                    _controller.SelectEntity(nearest);
+                }
+
+                return;
+            }
+
+            if (additive)
+            {
                 return;
             }
 
@@ -518,12 +542,14 @@ namespace PvpRts.Game.Terrain
             }
         }
 
-        private void HandleRightClick(Mouse mouse)
+        private void HandleRightClick(Mouse mouse, Keyboard keyboard)
         {
             if (_pointerOverUi)
             {
                 return;
             }
+
+            bool queued = IsShiftHeld(keyboard);
 
             if (_buildMode)
             {
@@ -533,7 +559,7 @@ namespace PvpRts.Game.Terrain
 
             EntityView target = FindEntityUnderCursor(mouse);
             if (target is UnitView targetUnit
-                && _controller.IssueAttack(targetUnit.UnitId))
+                && _controller.IssueAttack(targetUnit.UnitId, queued))
             {
                 return;
             }
@@ -542,7 +568,7 @@ namespace PvpRts.Game.Terrain
             {
                 if (targetBuilding.OwnerPlayer != _controller.ActiveOwnerPlayer)
                 {
-                    if (_controller.IssueAttack(targetBuilding.BuildingId))
+                    if (_controller.IssueAttack(targetBuilding.BuildingId, queued))
                     {
                         return;
                     }
@@ -561,7 +587,7 @@ namespace PvpRts.Game.Terrain
                     return;
                 }
 
-                if (_controller.TryIssueAttackOnBuilding(point))
+                if (_controller.TryIssueAttackOnBuilding(point, queued))
                 {
                     return;
                 }
@@ -571,7 +597,7 @@ namespace PvpRts.Game.Terrain
                     return;
                 }
 
-                _controller.IssueMove(point);
+                _controller.IssueMove(point, queued);
             }
             else
             {
@@ -615,6 +641,12 @@ namespace PvpRts.Game.Terrain
 
             point = default;
             return false;
+        }
+
+        private static bool IsShiftHeld(Keyboard keyboard)
+        {
+            return keyboard.leftShiftKey.isPressed
+                || keyboard.rightShiftKey.isPressed;
         }
 
         private void UpdateCamera(Keyboard keyboard, Mouse mouse)

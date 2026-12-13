@@ -800,18 +800,21 @@ namespace PvpRts.Game.Terrain
 
             SetHealth(unit.Health, unit.MaxHealth);
             UnitDefinition definition = _controller.GetUnitDefinition(view.UnitId);
+            int queued = _controller.World.Orders.Count(view.UnitId);
             string extra;
             if (view is WorkerUnitView)
             {
                 extra =
                     $"Activity: {unit.Activity}\n"
-                    + $"Cargo: {unit.CargoAmount}/{definition.CargoCapacity} {unit.CargoType}";
+                    + $"Cargo: {unit.CargoAmount}/{definition.CargoCapacity} {unit.CargoType}\n"
+                    + $"Queue: {queued}";
             }
             else
             {
                 extra =
                     $"Damage: {definition.AttackDamage}  Range: {definition.AttackRangeCells}\n"
-                    + $"Cooldown: {definition.AttackCooldownSeconds:0.0}s";
+                    + $"Cooldown: {definition.AttackCooldownSeconds:0.0}s\n"
+                    + $"Queue: {queued}";
             }
 
             _detailsExtra.text = extra;

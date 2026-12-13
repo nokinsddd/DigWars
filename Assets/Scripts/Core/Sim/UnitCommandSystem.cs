@@ -34,38 +34,65 @@ namespace PvpRts.Core.Sim
             }
 
             ref UnitState unitRef = ref world.GetUnitRef(command.Unit);
+
+            if (command.Type == SimCommandType.Stop)
+            {
+                world.Orders.Clear(command.Unit);
+                unitRef.Order = UnitOrder.None;
+                unitRef.PreviousOrder = UnitOrder.None;
+                unitRef.DigTargetType = TerrainCellType.Empty;
+                unitRef.IsHauling = false;
+                return;
+            }
+
+            UnitOrder order = BuildOrder(command);
+            if (!order.HasOrder)
+            {
+                return;
+            }
+
+            if (command.Queued
+                && (unitRef.Order.HasOrder
+                    || world.Orders.Count(command.Unit) > 0))
+            {
+                world.Orders.TryEnqueue(command.Unit, order);
+                return;
+            }
+
+            if (!command.Queued)
+            {
+                world.Orders.Clear(command.Unit);
+            }
+
             unitRef.IsHauling = false;
             unitRef.PreviousOrder = UnitOrder.None;
             unitRef.DigTargetType = TerrainCellType.Empty;
+            unitRef.Order = order;
+        }
 
+        private static UnitOrder BuildOrder(in SimCommand command)
+        {
             switch (command.Type)
             {
                 case SimCommandType.Move:
-                    unitRef.Order = new UnitOrder(
+                    return new UnitOrder(
                         UnitOrderType.Move,
                         command.CellX,
                         command.CellY);
-                    break;
-
                 case SimCommandType.Dig:
-                    unitRef.Order = new UnitOrder(
+                    return new UnitOrder(
                         UnitOrderType.Dig,
                         command.CellX,
                         command.CellY);
-                    break;
-
                 case SimCommandType.Attack:
-                    unitRef.Order = new UnitOrder(
+                    return new UnitOrder(
                         UnitOrderType.Attack,
                         command.CellX,
                         command.CellY,
                         default,
                         command.Target);
-                    break;
-
-                case SimCommandType.Stop:
-                    unitRef.Order = UnitOrder.None;
-                    break;
+                default:
+                    return UnitOrder.None;
             }
         }
     }

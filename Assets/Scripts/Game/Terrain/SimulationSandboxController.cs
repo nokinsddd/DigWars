@@ -289,6 +289,69 @@ namespace PvpRts.Game.Terrain
             ApplySelection(_selectionBuffer, view.OwnerPlayer);
         }
 
+        public void AddEntityToSelection(EntityView view)
+        {
+            if (view == null)
+            {
+                return;
+            }
+
+            if (_selectedViews.Count == 0)
+            {
+                SelectEntity(view);
+                return;
+            }
+
+            if (view.OwnerPlayer != _activeOwnerPlayer
+                || _selectedViews.Contains(view))
+            {
+                return;
+            }
+
+            ClearCellSelection();
+            _selectedViews.Add(view);
+            view.SetSelected(true);
+            SimulationDebug.Log(
+                $"Added entity; {_selectedViews.Count} selected P{_activeOwnerPlayer + 1}");
+            UpdatePathLine();
+        }
+
+        public void AddEntitiesInRect(Vector2 screenStart, Vector2 screenEnd)
+        {
+            if (_camera == null)
+            {
+                return;
+            }
+
+            if (_selectedViews.Count == 0)
+            {
+                SelectEntitiesInRect(screenStart, screenEnd);
+                return;
+            }
+
+            CollectSelectionCandidates(screenStart, screenEnd);
+            ClearCellSelection();
+
+            int added = 0;
+            for (int i = 0; i < _selectionCandidates.Count; i++)
+            {
+                EntityView view = _selectionCandidates[i];
+                if (view.OwnerPlayer != _activeOwnerPlayer
+                    || _selectedViews.Contains(view))
+                {
+                    continue;
+                }
+
+                _selectedViews.Add(view);
+                view.SetSelected(true);
+                added++;
+            }
+
+            SimulationDebug.Log(
+                $"Added {added} entity(ies); {_selectedViews.Count} selected");
+            UpdatePathLine();
+        }
+
         public void SelectCell(Vector3 worldPoint)
         {
             if (!TryGetCell(worldPoint, out int cellX, out int cellY)
@@ -396,8 +459,9 @@ namespace PvpRts.Game.Terrain
             _cellSelectionOverlay?.Clear();
         }
 
-        public void SelectEntitiesInRect(Vector2 screenStart, Vector2 screenEnd)
+        private void CollectSelectionCandidates(Vector2 screenStart, Vector2 screenEnd)
         {
+            _selectionCandidates.Clear();
             if (_camera == null)
             {
                 return;
@@ -409,7 +473,6 @@ namespace PvpRts.Game.Terrain
             float maxY = Mathf.Max(screenStart.y, screenEnd.y);
             var rect = Rect.MinMaxRect(minX, minY, maxX, maxY);
 
-            _selectionCandidates.Clear();
             for (int i = 0; i < _unitViews.Count; i++)
             {
                 UnitView view = _unitViews[i];
@@ -453,6 +516,15 @@ namespace PvpRts.Game.Terrain
                 }
 
                 _selectionCandidates.Add(view);
+            }
+        }
+
+        public void SelectEntitiesInRect(Vector2 screenStart, Vector2 screenEnd)
+        {
+            CollectSelectionCandidates(screenStart, screenEnd);
+            if (_camera == null)
+            {
+                return;
             }
 
             if (_selectionCandidates.Count == 0)
@@ -554,7 +626,7 @@ namespace PvpRts.Game.Terrain
             UpdatePathLine();
         }
 
-        public bool IssueMove(Vector3 worldPoint)
+        public bool IssueMove(Vector3 worldPoint, bool queued = false)
         {
             if (_selectedViews.Count == 0)
             {
@@ -599,7 +671,8 @@ namespace PvpRts.Game.Terrain
                     view.UnitId,
                     view.OwnerPlayer,
                     targetX,
-                    targetY));
+                    targetY,
+                    queued));
                 moved++;
             }
 
@@ -614,7 +687,7 @@ namespace PvpRts.Game.Terrain
             return true;
         }
 
-        public bool IssueDig(Vector3 worldPoint)
+        public bool IssueDig(Vector3 worldPoint, bool queued = false)
         {
             if (_selectedViews.Count == 0)
             {
@@ -641,7 +714,8 @@ namespace PvpRts.Game.Terrain
                     view.UnitId,
                     view.OwnerPlayer,
                     cellX,
-                    cellY));
+                    cellY,
+                    queued));
                 digging++;
             }
 
@@ -921,7 +995,7 @@ namespace PvpRts.Game.Terrain
             return true;
         }
 
-        public bool TryIssueAttackOnBuilding(Vector3 worldPoint)
+        public bool TryIssueAttackOnBuilding(Vector3 worldPoint, bool queued = false)
         {
             if (_selectedViews.Count == 0
                 || !TryGetCell(worldPoint, out int cellX, out int cellY))
@@ -936,14 +1010,14 @@ namespace PvpRts.Game.Terrain
                     && building.CellX == cellX
                     && building.CellY == cellY)
                 {
-                    return IssueAttack(building.Id);
+                    return IssueAttack(building.Id, queued);
                 }
             }
 
             return false;
         }
 
-        public bool IssueAttack(EntityId targetId)
+        public bool IssueAttack(EntityId targetId, bool queued = false)
         {
             if (_selectedViews.Count == 0)
             {
@@ -996,7 +1070,8 @@ namespace PvpRts.Game.Terrain
                     unit.OwnerPlayer,
                     targetId,
                     targetX,
-                    targetY));
+                    targetY,
+                    queued));
                 attackers++;
             }
 
@@ -1815,6 +1890,7 @@ namespace PvpRts.Game.Terrain
                 _catalog,
                 _buildingCatalog);
 
+            _bootstrap.Pipeline.AddSystem(new OrderQueueSystem());
             _bootstrap.Pipeline.AddSystem(_energySystem);
             _bootstrap.Pipeline.AddSystem(_productionSystem);
             _bootstrap.Pipeline.AddSystem(_designationSystem);
