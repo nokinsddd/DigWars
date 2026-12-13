@@ -2,10 +2,8 @@ using System;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Неизменяемое определение юнита. Баланс приходит из данных, а не из кода.
     /// Скорость и радиус заданы в клетках и клетках в секунду.
-    /// </summary>
     public sealed class UnitDefinition
     {
         public string Id { get; }

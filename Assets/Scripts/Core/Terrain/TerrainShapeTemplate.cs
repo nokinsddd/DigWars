@@ -15,12 +15,10 @@ namespace PvpRts.Core.Terrain
         }
     }
 
-    /// <summary>
     /// Шаблон формы полости: набор смещений от центра.
     /// Формы не задаются архетипами: процедурный генератор пускает нескольких «ходоков»,
     /// которые прокладывают коридоры и камеры, поэтому C-формы, зигзаги, петли и ветвления
     /// возникают сами, а не выбираются из списка.
-    /// </summary>
     internal sealed class TerrainShapeTemplate
     {
         private readonly TerrainOffset[] _offsets;
@@ -38,10 +36,8 @@ namespace PvpRts.Core.Terrain
             Radius = radius;
         }
 
-        /// <summary>
         /// Компактная, почти круглая полость для старта: растёт от большого диска,
         /// поэтому не даёт длинных отростков.
-        /// </summary>
         public static TerrainShapeTemplate CreateRounded(DeterministicRandom random, int radius)
         {
             int minRadius = Math.Max(2, radius - 2);
@@ -50,10 +46,8 @@ namespace PvpRts.Core.Terrain
             return CreateOrganic(random, minRadius, maxRadius, targetCells);
         }
 
-        /// <summary>
         /// Настоящая процедурная пещера: несколько ходоков со случайными поворотами,
         /// толщиной кисти и ветвлением. Результат ограничен только maxRadius.
-        /// </summary>
         public static TerrainShapeTemplate CreateProceduralCave(
             DeterministicRandom random,
             int maxRadius)
@@ -194,9 +188,7 @@ namespace PvpRts.Core.Terrain
             return FromOffsets(offsets);
         }
 
-        /// <summary>
         /// Случайный рост от диска: используется для компактных стартовых полостей и жил.
-        /// </summary>
         public static TerrainShapeTemplate CreateOrganic(
             DeterministicRandom random,
             int minRadius,

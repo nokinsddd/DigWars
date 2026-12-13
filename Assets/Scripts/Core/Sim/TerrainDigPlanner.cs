@@ -4,10 +4,8 @@ using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Планировщик подхода к цели копания. Ищет ближайшую точку рядом с целью,
     /// а если подхода нет — маршрут с прокладкой тоннеля через грунт.
-    /// </summary>
     public sealed class TerrainDigPlanner
     {
         private readonly TerrainGrid _grid;

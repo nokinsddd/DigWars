@@ -3,9 +3,7 @@ using System.Collections.Generic;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Каталог определений зданий. Индекс стабилен в пределах запуска.
-    /// </summary>
     public sealed class BuildingDefinitionCatalog
     {
         private readonly BuildingDefinition[] _definitions;

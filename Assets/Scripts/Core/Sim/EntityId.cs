@@ -2,10 +2,8 @@ using System;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Стабильная ссылка на сущность: индекс слота и поколение.
     /// Поколение отсекает обращения к уже удалённым сущностям.
-    /// </summary>
     public readonly struct EntityId : IEquatable<EntityId>
     {
         public static readonly EntityId Invalid = new EntityId(-1, 0);

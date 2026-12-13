@@ -4,10 +4,8 @@ using PvpRts.Core.Sim;
 
 namespace PvpRts.Core.Tech
 {
-    /// <summary>
     /// Исследования игрока: одна технология за раз, проверка Science Center,
     /// prerequisites и стоимости. По завершении эффекты применяются к модификаторам игрока.
-    /// </summary>
     public sealed class ResearchSystem : ISimSystem
     {
         public const int PlayerCapacity = 4;

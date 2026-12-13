@@ -6,9 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace PvpRts.Editor.Terrain
 {
-    /// <summary>
     /// Создаёт игровые сцены: общую песочницу и тестовую сцену с одним юнитом.
-    /// </summary>
     public static class TerrainSandboxSceneBuilder
     {
         public const string ScenePath = "Assets/Scenes/TerrainSandbox.unity";

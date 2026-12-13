@@ -2,10 +2,8 @@ using System;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Фиксированный конвейер систем: порядок регистрации = порядок выполнения.
     /// Системы добавляются только до первого тика.
-    /// </summary>
     public sealed class SimulationPipeline
     {
         private readonly World _world;

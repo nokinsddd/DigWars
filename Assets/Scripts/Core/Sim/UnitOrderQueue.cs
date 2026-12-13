@@ -2,11 +2,9 @@ using System;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Очередь отложенных приказов юнита. Приказы хранятся по слоту сущности
     /// и проверяются по поколению, поэтому удалённый юнит не оставляет очередь
     /// новому юниту в том же слоте.
-    /// </summary>
     public sealed class UnitOrderQueue
     {
         public const int MaxOrdersPerUnit = 8;

@@ -1,8 +1,6 @@
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Казарма дворфов — боевое здание.
-    /// </summary>
     public sealed class DwarfBarracksView : CombatBuildingView
     {
         public override string DisplayName

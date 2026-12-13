@@ -4,10 +4,8 @@ using PvpRts.Core.Sim;
 
 namespace PvpRts.Core.Terrain
 {
-    /// <summary>
     /// Пути юнитов по индексу сущности. Списки переиспользуются между приказами,
     /// поэтому маршрут не аллоцируется заново на каждый тик.
-    /// </summary>
     public sealed class UnitPathStore
     {
         private List<TerrainPathStep>[] _paths;

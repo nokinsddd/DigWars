@@ -2,10 +2,8 @@ using System.Collections.Generic;
 
 namespace PvpRts.Core.Terrain
 {
-    /// <summary>
     /// Проверяет инварианты карты: граница, стартовые точки, изоляция полостей,
     /// наличие золота и металла рядом со стартом.
-    /// </summary>
     public static class TerrainValidator
     {
         private const int ResourceSearchRadius = 18;

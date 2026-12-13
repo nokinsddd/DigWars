@@ -3,10 +3,8 @@ using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Занятость клеток юнитами. Мелкие юниты делят клетку до трёх,
     /// крупная техника занимает клетку одна, huge-юниты — несколько клеток.
-    /// </summary>
     public sealed class UnitOccupancy
     {
         public const int SmallUnitsPerCell = 3;

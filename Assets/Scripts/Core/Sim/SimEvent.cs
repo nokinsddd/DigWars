@@ -2,10 +2,8 @@ using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Доменное событие тика. Поля CellX/CellY/Value интерпретируются по типу события.
     /// События копятся за тик и разбираются представлением после симуляции.
-    /// </summary>
     public readonly struct SimEvent
     {
         public SimEventType Type { get; }

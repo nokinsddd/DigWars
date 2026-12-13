@@ -3,10 +3,8 @@ using UnityEngine;
 
 namespace PvpRts.Game.Data
 {
-    /// <summary>
     /// ScriptableObject-определение юнита. Числа баланса живут в ассете,
     /// Core получает неизменяемый UnitDefinition.
-    /// </summary>
     [CreateAssetMenu(menuName = "PvpRts/Unit Definition", fileName = "SO_Unit")]
     public sealed class UnitDefinitionAsset : ScriptableObject
     {

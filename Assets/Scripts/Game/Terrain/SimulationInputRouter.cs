@@ -4,10 +4,8 @@ using UnityEngine.InputSystem;
 
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Ввод игрового полигона: камера, выбор юнита, Move, область копания и отмена.
     /// Прямые Keyboard/Mouse допустимы только в этом слое.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class SimulationInputRouter : MonoBehaviour
     {

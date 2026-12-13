@@ -2,10 +2,8 @@ using System.Collections.Generic;
 
 namespace PvpRts.Core.Terrain
 {
-    /// <summary>
     /// Состояние рабочего. Позиция в мире — X/Z (плоскость карты);
     /// высоту добавляет представление.
-    /// </summary>
     public sealed class WorkerState
     {
         public const int CarryCapacity = 30;

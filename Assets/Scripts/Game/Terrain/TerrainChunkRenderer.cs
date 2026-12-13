@@ -4,11 +4,9 @@ using UnityEngine;
 
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Чанковый рендер террейна. Перестраивает только те чанки, у которых изменилась
     /// версия террейна или тумана войны. Меши содержат MeshCollider — по ним работают
     /// клики в песочнице.
-    /// </summary>
     public sealed class TerrainChunkRenderer
     {
         private sealed class ChunkView

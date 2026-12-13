@@ -3,9 +3,7 @@ using System.Collections.Generic;
 
 namespace PvpRts.Core.Terrain
 {
-    /// <summary>
     /// Анализ связности пустых областей: стартовые полости, пещеры и тоннели.
-    /// </summary>
     public static class TerrainTopology
     {
         public static int CountOpenRegions(TerrainGrid grid)

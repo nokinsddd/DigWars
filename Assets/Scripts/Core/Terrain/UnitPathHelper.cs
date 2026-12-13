@@ -4,12 +4,10 @@ using PvpRts.Core.Sim;
 
 namespace PvpRts.Core.Terrain
 {
-    /// <summary>
     /// Движение по сегментам пути. Начало первого сегмента может не совпадать
     /// с центром клетки: при смене приказа юнит продолжает путь из текущей
     /// мировой позиции, а не телепортируется назад в центр.
     /// MoveProgress хранится в клетках пройденного расстояния по текущему сегменту.
-    /// </summary>
     internal static class UnitPathHelper
     {
         private const float MinSegmentLength = 0.0001f;
@@ -54,9 +52,7 @@ namespace PvpRts.Core.Terrain
             UpdateWorldPosition(ref unit, grid, path);
         }
 
-        /// <summary>
         /// Продвигает юнита по пути за один тик. Возвращает true, когда путь пройден.
-        /// </summary>
         public static bool AdvanceAlongPath(
             ref UnitState unit,
             TerrainGrid grid,

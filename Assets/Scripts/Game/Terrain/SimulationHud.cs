@@ -10,9 +10,7 @@ using UnityEngine.UIElements;
 
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Основной HUD песочницы: ресурсы, таймер, миникарта и панель выбранной сущности.
-    /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class SimulationHud : MonoBehaviour
     {

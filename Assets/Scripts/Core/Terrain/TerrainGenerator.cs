@@ -3,10 +3,8 @@ using System.Collections.Generic;
 
 namespace PvpRts.Core.Terrain
 {
-    /// <summary>
     /// Детерминированный генератор тоннельной карты: грунт, неразрушимая граница,
     /// стартовые полости, случайные пещеры и органические кластеры ресурсов.
-    /// </summary>
     public sealed class TerrainGenerator
     {
         private const int MaxVeinSlots = 8;

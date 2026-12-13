@@ -3,9 +3,7 @@ using PvpRts.Core.Economy;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Постепенно перерабатывает буферы зданий в баланс игрока.
-    /// </summary>
     public sealed class RefineryConversionSystem : ISimSystem
     {
         private readonly BuildingDefinitionCatalog _catalog;

@@ -3,10 +3,8 @@ using System.Collections.Generic;
 
 namespace PvpRts.Core.Tech
 {
-    /// <summary>
     /// Каталог технологий. Индексы стабильны в пределах запуска и используются
     /// в состоянии исследований и сети вместо строковых id.
-    /// </summary>
     public sealed class TechCatalog
     {
         private readonly TechDefinition[] _definitions;

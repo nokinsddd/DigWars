@@ -4,9 +4,7 @@ using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Бой: подход к цели, автоматическая атака в радиусе, урон, смерть и победа.
-    /// </summary>
     public sealed class CombatSystem : ISimSystem
     {
         private readonly TerrainGrid _grid;

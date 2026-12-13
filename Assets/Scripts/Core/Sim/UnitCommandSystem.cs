@@ -3,10 +3,8 @@ using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Разбирает очередь приказов и применяет их к юнитам.
     /// Проверяет существование юнита, его живость и владельца.
-    /// </summary>
     public sealed class UnitCommandSystem : ISimSystem
     {
         private readonly SimCommandQueue _commands;

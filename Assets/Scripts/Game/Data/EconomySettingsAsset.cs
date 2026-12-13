@@ -3,9 +3,7 @@ using UnityEngine;
 
 namespace PvpRts.Game.Data
 {
-    /// <summary>
     /// Экономические числа, которые не относятся к конкретному юниту или зданию.
-    /// </summary>
     [CreateAssetMenu(menuName = "PvpRts/Economy Settings", fileName = "SO_Economy")]
     public sealed class EconomySettingsAsset : ScriptableObject
     {

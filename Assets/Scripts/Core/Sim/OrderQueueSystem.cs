@@ -2,11 +2,9 @@ using System;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Поднимает следующий отложенный приказ, когда текущий завершён.
     /// Системы завершают приказ, очищая Order; очередь подхватывает следующий
     /// до того, как авто-распределение назначит юниту новую работу.
-    /// </summary>
     public sealed class OrderQueueSystem : ISimSystem
     {
         public void Tick(World world)

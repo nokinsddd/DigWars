@@ -5,11 +5,9 @@ using PvpRts.Core.Visibility;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Пересчитывает видимость каждого игрока по живым юнитам и зданиям.
     /// Радиус обзора берётся из определений; линия видимости в MVP не учитывается,
     /// поэтому туман — круг по гексам вокруг источника света.
-    /// </summary>
     public sealed class VisionSystem : ISimSystem
     {
         private readonly TerrainGrid _grid;

@@ -3,10 +3,8 @@ using System.Collections.Generic;
 
 namespace PvpRts.Core.Terrain
 {
-    /// <summary>
     /// Песочница симуляции: рабочие, движение по путям и копание.
     /// Время фиксированное — снаружи вызывается Tick() с частотой 20 Гц.
-    /// </summary>
     public sealed class TerrainSandbox
     {
         public const float FixedDelta = 0.05f;

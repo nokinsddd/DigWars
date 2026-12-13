@@ -3,9 +3,7 @@ using System.Collections.Generic;
 
 namespace PvpRts.Core.Tech
 {
-    /// <summary>
     /// Неизменяемое определение технологии. Стоимость и время приходят из SO-ассета.
-    /// </summary>
     public sealed class TechDefinition
     {
         public string Id { get; }

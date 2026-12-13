@@ -12,10 +12,8 @@ using EntityId = PvpRts.Core.Sim.EntityId;
 
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Игровой полигон новой симуляции: карта, World, юниты, системы движения/копания
     /// и визуальные представления. Старый TerrainSandbox остаётся прототипом.
-    /// </summary>
     public sealed class SimulationSandboxController : MonoBehaviour
     {
         [SerializeField] private int _seed = 12345;
@@ -1786,10 +1784,8 @@ namespace PvpRts.Game.Terrain
                 && _designationSystem.IsDesignated(cellX, cellY);
         }
 
-        /// <summary>
         /// В тумане клетку можно разметить, не зная породы; разметка снимется,
         /// если после разведки клетка окажется пустой.
-        /// </summary>
         public bool CanDesignateDigCell(int cellX, int cellY)
         {
             TerrainGrid grid = Grid;

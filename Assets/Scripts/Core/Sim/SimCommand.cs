@@ -1,9 +1,7 @@
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Приказ игрока. Приказ — структура, чтобы очередь не аллоцировала.
     /// Валидация владения и целей выполняется серверной системой команд.
-    /// </summary>
     public readonly struct SimCommand
     {
         public SimCommandType Type { get; }

@@ -6,9 +6,7 @@ using UnityEngine.Rendering;
 
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Подсветка клеток, назначенных на раскопку.
-    /// </summary>
     public sealed class TerrainDigOverlay
     {
         private GameObject _root;

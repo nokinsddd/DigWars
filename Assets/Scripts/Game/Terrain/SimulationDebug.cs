@@ -2,9 +2,7 @@ using UnityEngine;
 
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Логи новой симуляции. Компилируются только в Editor, в билд не попадают.
-    /// </summary>
     internal static class SimulationDebug
     {
         [System.Diagnostics.Conditional("UNITY_EDITOR")]

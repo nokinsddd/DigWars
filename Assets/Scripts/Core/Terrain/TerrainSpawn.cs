@@ -1,8 +1,6 @@
 namespace PvpRts.Core.Terrain
 {
-    /// <summary>
     /// Стартовая точка игрока: центр его полости.
-    /// </summary>
     public readonly struct TerrainSpawn
     {
         public int PlayerIndex { get; }

@@ -1,8 +1,6 @@
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Дворфский паровой шагоход — первый боевой юнит ангара.
-    /// </summary>
     public sealed class SteamWalkerView : CombatUnitView
     {
         public override string DisplayName

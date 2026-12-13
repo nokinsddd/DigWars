@@ -1,8 +1,6 @@
 namespace PvpRts.Core.Tech
 {
-    /// <summary>
     /// Ветка дерева технологий дворфов.
-    /// </summary>
     public enum TechBranch : byte
     {
         None = 0,

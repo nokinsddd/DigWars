@@ -2,9 +2,7 @@ using System;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Неизменяемое определение здания. Числа приходят из ScriptableObject.
-    /// </summary>
     public sealed class BuildingDefinition
     {
         public string Id { get; }

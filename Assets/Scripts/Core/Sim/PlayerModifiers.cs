@@ -3,10 +3,8 @@ using PvpRts.Core.Tech;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Боевые и экономические бонусы игрока от изученных технологий.
     /// Системы читают их поверх базовых значений из определений.
-    /// </summary>
     public sealed class PlayerModifiers
     {
         public const int PlayerCapacity = 4;

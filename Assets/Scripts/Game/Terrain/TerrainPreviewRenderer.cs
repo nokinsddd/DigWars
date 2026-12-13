@@ -4,10 +4,8 @@ using UnityEngine.Rendering;
 
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Собирает превью карты в Edit Mode и Play Mode: генерирует TerrainMap,
     /// строит меш и держит его в MeshFilter. Работает без запуска игры.
-    /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]

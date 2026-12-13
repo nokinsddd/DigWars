@@ -3,9 +3,7 @@ using System.Collections.Generic;
 
 namespace PvpRts.Core.Terrain
 {
-    /// <summary>
     /// Результат генерации: сетка, стартовые точки и сид.
-    /// </summary>
     public sealed class TerrainMap
     {
         public TerrainGrid Grid { get; }

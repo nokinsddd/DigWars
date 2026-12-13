@@ -8,9 +8,7 @@ using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace PvpRts.Editor.Terrain
 {
-    /// <summary>
     /// Окно предпросмотра: 2D-план карты, параметры генерации и быстрый переход к 3D-сцене.
-    /// </summary>
     public sealed class TerrainPreviewWindow : EditorWindow
     {
         private int _seed = 12345;

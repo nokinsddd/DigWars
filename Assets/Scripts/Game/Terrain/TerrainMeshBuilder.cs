@@ -6,9 +6,7 @@ using UnityEngine.Rendering;
 
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Строит гексагональный меш: крышка и стенки гекса, чанками.
-    /// </summary>
     internal static class TerrainMeshBuilder
     {
         private const float SpawnPadHeight = 0.04f;

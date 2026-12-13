@@ -4,10 +4,8 @@ using EntityId = PvpRts.Core.Sim.EntityId;
 
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Визуальный юнит: общая капсула, командный цвет и кольцо выделения.
     /// Конкретный класс выбирается фабрикой по типу юнита.
-    /// </summary>
     public abstract class UnitView : EntityView
     {
         private const float WorkerBodyHeight = 2.6f;

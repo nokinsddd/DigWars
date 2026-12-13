@@ -8,9 +8,7 @@ using UnityEngine.SceneManagement;
 
 namespace PvpRts.Editor.Terrain
 {
-    /// <summary>
     /// Создаёт и пересобирает сцену превью: камера, свет, рендерер и материал.
-    /// </summary>
     public static class TerrainPreviewSceneBuilder
     {
         public const string ScenePath = "Assets/Scenes/TerrainPreview.unity";

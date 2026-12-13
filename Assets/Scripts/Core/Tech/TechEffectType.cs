@@ -1,8 +1,6 @@
 namespace PvpRts.Core.Tech
 {
-    /// <summary>
     /// Тип эффекта изученной технологии.
-    /// </summary>
     public enum TechEffectType : byte
     {
         None = 0,

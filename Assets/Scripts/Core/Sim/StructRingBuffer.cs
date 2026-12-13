@@ -2,10 +2,8 @@ using System;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Кольцевой буфер структур без аллокаций в устойчивом режиме.
     /// Массив растёт только при переполнении.
-    /// </summary>
     internal sealed class StructRingBuffer<T>
         where T : struct
     {

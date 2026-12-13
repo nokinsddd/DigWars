@@ -3,10 +3,8 @@ using System.Collections.Generic;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Каталог определений юнитов. Индекс в каталоге стабилен в пределах запуска
     /// и используется в UnitState; сетевой слой позже маппит его на стабильный id.
-    /// </summary>
     public sealed class UnitDefinitionCatalog
     {
         private readonly UnitDefinition[] _definitions;

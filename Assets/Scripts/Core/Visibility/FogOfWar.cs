@@ -4,11 +4,9 @@ using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Visibility
 {
-    /// <summary>
     /// Туман войны по игрокам. Клетка либо не исследована, либо разведана,
     /// либо видима прямо сейчас. Разведанные клетки остаются в памяти навсегда.
     /// Версии чанков позволяют представлению перестраивать только изменившиеся области.
-    /// </summary>
     public sealed class FogOfWar
     {
         public const int PlayerCapacity = 4;
@@ -119,11 +117,9 @@ namespace PvpRts.Core.Visibility
             return GetChunkVersion(player, cellX / _chunkSize, cellY / _chunkSize);
         }
 
-        /// <summary>
         /// Применяет результат прохода видимости: клетки вне маски становятся
         /// разведанными, клетки в маске — видимыми. Маска и список очищаются,
         /// чтобы вызывающий код мог переиспользовать их для следующего игрока.
-        /// </summary>
         public void ApplyVisibility(
             int player,
             bool[] visibleMask,

@@ -1,8 +1,6 @@
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Главная база дворфов.
-    /// </summary>
     public sealed class DwarfMainBaseView : EconomyBuildingView
     {
         public override string DisplayName

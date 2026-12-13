@@ -11,9 +11,7 @@ using UnityEngine.UIElements;
 
 namespace PvpRts.Editor.Terrain
 {
-    /// <summary>
     /// Создаёт игровой полигон новой симуляции: World, юниты, системы и вид.
-    /// </summary>
     public static class SimulationSandboxSceneBuilder
     {
         public const string ScenePath = "Assets/Scenes/SimulationSandbox.unity";

@@ -5,10 +5,8 @@ using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Копание по приказу Dig: рабочий подходит к жиле, при необходимости
     /// прокладывает тоннель через грунт и выкапывает целевые клетки.
-    /// </summary>
     public sealed class TerrainDigSystem : ISimSystem
     {
         private readonly TerrainGrid _grid;

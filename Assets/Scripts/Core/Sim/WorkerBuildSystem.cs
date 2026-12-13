@@ -4,10 +4,8 @@ using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Рабочие-строители: идут к зданию, встают рядом и продвигают строительство.
     /// Прогресс идёт только от рабочих с приказом Build.
-    /// </summary>
     public sealed class WorkerBuildSystem : ISimSystem
     {
         private readonly TerrainGrid _grid;

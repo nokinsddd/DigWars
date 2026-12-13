@@ -4,10 +4,8 @@ using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Постановка зданий. Проверяет клетку, занятость и стоимость;
     /// прогресс строительства ведут рабочие через WorkerBuildSystem.
-    /// </summary>
     public sealed class ConstructionSystem
     {
         private readonly TerrainGrid _grid;

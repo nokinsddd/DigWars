@@ -1,9 +1,7 @@
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Кольцевой буфер доменных событий. В устойчивом режиме не аллоцирует:
     /// массив растёт только при переполнении.
-    /// </summary>
     public sealed class SimEventQueue : ISimEventSink
     {
         private readonly StructRingBuffer<SimEvent> _buffer;

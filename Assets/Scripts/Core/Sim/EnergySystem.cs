@@ -2,10 +2,8 @@ using System;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Энергобаланс игрока: генераторы производят, потребители требуют.
     /// При дефиците все здания-потребители останавливаются до восстановления баланса.
-    /// </summary>
     public sealed class EnergySystem : ISimSystem
     {
         private const int MaxPlayers = 4;

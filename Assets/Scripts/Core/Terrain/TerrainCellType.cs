@@ -1,8 +1,6 @@
 namespace PvpRts.Core.Terrain
 {
-    /// <summary>
     /// Тип ячейки плоской сетки террейна.
-    /// </summary>
     public enum TerrainCellType : byte
     {
         Empty = 0,

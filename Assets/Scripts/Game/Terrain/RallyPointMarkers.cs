@@ -6,10 +6,8 @@ using UnityEngine.Rendering;
 
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Вертикальный маркер точки сбора: столб с флагом и диском на земле.
     /// Показывается только для выделенных зданий, у которых задана точка выхода.
-    /// </summary>
     public sealed class RallyPointMarkers
     {
         private static readonly Color MarkerColor = new Color32(230, 125, 20, 255);

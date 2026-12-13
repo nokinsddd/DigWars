@@ -5,10 +5,8 @@ using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Доставка груза рабочего на ближайшую станцию переработки.
     /// Рабочий с грузом без текущего приказа сам идёт к станции и разгружается.
-    /// </summary>
     public sealed class WorkerHaulSystem : ISimSystem
     {
         private readonly TerrainGrid _grid;

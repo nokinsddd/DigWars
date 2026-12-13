@@ -3,10 +3,8 @@ namespace PvpRts.Core.Sim
     using PvpRts.Core.Economy;
     using PvpRts.Core.Terrain;
 
-    /// <summary>
     /// Состояние юнита в симуляции. DefinitionIndex ссылается на UnitDefinitionCatalog,
     /// Health и MaxHealth хранятся отдельно, чтобы модификаторы могли менять их во времени.
-    /// </summary>
     public struct UnitState
     {
         public EntityId Id;

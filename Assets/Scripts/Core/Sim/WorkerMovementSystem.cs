@@ -4,10 +4,8 @@ using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Движение юнитов по приказу Move. Строит путь один раз на приказ,
     /// затем ведёт юнита по клеткам со скоростью из определения.
-    /// </summary>
     public sealed class WorkerMovementSystem : ISimSystem
     {
         private readonly TerrainGrid _grid;

@@ -1,9 +1,7 @@
 namespace PvpRts.Core.Terrain
 {
-    /// <summary>
     /// Детерминированный xorshift128. Одинаковый сид даёт одинаковую последовательность
     /// на сервере и клиенте, независимо от платформы.
-    /// </summary>
     public sealed class DeterministicRandom
     {
         private uint _x;

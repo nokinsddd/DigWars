@@ -1,8 +1,6 @@
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Текущее занятие юнита. Используется системами движения/копания и представлением.
-    /// </summary>
     public enum UnitActivity : byte
     {
         Idle = 0,

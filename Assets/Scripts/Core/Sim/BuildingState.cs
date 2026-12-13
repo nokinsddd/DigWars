@@ -1,8 +1,6 @@
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Состояние здания в симуляции.
-    /// </summary>
     public struct BuildingState
     {
         public EntityId Id;

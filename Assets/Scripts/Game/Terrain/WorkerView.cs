@@ -3,9 +3,7 @@ using UnityEngine;
 
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Визуальный рабочий: капсула на полу пещеры.
-    /// </summary>
     public sealed class WorkerView : MonoBehaviour
     {
         private WorkerState _worker;

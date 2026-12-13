@@ -1,8 +1,6 @@
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Генератор дворфов — экономическое здание, производящее энергию.
-    /// </summary>
     public sealed class DwarfGeneratorView : EconomyBuildingView
     {
         public override string DisplayName

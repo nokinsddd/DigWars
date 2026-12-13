@@ -1,8 +1,6 @@
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Научный центр дворфов: исследования и технологии.
-    /// </summary>
     public sealed class DwarfScienceCenterView : BuildingView
     {
         public override string DisplayName

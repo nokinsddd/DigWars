@@ -3,10 +3,8 @@ using UnityEngine;
 
 namespace PvpRts.Game.Bootstrap
 {
-    /// <summary>
     /// Композиционный корень игровой сцены: создаёт World, собирает системы
     /// и прогоняет фиксированный тик 20 Гц.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class GameBootstrap : MonoBehaviour
     {

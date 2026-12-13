@@ -1,8 +1,6 @@
 namespace PvpRts.Core.Terrain
 {
-    /// <summary>
     /// Параметры генерации карты. В игре заполняется из ScriptableObject.
-    /// </summary>
     public sealed class TerrainGenerationConfig
     {
         public int Width { get; set; } = 128;

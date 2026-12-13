@@ -4,10 +4,8 @@ using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Очередь производства юнитов в здании: главная база делает рабочих,
     /// казарма — пехоту. Стоимость списывается при постановке, юнит появляется по завершении.
-    /// </summary>
     public sealed class ProductionSystem : ISimSystem
     {
         private const int MaxQueued = 5;

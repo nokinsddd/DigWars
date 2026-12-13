@@ -1,8 +1,6 @@
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Очередь приказов. Заполняется вводом/сетью, разбирается серверной системой.
-    /// </summary>
     public sealed class SimCommandQueue
     {
         private readonly StructRingBuffer<SimCommand> _buffer;

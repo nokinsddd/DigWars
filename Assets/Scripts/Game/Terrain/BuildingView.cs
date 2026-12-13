@@ -5,10 +5,8 @@ using EntityId = PvpRts.Core.Sim.EntityId;
 
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Визуальное здание: примитив с командным цветом, коллайдером и кольцом выделения.
     /// Конкретный класс выбирается фабрикой по типу здания.
-    /// </summary>
     public abstract class BuildingView : EntityView
     {
         private Vector3 _baseScale;

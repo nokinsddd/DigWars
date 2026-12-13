@@ -2,10 +2,8 @@ using System;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Фабрика юнитов: строит UnitState из определения и добавляет его в World.
     /// Числовые статы берутся только из UnitDefinition.
-    /// </summary>
     public sealed class UnitFactory
     {
         private readonly UnitDefinitionCatalog _catalog;

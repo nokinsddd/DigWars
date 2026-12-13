@@ -2,9 +2,7 @@ using UnityEngine;
 
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Логи песочницы. Компилируются только в Editor, в билд не попадают.
-    /// </summary>
     internal static class SandboxDebug
     {
         [System.Diagnostics.Conditional("UNITY_EDITOR")]

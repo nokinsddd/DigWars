@@ -3,9 +3,7 @@ using UnityEngine;
 
 namespace PvpRts.Game.Data
 {
-    /// <summary>
     /// ScriptableObject-определение здания.
-    /// </summary>
     [CreateAssetMenu(menuName = "PvpRts/Building Definition", fileName = "SO_Building")]
     public sealed class BuildingDefinitionAsset : ScriptableObject
     {

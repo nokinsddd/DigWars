@@ -2,10 +2,8 @@ using System;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Фиксированный шаг симуляции. Не знает о Unity: дельта приходит снаружи.
     /// Ограничивает догоняющие тики, чтобы кадровый провал не вызывал спираль смерти.
-    /// </summary>
     public sealed class GameLoop
     {
         private readonly SimulationPipeline _pipeline;

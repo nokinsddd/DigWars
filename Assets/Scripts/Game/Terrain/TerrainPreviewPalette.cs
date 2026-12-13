@@ -3,9 +3,7 @@ using UnityEngine;
 
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Единая палитра для сцены и EditorWindow: цвета не должны расходиться.
-    /// </summary>
     public static class TerrainPreviewPalette
     {
         public static readonly Color32 Empty = new Color32(38, 35, 31, 255);
@@ -18,9 +16,7 @@ namespace PvpRts.Game.Terrain
         public static readonly Color32 BedrockTop = new Color32(26, 25, 24, 255);
         public static readonly Color32 BedrockSide = new Color32(12, 11, 10, 255);
 
-        /// <summary>
         /// Сплошное полотно неисследованной земли: без шахматки и рельефа.
-        /// </summary>
         public static readonly Color32 FogCloth = new Color32(20, 17, 14, 255);
 
         private static readonly Color32[] SpawnColors =

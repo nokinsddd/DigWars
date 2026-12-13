@@ -1,8 +1,6 @@
 namespace PvpRts.Core.Terrain
 {
-    /// <summary>
     /// Одна клетка пути. X/Y — координаты в TerrainGrid.
-    /// </summary>
     public readonly struct TerrainPathStep
     {
         public int X { get; }

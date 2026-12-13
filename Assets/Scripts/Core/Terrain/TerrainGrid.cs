@@ -2,10 +2,8 @@ using System;
 
 namespace PvpRts.Core.Terrain
 {
-    /// <summary>
     /// Плоская сетка террейна. Симуляция живёт в 2D; 3D — только представление.
     /// Тип ячейки хранится байтом, прочность — отдельным массивом; чанки отслеживают версии для рендера и сети.
-    /// </summary>
     public sealed class TerrainGrid
     {
         private readonly byte[] _cells;
@@ -115,9 +113,7 @@ namespace PvpRts.Core.Terrain
             _cellHealth[IndexOf(cellX, cellY)] = health;
         }
 
-        /// <summary>
         /// Меняет ячейку и увеличивает версию её чанка. Вызывается только симуляцией.
-        /// </summary>
         public void SetCell(int cellX, int cellY, TerrainCellType type)
         {
             EnsureInBounds(cellX, cellY);
@@ -162,9 +158,7 @@ namespace PvpRts.Core.Terrain
             return InBounds(cellX, cellY) && GetCell(cellX, cellY).IsDiggable();
         }
 
-        /// <summary>
         /// Удаляет ячейку, если её можно копать. Ресурс из жилы возвращается вызывающему коду.
-        /// </summary>
         public bool TryDig(int cellX, int cellY, out TerrainCellType dugCell)
         {
             dugCell = TerrainCellType.Empty;

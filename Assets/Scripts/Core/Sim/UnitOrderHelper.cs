@@ -2,10 +2,8 @@ using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Восстановление задачи, которую юнит выполнял до явного переназначения.
     /// Используется, когда новая задача исчезла раньше, чем юнит до неё дошёл.
-    /// </summary>
     public static class UnitOrderHelper
     {
         public static bool TryStartQueuedOrder(World world, ref UnitState unit)

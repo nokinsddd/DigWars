@@ -6,10 +6,8 @@ using PvpRts.Core.Visibility;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Назначения на раскопку и авто-распределение свободных рабочих.
     /// Игрок задаёт область, система резервирует клетки за ближайшими рабочими.
-    /// </summary>
     public sealed class DigDesignationSystem : ISimSystem
     {
         private const int MaxAssignAttempts = 8;
@@ -41,10 +39,8 @@ namespace PvpRts.Core.Sim
             get { return _version; }
         }
 
-        /// <summary>
         /// Подключает туман войны: клетки в тумане можно размечать, но разметка
         /// на пустой/неразрушимой клетке снимается, как только она разведана.
-        /// </summary>
         public void SetFog(FogOfWar fog)
         {
             _fog = fog;

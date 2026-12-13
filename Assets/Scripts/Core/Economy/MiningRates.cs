@@ -3,11 +3,9 @@ using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Economy
 {
-    /// <summary>
     /// Скорости добычи: сколько ресурса рабочий вынимает из жилы за секунду
     /// и какой урон в секунду наносит грунту. Прочность жилы равна запасу ресурса,
     /// поэтому скорость добычи одновременно уменьшает HP клетки.
-    /// </summary>
     public sealed class MiningRates
     {
         public float GoldPerSecond { get; }

@@ -4,11 +4,9 @@ using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Корень симуляции: номер тика, реестр сущностей, юниты, здания,
     /// балансы игроков и очередь доменных событий.
     /// Не знает о Unity; массивы растут только при исчерпании ёмкости.
-    /// </summary>
     public sealed class World
     {
         private const int MaxPlayers = 4;

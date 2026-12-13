@@ -1,9 +1,7 @@
 namespace PvpRts.Core.Terrain
 {
-    /// <summary>
     /// Прочность породы. У жилы HP — это запас ресурса: у золота 750 HP = 750 золота,
     /// у металла 1500 HP = 1500 металла. Bedrock не копается.
-    /// </summary>
     public static class TerrainCellHealth
     {
         public const int Earth = 300;

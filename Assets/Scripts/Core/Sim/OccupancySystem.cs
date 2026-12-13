@@ -3,9 +3,7 @@ using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Пересчитывает занятость клеток перед движением и назначением работ.
-    /// </summary>
     public sealed class OccupancySystem : ISimSystem
     {
         private readonly TerrainGrid _grid;

@@ -3,10 +3,8 @@ using UnityEngine.InputSystem;
 
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Единый ввод песочницы: камера, выбор рабочего, движение и копание.
     /// Прямые Keyboard/Mouse допустимы только здесь — это слой InputRouter.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class SandboxInputRouter : MonoBehaviour
     {

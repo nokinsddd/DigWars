@@ -2,10 +2,8 @@ using System;
 
 namespace PvpRts.Core.Terrain
 {
-    /// <summary>
     /// Геометрия pointy-top гексагональной сетки в odd-r offset-координатах.
     /// CellSize — радиус описанной окружности гекса.
-    /// </summary>
     public static class TerrainHex
     {
         public const int NeighborCount = 6;

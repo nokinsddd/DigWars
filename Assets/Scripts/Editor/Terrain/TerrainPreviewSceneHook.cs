@@ -4,9 +4,7 @@ using UnityEngine.SceneManagement;
 
 namespace PvpRts.Editor.Terrain
 {
-    /// <summary>
     /// При открытии сцены превью ставит Scene-камеру в изометрию и фокусирует на карте.
-    /// </summary>
     [InitializeOnLoad]
     internal static class TerrainPreviewSceneHook
     {

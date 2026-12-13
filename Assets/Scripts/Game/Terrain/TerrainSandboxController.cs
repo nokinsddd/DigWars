@@ -4,9 +4,7 @@ using UnityEngine;
 
 namespace PvpRts.Game.Terrain
 {
-    /// <summary>
     /// Песочница: генерация карты, чанковый рендер, рабочие, приказы и путь.
-    /// </summary>
     public sealed class TerrainSandboxController : MonoBehaviour
     {
         [SerializeField] private int _seed = 12345;

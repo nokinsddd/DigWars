@@ -3,10 +3,8 @@ using System.Collections.Generic;
 
 namespace PvpRts.Core.Terrain
 {
-    /// <summary>
     /// Детерминированный A* по пустым клеткам. Буферы переиспользуются,
     /// путь пишется в переданный список — в тике не должно быть аллокаций.
-    /// </summary>
     public sealed class TerrainPathfinder
     {
         private const int MaxExpandedNodes = 200000;
@@ -59,10 +57,8 @@ namespace PvpRts.Core.Terrain
                 blocked);
         }
 
-        /// <summary>
         /// Путь с прокладкой через грунт: пустая клетка стоит 1, копаемая — DigCost.
         /// Нужен рабочему, когда до цели нельзя дойти по готовым тоннелям.
-        /// </summary>
         public bool FindPathAllowingDig(
             int startX,
             int startY,
@@ -178,10 +174,8 @@ namespace PvpRts.Core.Terrain
             return false;
         }
 
-        /// <summary>
         /// Ищет ближайшую проходимую клетку в радиусе maxRadius.
         /// Нужен для приказа копать: рабочему надо встать рядом с целиной.
-        /// </summary>
         public bool TryFindNearestWalkable(
             int targetX,
             int targetY,

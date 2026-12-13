@@ -5,10 +5,8 @@ using UnityEngine;
 
 namespace PvpRts.Game.Data
 {
-    /// <summary>
     /// ScriptableObject-дерево технологий. Prerequisites задаются стабильными id,
     /// Core получает каталог с индексами.
-    /// </summary>
     [CreateAssetMenu(menuName = "PvpRts/Tech Tree", fileName = "SO_TechTree")]
     public sealed class TechTreeAsset : ScriptableObject
     {

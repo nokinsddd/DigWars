@@ -1,8 +1,6 @@
 namespace PvpRts.Core.Sim
 {
-    /// <summary>
     /// Типы приказов, которые принимает симуляция.
-    /// </summary>
     public enum SimCommandType : byte
     {
         None = 0,
