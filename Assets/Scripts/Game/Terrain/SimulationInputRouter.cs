@@ -33,6 +33,7 @@ namespace PvpRts.Game.Terrain
         private int _digBrushCellX = -1;
         private int _digBrushCellY = -1;
         private bool _draggingSelection;
+        private bool _pointerOverUi;
         private Vector2 _selectionStartScreen;
         private Vector2 _selectionEndScreen;
 
@@ -101,6 +102,11 @@ namespace PvpRts.Game.Terrain
             }
 
             UpdateCamera(keyboard, mouse);
+            _pointerOverUi = SimulationHud.IsPointerOverUi(mouse.position.ReadValue());
+            if (_pointerOverUi && mouse.leftButton.wasPressedThisFrame)
+            {
+                SimulationHud.TryHandleUiClick(mouse.position.ReadValue());
+            }
 
             if (keyboard.xKey.wasPressedThisFrame)
             {
@@ -253,6 +259,12 @@ namespace PvpRts.Game.Terrain
 
         private void HandleBuildMode(Mouse mouse)
         {
+            if (_pointerOverUi)
+            {
+                _controller.HideBuildPreview();
+                return;
+            }
+
             if (_selectedBuildIndex < 0)
             {
                 if (mouse.leftButton.wasPressedThisFrame)
@@ -293,6 +305,11 @@ namespace PvpRts.Game.Terrain
 
         private void HandleSelectionDrag(Mouse mouse)
         {
+            if (!_draggingSelection && _pointerOverUi)
+            {
+                return;
+            }
+
             if (mouse.leftButton.wasPressedThisFrame)
             {
                 _draggingSelection = true;
@@ -342,6 +359,11 @@ namespace PvpRts.Game.Terrain
 
         private void HandleDigBrush(Mouse mouse)
         {
+            if (!_digPressActive && _pointerOverUi)
+            {
+                return;
+            }
+
             if (mouse.leftButton.wasPressedThisFrame)
             {
                 BeginDigPress(mouse);
@@ -492,6 +514,11 @@ namespace PvpRts.Game.Terrain
 
         private void HandleRightClick(Mouse mouse)
         {
+            if (_pointerOverUi)
+            {
+                return;
+            }
+
             if (_buildMode)
             {
                 ExitBuildMode("Build mode cancelled");

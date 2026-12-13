@@ -16,6 +16,9 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private SimulationSandboxController _controller;
         [SerializeField] private SimulationInputRouter _inputRouter;
 
+        private static SimulationHud _instance;
+
+        private VisualElement _topBar;
         private Label _goldLabel;
         private Label _metalLabel;
         private Label _energyLabel;
@@ -32,6 +35,8 @@ namespace PvpRts.Game.Terrain
         private Label _detailsHp;
         private Label _detailsExtra;
         private VisualElement _hpFill;
+        private Button _trainButton;
+        private BuildingType _actionBuildingType;
 
         private Texture2D _minimapTexture;
         private Color32[] _minimapPixels;
@@ -60,6 +65,11 @@ namespace PvpRts.Game.Terrain
             _inputRouter = inputRouter;
         }
 
+        private void Awake()
+        {
+            _instance = this;
+        }
+
         private void Start()
         {
             if (_controller == null)
@@ -75,6 +85,11 @@ namespace PvpRts.Game.Terrain
 
         private void OnDestroy()
         {
+            if (_instance == this)
+            {
+                _instance = null;
+            }
+
             if (_minimapTexture != null)
             {
                 Destroy(_minimapTexture);
@@ -129,8 +144,9 @@ namespace PvpRts.Game.Terrain
 
             ApplyFont(root);
 
-            var topBar = new VisualElement();
-            topBar.pickingMode = PickingMode.Ignore;
+            _topBar = new VisualElement();
+            _topBar.pickingMode = PickingMode.Ignore;
+            var topBar = _topBar;
             topBar.style.position = Position.Absolute;
             topBar.style.left = 0f;
             topBar.style.right = 0f;
@@ -237,7 +253,7 @@ namespace PvpRts.Game.Terrain
             root.Add(_minimap);
 
             _detailsPanel = new VisualElement();
-            _detailsPanel.pickingMode = PickingMode.Ignore;
+            _detailsPanel.pickingMode = PickingMode.Position;
             _detailsPanel.style.position = Position.Absolute;
             _detailsPanel.style.right = 16f;
             _detailsPanel.style.bottom = 16f;
@@ -303,6 +319,43 @@ namespace PvpRts.Game.Terrain
             _detailsExtra.style.color = new StyleColor(new Color32(205, 205, 205, 255));
             ApplyFont(_detailsExtra);
             _detailsPanel.Add(_detailsExtra);
+
+            _trainButton = new Button(OnTrainClicked);
+            _trainButton.text = "Train Worker";
+            _trainButton.pickingMode = PickingMode.Ignore;
+            _trainButton.style.height = 34f;
+            _trainButton.style.marginTop = 14f;
+            _trainButton.style.backgroundColor = new StyleColor(
+                new Color32(120, 86, 42, 255));
+            _trainButton.style.color = new StyleColor(
+                new Color32(255, 225, 175, 255));
+            _trainButton.style.borderLeftWidth = 1f;
+            _trainButton.style.borderRightWidth = 1f;
+            _trainButton.style.borderTopWidth = 1f;
+            _trainButton.style.borderBottomWidth = 1f;
+            _trainButton.style.borderLeftColor = new StyleColor(
+                new Color32(176, 141, 87, 255));
+            _trainButton.style.borderRightColor = new StyleColor(
+                new Color32(176, 141, 87, 255));
+            _trainButton.style.borderTopColor = new StyleColor(
+                new Color32(176, 141, 87, 255));
+            _trainButton.style.borderBottomColor = new StyleColor(
+                new Color32(176, 141, 87, 255));
+            _trainButton.style.display = DisplayStyle.None;
+            ApplyFont(_trainButton);
+            _detailsPanel.Add(_trainButton);
+        }
+
+        private void OnTrainClicked()
+        {
+            if (_actionBuildingType == BuildingType.MainBase)
+            {
+                _controller.TryQueueWorker();
+            }
+            else if (_actionBuildingType == BuildingType.Barracks)
+            {
+                _controller.TryQueueInfantry();
+            }
         }
 
         private Label CreateTopLabel(
@@ -611,10 +664,12 @@ namespace PvpRts.Game.Terrain
             if (view == null)
             {
                 _detailsPanel.style.display = DisplayStyle.None;
+                _trainButton.style.display = DisplayStyle.None;
                 return;
             }
 
             _detailsPanel.style.display = DisplayStyle.Flex;
+            _trainButton.style.display = DisplayStyle.None;
             _detailsTitle.text = view.DisplayName;
             _detailsRole.text = view.RoleLabel;
 
@@ -684,6 +739,68 @@ namespace PvpRts.Game.Terrain
             }
 
             _detailsExtra.text = extra;
+
+            if (!building.IsConstructed)
+            {
+                _trainButton.style.display = DisplayStyle.None;
+                return;
+            }
+
+            if (building.Type == BuildingType.MainBase)
+            {
+                _actionBuildingType = BuildingType.MainBase;
+                _trainButton.text = "Train Worker (50g)";
+                _trainButton.style.display = DisplayStyle.Flex;
+            }
+            else if (building.Type == BuildingType.Barracks)
+            {
+                _actionBuildingType = BuildingType.Barracks;
+                _trainButton.text = "Train Infantry (35g / 25m)";
+                _trainButton.style.display = DisplayStyle.Flex;
+            }
+            else
+            {
+                _trainButton.style.display = DisplayStyle.None;
+            }
+        }
+
+        public static bool IsPointerOverUi(Vector2 screenPoint)
+        {
+            if (_instance == null)
+            {
+                return false;
+            }
+
+            return Contains(_instance._topBar, screenPoint)
+                || Contains(_instance._minimap, screenPoint)
+                || Contains(_instance._modePanel, screenPoint)
+                || Contains(_instance._detailsPanel, screenPoint);
+        }
+
+        public static bool TryHandleUiClick(Vector2 screenPoint)
+        {
+            if (_instance == null
+                || _instance._trainButton == null
+                || _instance._trainButton.style.display.value
+                    == DisplayStyle.None)
+            {
+                return false;
+            }
+
+            if (!_instance._trainButton.worldBound.Contains(screenPoint))
+            {
+                return false;
+            }
+
+            _instance.OnTrainClicked();
+            return true;
+        }
+
+        private static bool Contains(VisualElement element, Vector2 screenPoint)
+        {
+            return element != null
+                && element.style.display.value != DisplayStyle.None
+                && element.worldBound.Contains(screenPoint);
         }
 
         private void SetHealth(float health, float maxHealth)
