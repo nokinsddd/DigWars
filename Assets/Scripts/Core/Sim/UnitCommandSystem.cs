@@ -54,6 +54,15 @@ namespace PvpRts.Core.Sim
                         command.CellY);
                     break;
 
+                case SimCommandType.Attack:
+                    unitRef.Order = new UnitOrder(
+                        UnitOrderType.Attack,
+                        command.CellX,
+                        command.CellY,
+                        default,
+                        command.Target);
+                    break;
+
                 case SimCommandType.Stop:
                     unitRef.Order = UnitOrder.None;
                     break;

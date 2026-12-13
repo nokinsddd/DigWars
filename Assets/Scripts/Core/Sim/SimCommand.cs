@@ -11,19 +11,22 @@ namespace PvpRts.Core.Sim
         public int Player { get; }
         public int CellX { get; }
         public int CellY { get; }
+        public EntityId Target { get; }
 
         public SimCommand(
             SimCommandType type,
             EntityId unit,
             int player,
             int cellX = 0,
-            int cellY = 0)
+            int cellY = 0,
+            EntityId target = default)
         {
             Type = type;
             Unit = unit;
             Player = player;
             CellX = cellX;
             CellY = cellY;
+            Target = target;
         }
 
         public static SimCommand Move(EntityId unit, int player, int cellX, int cellY)
@@ -34,6 +37,22 @@ namespace PvpRts.Core.Sim
         public static SimCommand Dig(EntityId unit, int player, int cellX, int cellY)
         {
             return new SimCommand(SimCommandType.Dig, unit, player, cellX, cellY);
+        }
+
+        public static SimCommand Attack(
+            EntityId unit,
+            int player,
+            EntityId target,
+            int cellX,
+            int cellY)
+        {
+            return new SimCommand(
+                SimCommandType.Attack,
+                unit,
+                player,
+                cellX,
+                cellY,
+                target);
         }
 
         public static SimCommand Stop(EntityId unit, int player)

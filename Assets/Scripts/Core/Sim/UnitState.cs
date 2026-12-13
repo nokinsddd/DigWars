@@ -28,6 +28,7 @@ namespace PvpRts.Core.Sim
         public int PathIndex;
         public float MoveProgress;
         public float DigProgress;
+        public float AttackCooldown;
         public float WorldX;
         public float WorldZ;
         public bool IsTunneling;

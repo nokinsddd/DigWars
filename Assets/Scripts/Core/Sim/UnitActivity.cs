@@ -10,6 +10,8 @@ namespace PvpRts.Core.Sim
         MovingToDig = 2,
         Digging = 3,
         MovingToBuild = 4,
-        Building = 5
+        Building = 5,
+        MovingToAttack = 6,
+        Attacking = 7
     }
 }

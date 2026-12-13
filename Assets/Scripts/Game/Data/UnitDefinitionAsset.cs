@@ -21,6 +21,9 @@ namespace PvpRts.Game.Data
         [SerializeField] private int _metalCost;
         [SerializeField] private float _productionSeconds = 6f;
         [SerializeField] private float _buildPower = 1f;
+        [SerializeField] private int _attackDamage;
+        [SerializeField] private int _attackRangeCells;
+        [SerializeField] private float _attackCooldownSeconds;
 
         public string Id
         {
@@ -40,7 +43,10 @@ namespace PvpRts.Game.Data
                 _goldCost,
                 _metalCost,
                 _productionSeconds,
-                _buildPower);
+                _buildPower,
+                _attackDamage,
+                _attackRangeCells,
+                _attackCooldownSeconds);
         }
     }
 }

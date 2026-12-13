@@ -45,6 +45,44 @@ namespace PvpRts.Tests.EditMode.Sim
         }
 
         [Test]
+        public void QueueInfantry_BarracksProducesInfantry()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var unitCatalog = SimTestData.CombatCatalog();
+            var unitFactory = new UnitFactory(unitCatalog);
+            var buildingCatalog = SimTestData.BuildingCatalog();
+            var buildingFactory = new BuildingFactory(buildingCatalog);
+            EntityId barracksId = buildingFactory.CreateBuilding(
+                world,
+                SimTestData.BarracksId,
+                0,
+                4,
+                4,
+                isConstructed: true);
+            world.AddResource(0, ResourceType.Gold, 100);
+            world.AddResource(0, ResourceType.Metal, 100);
+            var system = new ProductionSystem(grid, unitCatalog, unitFactory, unitCap: 10);
+
+            Assert.IsTrue(system.TryQueueUnit(
+                world,
+                barracksId,
+                0,
+                SimTestData.InfantryId));
+            Assert.AreEqual(65, world.GetResource(0, ResourceType.Gold));
+            Assert.AreEqual(75, world.GetResource(0, ResourceType.Metal));
+
+            for (int i = 0; i < 170; i++)
+            {
+                system.Tick(world);
+            }
+
+            Assert.AreEqual(1, world.CountUnits(0));
+            UnitState unit = world.GetUnitAt(0);
+            Assert.AreEqual(UnitType.Infantry, unit.Type);
+        }
+
+        [Test]
         public void QueueWorker_InsufficientResources_ReturnsFalse()
         {
             var grid = new TerrainGrid(16, 16, 4f, 8);

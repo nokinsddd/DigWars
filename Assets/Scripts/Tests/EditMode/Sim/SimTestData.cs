@@ -6,6 +6,7 @@ namespace PvpRts.Tests.EditMode.Sim
     internal static class SimTestData
     {
         public const string WorkerId = "unit.test_worker";
+        public const string InfantryId = "unit.test_infantry";
         public const string RefineryId = "building.test_refinery";
         public const string MainBaseId = "building.test_main_base";
         public const string BarracksId = "building.test_barracks";
@@ -29,6 +30,31 @@ namespace PvpRts.Tests.EditMode.Sim
         public static UnitDefinitionCatalog WorkerCatalog()
         {
             return new UnitDefinitionCatalog(new[] { WorkerDefinition() });
+        }
+
+        public static UnitDefinition InfantryDefinition()
+        {
+            return new UnitDefinition(
+                InfantryId,
+                UnitType.Infantry,
+                maxHealth: 120f,
+                moveSpeedCellsPerSecond: 2f,
+                radiusCells: 0.5f,
+                goldCost: 35,
+                metalCost: 25,
+                productionSeconds: 8f,
+                attackDamage: 18,
+                attackRangeCells: 1,
+                attackCooldownSeconds: 1f);
+        }
+
+        public static UnitDefinitionCatalog CombatCatalog()
+        {
+            return new UnitDefinitionCatalog(new[]
+            {
+                WorkerDefinition(),
+                InfantryDefinition()
+            });
         }
 
         public static ResourceYield ResourceYield()
@@ -76,6 +102,24 @@ namespace PvpRts.Tests.EditMode.Sim
                 DefinitionIndex = 0,
                 Health = health,
                 MaxHealth = 100f,
+                CellX = cellX,
+                CellY = cellY
+            };
+        }
+
+        public static UnitState InfantryState(
+            int ownerPlayer = 0,
+            int cellX = 1,
+            int cellY = 2,
+            float health = 120f)
+        {
+            return new UnitState
+            {
+                OwnerPlayer = ownerPlayer,
+                Type = UnitType.Infantry,
+                DefinitionIndex = 1,
+                Health = health,
+                MaxHealth = 120f,
                 CellX = cellX,
                 CellY = cellY
             };

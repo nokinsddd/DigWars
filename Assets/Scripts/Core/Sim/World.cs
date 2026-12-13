@@ -27,8 +27,19 @@ namespace PvpRts.Core.Sim
         private int _entityCount;
         private int _unitCount;
         private int _buildingCount;
+        private int _winnerPlayer = -1;
 
         public int Tick { get; private set; }
+
+        public bool IsMatchOver
+        {
+            get { return _winnerPlayer >= 0; }
+        }
+
+        public int WinnerPlayer
+        {
+            get { return _winnerPlayer; }
+        }
         public int EntityCount
         {
             get { return _entityCount; }
@@ -321,6 +332,17 @@ namespace PvpRts.Core.Sim
             return count;
         }
 
+        public void EndMatch(int winnerPlayer)
+        {
+            ValidatePlayer(winnerPlayer);
+            if (_winnerPlayer >= 0)
+            {
+                return;
+            }
+
+            _winnerPlayer = winnerPlayer;
+        }
+
         public void AddResource(int player, ResourceType type, int amount)
         {
             ValidatePlayer(player);
@@ -328,7 +350,6 @@ namespace PvpRts.Core.Sim
             {
                 throw new ArgumentOutOfRangeException(nameof(amount));
             }
-
             switch (type)
             {
                 case ResourceType.Gold:

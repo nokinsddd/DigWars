@@ -8,6 +8,7 @@ namespace PvpRts.Core.Sim
         None = 0,
         Move = 1,
         Dig = 2,
-        Stop = 3
+        Stop = 3,
+        Attack = 4
     }
 }

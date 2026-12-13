@@ -54,6 +54,28 @@ namespace PvpRts.Tests.EditMode.Sim
         }
 
         [Test]
+        public void Constructor_AttackWithoutRangeOrCooldown_Throws()
+        {
+            Assert.Throws<ArgumentException>(
+                () => new UnitDefinition(
+                    "unit.test.infantry",
+                    UnitType.Infantry,
+                    100f,
+                    2f,
+                    0.5f,
+                    attackDamage: 10));
+            Assert.Throws<ArgumentException>(
+                () => new UnitDefinition(
+                    "unit.test.infantry",
+                    UnitType.Infantry,
+                    100f,
+                    2f,
+                    0.5f,
+                    attackDamage: 10,
+                    attackRangeCells: 1));
+        }
+
+        [Test]
         public void Constructor_NegativeCargoCapacity_Throws()
         {
             Assert.Throws<ArgumentOutOfRangeException>(

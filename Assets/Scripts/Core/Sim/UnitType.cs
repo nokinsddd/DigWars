@@ -1,11 +1,12 @@
 namespace PvpRts.Core.Sim
 {
     /// <summary>
-    /// Тип юнита. В MVP реализуется только рабочий; остальные типы добавляются данными.
+    /// Тип юнита. В MVP реализуются рабочий и пехотинец; остальные типы добавляются данными.
     /// </summary>
     public enum UnitType : byte
     {
         None = 0,
-        Worker = 1
+        Worker = 1,
+        Infantry = 2
     }
 }

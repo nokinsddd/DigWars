@@ -19,6 +19,9 @@ namespace PvpRts.Core.Sim
         public int MetalCost { get; }
         public float ProductionSeconds { get; }
         public float BuildPower { get; }
+        public int AttackDamage { get; }
+        public int AttackRangeCells { get; }
+        public float AttackCooldownSeconds { get; }
 
         public UnitDefinition(
             string id,
@@ -31,7 +34,10 @@ namespace PvpRts.Core.Sim
             int goldCost = 0,
             int metalCost = 0,
             float productionSeconds = 0f,
-            float buildPower = 0f)
+            float buildPower = 0f,
+            int attackDamage = 0,
+            int attackRangeCells = 0,
+            float attackCooldownSeconds = 0f)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -94,6 +100,30 @@ namespace PvpRts.Core.Sim
                 throw new ArgumentOutOfRangeException(nameof(buildPower));
             }
 
+            if (attackDamage < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(attackDamage));
+            }
+
+            if (attackRangeCells < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(attackRangeCells));
+            }
+
+            if (attackCooldownSeconds < 0f
+                || float.IsNaN(attackCooldownSeconds)
+                || float.IsInfinity(attackCooldownSeconds))
+            {
+                throw new ArgumentOutOfRangeException(nameof(attackCooldownSeconds));
+            }
+
+            if (attackDamage > 0
+                && (attackRangeCells <= 0 || attackCooldownSeconds <= 0f))
+            {
+                throw new ArgumentException(
+                    "Attacking units need positive range and cooldown.");
+            }
+
             Id = id;
             Type = type;
             MaxHealth = maxHealth;
@@ -105,6 +135,9 @@ namespace PvpRts.Core.Sim
             MetalCost = metalCost;
             ProductionSeconds = productionSeconds;
             BuildPower = buildPower;
+            AttackDamage = attackDamage;
+            AttackRangeCells = attackRangeCells;
+            AttackCooldownSeconds = attackCooldownSeconds;
         }
 
         private static bool IsPositiveFinite(float value)

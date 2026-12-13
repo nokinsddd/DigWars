@@ -5,8 +5,8 @@ using PvpRts.Core.Terrain;
 namespace PvpRts.Core.Sim
 {
     /// <summary>
-    /// Очередь производства юнитов в главной базе.
-    /// Стоимость списывается при постановке в очередь, юнит появляется по завершении.
+    /// Очередь производства юнитов в здании: главная база делает рабочих,
+    /// казарма — пехоту. Стоимость списывается при постановке, юнит появляется по завершении.
     /// </summary>
     public sealed class ProductionSystem : ISimSystem
     {
@@ -46,6 +46,15 @@ namespace PvpRts.Core.Sim
             int player,
             string unitDefinitionId)
         {
+            return TryQueueUnit(world, buildingId, player, unitDefinitionId);
+        }
+
+        public bool TryQueueUnit(
+            World world,
+            EntityId buildingId,
+            int player,
+            string unitDefinitionId)
+        {
             if (world == null)
             {
                 throw new ArgumentNullException(nameof(world));
@@ -53,7 +62,6 @@ namespace PvpRts.Core.Sim
 
             if (!world.TryGetBuilding(buildingId, out BuildingState snapshot)
                 || snapshot.OwnerPlayer != player
-                || snapshot.Type != BuildingType.MainBase
                 || !buildingId.IsValid
                 || !world.IsAlive(buildingId)
                 || !snapshot.IsConstructed)
@@ -68,7 +76,7 @@ namespace PvpRts.Core.Sim
             }
 
             UnitDefinition definition = _units.Get(unitIndex);
-            if (definition.Type != UnitType.Worker)
+            if (!CanProduce(snapshot.Type, definition.Type))
             {
                 return false;
             }
@@ -170,6 +178,12 @@ namespace PvpRts.Core.Sim
                     building.ProductionProgress = 0f;
                 }
             }
+        }
+
+        private static bool CanProduce(BuildingType buildingType, UnitType unitType)
+        {
+            return (buildingType == BuildingType.MainBase && unitType == UnitType.Worker)
+                || (buildingType == BuildingType.Barracks && unitType == UnitType.Infantry);
         }
 
         private int CountPendingUnits(World world, int player)
