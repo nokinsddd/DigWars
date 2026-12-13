@@ -78,6 +78,20 @@ namespace PvpRts.Game.Terrain
                     FogState fogState = fog != null
                         ? fog.GetState(player, x, y)
                         : FogState.Visible;
+                    if (fogState == FogState.Unexplored)
+                    {
+                        AddHexTop(
+                            grid,
+                            vertices,
+                            triangles,
+                            colors,
+                            x,
+                            y,
+                            TerrainPreviewHeights.FogFloor,
+                            TerrainPreviewPalette.FogCloth);
+                        continue;
+                    }
+
                     TerrainCellType cell = grid.GetCell(x, y);
                     if (cell == TerrainCellType.Empty)
                     {
@@ -117,7 +131,9 @@ namespace PvpRts.Game.Terrain
                         height,
                         ApplyFog(
                             TerrainPreviewPalette.GetSideColor(cell),
-                            fogState));
+                            fogState),
+                        fog,
+                        player);
                 }
             }
         }
@@ -129,7 +145,7 @@ namespace PvpRts.Game.Terrain
                 case FogState.Explored:
                     return Dim(color, 0.42f, 2f, 4f);
                 case FogState.Unexplored:
-                    return new Color32(5, 5, 8, 255);
+                    return TerrainPreviewPalette.FogCloth;
                 default:
                     return color;
             }
@@ -194,7 +210,9 @@ namespace PvpRts.Game.Terrain
             int cellX,
             int cellY,
             float height,
-            Color32 color)
+            Color32 color,
+            FogOfWar fog,
+            int player)
         {
             float centerX = grid.CellToWorldX(cellX, cellY);
             float centerZ = grid.CellToWorldZ(cellX, cellY);
@@ -202,7 +220,14 @@ namespace PvpRts.Game.Terrain
             for (int side = 0; side < 6; side++)
             {
                 grid.GetNeighborForSide(cellX, cellY, side, out int neighborX, out int neighborY);
-                if (!TryGetSideBottom(grid, neighborX, neighborY, height, out float bottom))
+                if (!TryGetSideBottom(
+                        grid,
+                        fog,
+                        player,
+                        neighborX,
+                        neighborY,
+                        height,
+                        out float bottom))
                 {
                     continue;
                 }
@@ -224,6 +249,8 @@ namespace PvpRts.Game.Terrain
 
         private static bool TryGetSideBottom(
             TerrainGrid grid,
+            FogOfWar fog,
+            int player,
             int neighborX,
             int neighborY,
             float height,
@@ -232,6 +259,18 @@ namespace PvpRts.Game.Terrain
             bottom = 0f;
             if (!grid.InBounds(neighborX, neighborY))
             {
+                return true;
+            }
+
+            if (fog != null
+                && fog.GetState(player, neighborX, neighborY) == FogState.Unexplored)
+            {
+                if (height <= TerrainPreviewHeights.FogFloor)
+                {
+                    return false;
+                }
+
+                bottom = TerrainPreviewHeights.FogFloor;
                 return true;
             }
 

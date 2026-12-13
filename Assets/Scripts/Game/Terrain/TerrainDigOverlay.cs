@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using PvpRts.Core.Terrain;
+using PvpRts.Core.Visibility;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -44,7 +45,12 @@ namespace PvpRts.Game.Terrain
             _renderer.sharedMaterial = _material;
         }
 
-        public void Refresh(TerrainGrid grid, IReadOnlyList<int> cells)
+        public void Refresh(
+            TerrainGrid grid,
+            IReadOnlyList<int> cells,
+            bool includeEmpty = false,
+            FogOfWar fog = null,
+            int player = -1)
         {
             if (cells == null || cells.Count == 0)
             {
@@ -64,12 +70,20 @@ namespace PvpRts.Game.Terrain
                 int x = cell % grid.Width;
                 int y = cell / grid.Width;
                 TerrainCellType type = grid.GetCell(x, y);
-                if (type == TerrainCellType.Empty)
+                bool unexplored = fog != null
+                    && player >= 0
+                    && fog.GetState(player, x, y) == FogState.Unexplored;
+                if (!unexplored && type == TerrainCellType.Empty && !includeEmpty)
                 {
                     continue;
                 }
 
-                float height = TerrainPreviewHeights.GetTopHeight(type) + _heightOffset;
+                float height = unexplored
+                    ? TerrainPreviewHeights.FogFloor
+                    : type == TerrainCellType.Empty
+                        ? 0f
+                        : TerrainPreviewHeights.GetTopHeight(type);
+                height += _heightOffset;
                 float centerX = grid.CellToWorldX(x, y);
                 float centerZ = grid.CellToWorldZ(x, y);
 

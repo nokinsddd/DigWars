@@ -110,13 +110,11 @@ namespace PvpRts.Game.Terrain
         private ResearchSystem _researchSystem;
         private OccupancySystem _occupancySystem;
         private int _steamWalkerTechIndex = -1;
-        private TerrainFogOverlay _fogOverlay;
         private TerrainDigOverlay _rallyOverlay;
-        private EntityId _lastRallyBuilding = EntityId.Invalid;
-        private int _lastRallyCellX = -1;
-        private int _lastRallyCellY = -1;
+        private RallyPointMarkers _rallyMarkers;
         private readonly List<int> _cellSelectionBuffer = new List<int>(1);
-        private readonly List<int> _rallyBuffer = new List<int>(1);
+        private readonly List<int> _rallyCells = new List<int>(4);
+        private readonly List<int> _lastRallyCells = new List<int>(4);
         private int _selectedCellX = -1;
         private int _selectedCellY = -1;
         private int _lastDesignationVersion = -1;
@@ -288,7 +286,6 @@ namespace PvpRts.Game.Terrain
             }
 
             _chunkRenderer.RefreshDirtyChunks(2, _activeOwnerPlayer);
-            _fogOverlay?.RefreshDirtyChunks(_activeOwnerPlayer, 3);
             DrainEvents();
             UpdateUnitViews();
             UpdateBuildingViews();
@@ -305,7 +302,7 @@ namespace PvpRts.Game.Terrain
             _cancelPreviewOverlay?.Dispose();
             _cellSelectionOverlay?.Dispose();
             _rallyOverlay?.Dispose();
-            _fogOverlay?.Dispose();
+            _rallyMarkers?.Dispose();
             _chunkRenderer?.Dispose();
             DestroySafe(_pathMaterial);
             DestroySafe(_selectionMaterial);
@@ -1698,32 +1695,11 @@ namespace PvpRts.Game.Terrain
             return _fog == null || _fog.IsExplored(player, cellX, cellY);
         }
 
-        private void FilterExploredCells(int player, List<int> cells)
+        private int GetDesignationOwner()
         {
-            if (_fog == null)
-            {
-                return;
-            }
-
-            int kept = 0;
-            for (int i = 0; i < cells.Count; i++)
-            {
-                int cell = cells[i];
-                int cellX = cell % Grid.Width;
-                int cellY = cell / Grid.Width;
-                if (!_fog.IsExplored(player, cellX, cellY))
-                {
-                    continue;
-                }
-
-                cells[kept] = cell;
-                kept++;
-            }
-
-            if (kept < cells.Count)
-            {
-                cells.RemoveRange(kept, cells.Count - kept);
-            }
+            return _primaryView != null
+                ? _primaryView.OwnerPlayer
+                : _activeOwnerPlayer;
         }
 
         public int DesignateDigArea(Vector2 screenStart, Vector2 screenEnd)
@@ -1733,7 +1709,6 @@ namespace PvpRts.Game.Terrain
             int ownerPlayer = _primaryView != null
                 ? _primaryView.OwnerPlayer
                 : _activeOwnerPlayer;
-            FilterExploredCells(ownerPlayer, _areaBuffer);
             int added = _designationSystem.DesignateCells(ownerPlayer, _areaBuffer);
             _lastDesignationVersion = -1;
             RefreshDigOverlayIfNeeded();
@@ -1758,17 +1733,10 @@ namespace PvpRts.Game.Terrain
                 ? _primaryView.OwnerPlayer
                 : _activeOwnerPlayer;
 
-            if (!grid.IsDiggable(cellX, cellY))
+            if (!CanDesignateDigCell(cellX, cellY))
             {
                 SimulationDebug.Warn(
-                    $"DIG click ignored: cell ({cellX}, {cellY}) is not diggable");
-                return 0;
-            }
-
-            if (!IsExploredCell(ownerPlayer, cellX, cellY))
-            {
-                SimulationDebug.Warn(
-                    $"DIG click ignored: cell ({cellX}, {cellY}) is not explored");
+                    $"DIG click ignored: cell ({cellX}, {cellY}) cannot be designated");
                 return 0;
             }
 
@@ -1818,6 +1786,25 @@ namespace PvpRts.Game.Terrain
                 && _designationSystem.IsDesignated(cellX, cellY);
         }
 
+        /// <summary>
+        /// В тумане клетку можно разметить, не зная породы; разметка снимется,
+        /// если после разведки клетка окажется пустой.
+        /// </summary>
+        public bool CanDesignateDigCell(int cellX, int cellY)
+        {
+            TerrainGrid grid = Grid;
+            if (grid == null || !grid.InBounds(cellX, cellY))
+            {
+                return false;
+            }
+
+            int ownerPlayer = _primaryView != null
+                ? _primaryView.OwnerPlayer
+                : _activeOwnerPlayer;
+            return !IsExploredCell(ownerPlayer, cellX, cellY)
+                || grid.IsDiggable(cellX, cellY);
+        }
+
         public int CancelDigArea(Vector2 screenStart, Vector2 screenEnd)
         {
             HideCancelDrag();
@@ -1862,13 +1849,18 @@ namespace PvpRts.Game.Terrain
                 int cell = _areaBuffer[i];
                 int x = cell % grid.Width;
                 int y = cell / grid.Width;
-                if (grid.IsDiggable(x, y))
+                if (CanDesignateDigCell(x, y))
                 {
                     _dragPreviewBuffer.Add(cell);
                 }
             }
 
-            _digPreviewOverlay.Refresh(grid, _dragPreviewBuffer);
+            _digPreviewOverlay.Refresh(
+                grid,
+                _dragPreviewBuffer,
+                false,
+                _fog,
+                GetDesignationOwner());
             ShowScreenBox(_digDragLine, screenStart, screenEnd, maxHeight + 0.3f);
         }
 
@@ -1893,7 +1885,12 @@ namespace PvpRts.Game.Terrain
             _designationSystem.CopyDesignatedCellsIn(
                 _areaBuffer,
                 _cancelPreviewBuffer);
-            _cancelPreviewOverlay.Refresh(Grid, _cancelPreviewBuffer);
+            _cancelPreviewOverlay.Refresh(
+                Grid,
+                _cancelPreviewBuffer,
+                false,
+                _fog,
+                GetDesignationOwner());
             ShowScreenBox(_digDragLine, screenStart, screenEnd, maxHeight + 0.3f);
         }
 
@@ -2028,42 +2025,85 @@ namespace PvpRts.Game.Terrain
 
             _lastDesignationVersion = _designationSystem.Version;
             _designationSystem.CopyDesignatedCells(_designationBuffer);
-            _digOverlay.Refresh(Grid, _designationBuffer);
+            _digOverlay.Refresh(
+                Grid,
+                _designationBuffer,
+                false,
+                _fog,
+                GetDesignationOwner());
         }
 
         private void RefreshRallyOverlay()
         {
-            EntityId buildingId = EntityId.Invalid;
-            int rallyX = -1;
-            int rallyY = -1;
-            if (_primaryView is BuildingView buildingView
-                && World.TryGetBuilding(buildingView.BuildingId, out BuildingState building)
-                && building.HasRallyPoint)
+            _rallyCells.Clear();
+            if (Grid != null)
             {
-                buildingId = building.Id;
-                rallyX = building.RallyCellX;
-                rallyY = building.RallyCellY;
+                for (int i = 0; i < _selectedViews.Count; i++)
+                {
+                    if (!(_selectedViews[i] is BuildingView view)
+                        || view.OwnerPlayer != _activeOwnerPlayer
+                        || !World.TryGetBuilding(
+                            view.BuildingId,
+                            out BuildingState building)
+                        || !building.IsAlive
+                        || !building.HasRallyPoint
+                        || !IsRallyBuilding(building.Type))
+                    {
+                        continue;
+                    }
+
+                    int cell = Grid.IndexOf(
+                        building.RallyCellX,
+                        building.RallyCellY);
+                    if (cell >= 0 && !_rallyCells.Contains(cell))
+                    {
+                        _rallyCells.Add(cell);
+                    }
+                }
             }
 
-            if (buildingId == _lastRallyBuilding
-                && rallyX == _lastRallyCellX
-                && rallyY == _lastRallyCellY)
+            if (RallyCellsMatch())
             {
                 return;
             }
 
-            _lastRallyBuilding = buildingId;
-            _lastRallyCellX = rallyX;
-            _lastRallyCellY = rallyY;
-            if (rallyX < 0 || Grid == null)
+            _lastRallyCells.Clear();
+            _lastRallyCells.AddRange(_rallyCells);
+
+            if (_rallyCells.Count == 0)
             {
                 _rallyOverlay?.Clear();
+                _rallyMarkers?.Clear();
                 return;
             }
 
-            _rallyBuffer.Clear();
-            _rallyBuffer.Add(Grid.IndexOf(rallyX, rallyY));
-            _rallyOverlay.Refresh(Grid, _rallyBuffer);
+            _rallyOverlay?.Refresh(Grid, _rallyCells, true);
+            _rallyMarkers?.Refresh(Grid, _rallyCells);
+        }
+
+        private bool RallyCellsMatch()
+        {
+            if (_lastRallyCells.Count != _rallyCells.Count)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < _rallyCells.Count; i++)
+            {
+                if (_lastRallyCells[i] != _rallyCells[i])
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static bool IsRallyBuilding(BuildingType type)
+        {
+            return type == BuildingType.MainBase
+                || type == BuildingType.Barracks
+                || type == BuildingType.Hangar;
         }
 
         public bool TrySetRallyPoint(Vector3 worldPoint)
@@ -2083,9 +2123,7 @@ namespace PvpRts.Game.Terrain
                     || view.OwnerPlayer != _activeOwnerPlayer
                     || !World.TryGetBuilding(view.BuildingId, out BuildingState building)
                     || !building.IsAlive
-                    || (building.Type != BuildingType.MainBase
-                        && building.Type != BuildingType.Barracks
-                        && building.Type != BuildingType.Hangar))
+                    || !IsRallyBuilding(building.Type))
                 {
                     continue;
                 }
@@ -2104,7 +2142,7 @@ namespace PvpRts.Game.Terrain
 
             SimulationDebug.Log(
                 $"Rally point set to ({cellX}, {cellY}) for {set} building(s)");
-            _lastRallyBuilding = EntityId.Invalid;
+            _lastRallyCells.Clear();
             RefreshRallyOverlay();
             return true;
         }
@@ -2192,6 +2230,7 @@ namespace PvpRts.Game.Terrain
                 _digPlanner,
                 _catalog,
                 _miningRates);
+            _designationSystem.SetFog(_fog);
             _haulSystem = new WorkerHaulSystem(
                 grid,
                 _pathfinderShared,
@@ -2251,8 +2290,6 @@ namespace PvpRts.Game.Terrain
 
             _chunkRenderer = new TerrainChunkRenderer();
             _chunkRenderer.Initialize(grid, _terrainMaterial, transform, _fog);
-            _fogOverlay = new TerrainFogOverlay();
-            _fogOverlay.Initialize(grid, _fog, transform);
 
             CreateTeamMaterials();
             CreatePathLine();
@@ -2268,7 +2305,9 @@ namespace PvpRts.Game.Terrain
             _cellSelectionOverlay = new TerrainDigOverlay();
             _cellSelectionOverlay.Initialize(transform, new Color32(120, 220, 255, 255), 0.18f);
             _rallyOverlay = new TerrainDigOverlay();
-            _rallyOverlay.Initialize(transform, new Color32(255, 210, 90, 255), 0.22f);
+            _rallyOverlay.Initialize(transform, new Color32(185, 95, 15, 255), 0.22f);
+            _rallyMarkers = new RallyPointMarkers();
+            _rallyMarkers.Initialize(transform);
 
             SpawnBuildings(_map);
             SpawnUnits(_map);

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using PvpRts.Core.Sim;
 using PvpRts.Core.Terrain;
+using PvpRts.Core.Visibility;
 
 namespace PvpRts.Tests.EditMode.Sim
 {
@@ -329,6 +330,72 @@ namespace PvpRts.Tests.EditMode.Sim
             Assert.AreEqual(TerrainCellType.Empty, grid.GetCell(3, 2));
             Assert.AreEqual(TerrainCellType.Empty, grid.GetCell(4, 2));
             Assert.AreEqual(0, designation.DesignationCount);
+        }
+
+        [Test]
+        public void DesignateCells_UnexploredEmpty_KeptUntilRevealedThenRemoved()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            grid.SetCell(4, 2, TerrainCellType.Empty);
+            var world = new World(8, 8);
+            var fog = new FogOfWar(grid, 2);
+            var system = CreateSystem(grid);
+            system.SetFog(fog);
+
+            int added = system.DesignateCells(0, new List<int> { grid.IndexOf(4, 2) });
+
+            Assert.AreEqual(1, added);
+            system.Tick(world);
+            Assert.IsTrue(system.IsDesignated(4, 2));
+
+            Reveal(fog, 4, 2);
+            system.Tick(world);
+
+            Assert.IsFalse(system.IsDesignated(4, 2));
+            Assert.AreEqual(0, system.DesignationCount);
+        }
+
+        [Test]
+        public void DesignateCells_UnexploredDiggable_StaysAfterReveal()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            grid.SetCell(3, 2, TerrainCellType.Earth);
+            var world = new World(8, 8);
+            var fog = new FogOfWar(grid, 2);
+            var system = CreateSystem(grid);
+            system.SetFog(fog);
+
+            int added = system.DesignateCells(0, new List<int> { grid.IndexOf(3, 2) });
+            Reveal(fog, 3, 2);
+            system.Tick(world);
+
+            Assert.AreEqual(1, added);
+            Assert.IsTrue(system.IsDesignated(3, 2));
+            Assert.AreEqual(1, system.DesignationCount);
+        }
+
+        [Test]
+        public void DesignateCells_RevealedEmpty_IsRejected()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            grid.SetCell(4, 2, TerrainCellType.Empty);
+            var fog = new FogOfWar(grid, 2);
+            var system = CreateSystem(grid);
+            system.SetFog(fog);
+            Reveal(fog, 4, 2);
+
+            int added = system.DesignateCells(0, new List<int> { grid.IndexOf(4, 2) });
+
+            Assert.AreEqual(0, added);
+            Assert.AreEqual(0, system.DesignationCount);
+        }
+
+        private static void Reveal(FogOfWar fog, int cellX, int cellY)
+        {
+            var mask = new bool[fog.Width * fog.Height];
+            var marked = new List<int> { cellY * fog.Width + cellX };
+            mask[marked[0]] = true;
+            fog.ApplyVisibility(0, mask, marked);
         }
 
         private static DigDesignationSystem CreateSystem(TerrainGrid grid)

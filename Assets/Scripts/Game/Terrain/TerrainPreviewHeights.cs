@@ -11,6 +11,12 @@ namespace PvpRts.Game.Terrain
         public const float Vein = 6.6f;
         public const float Bedrock = 7.6f;
 
+        /// <summary>
+        /// Неисследованные клетки рисуются плоским полотном на этой высоте:
+        /// рельеф не читается, но по нему можно кликать и размечать раскопки.
+        /// </summary>
+        public const float FogFloor = 0.02f;
+
         public static float GetTopHeight(TerrainCellType type)
         {
             switch (type)

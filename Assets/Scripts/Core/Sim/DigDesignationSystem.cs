@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using PvpRts.Core.Economy;
 using PvpRts.Core.Terrain;
+using PvpRts.Core.Visibility;
 
 namespace PvpRts.Core.Sim
 {
@@ -22,11 +23,13 @@ namespace PvpRts.Core.Sim
         private readonly int[] _listIndexByCell;
         private readonly int[] _diggerCountByCell;
         private readonly bool[] _veinVisited;
+        private readonly bool[] _pendingUnknown;
         private readonly List<int> _designatedCells = new List<int>();
         private readonly List<int> _attemptedCells = new List<int>(MaxAssignAttempts);
         private readonly List<int> _veinQueue = new List<int>(256);
         private readonly List<TerrainPathStep> _scratchPath = new List<TerrainPathStep>(64);
         private int _version;
+        private FogOfWar _fog;
 
         public int DesignationCount
         {
@@ -36,6 +39,15 @@ namespace PvpRts.Core.Sim
         public int Version
         {
             get { return _version; }
+        }
+
+        /// <summary>
+        /// Подключает туман войны: клетки в тумане можно размечать, но разметка
+        /// на пустой/неразрушимой клетке снимается, как только она разведана.
+        /// </summary>
+        public void SetFog(FogOfWar fog)
+        {
+            _fog = fog;
         }
 
         public bool IsDesignated(int cellX, int cellY)
@@ -127,6 +139,7 @@ namespace PvpRts.Core.Sim
             _listIndexByCell = new int[grid.CellCount];
             _diggerCountByCell = new int[grid.CellCount];
             _veinVisited = new bool[grid.CellCount];
+            _pendingUnknown = new bool[grid.CellCount];
 
             for (int i = 0; i < _ownerByCell.Length; i++)
             {
@@ -158,12 +171,13 @@ namespace PvpRts.Core.Sim
 
                 int x = cell % _grid.Width;
                 int y = cell / _grid.Width;
-                if (!_grid.IsDiggable(x, y))
+                bool diggable = _grid.IsDiggable(x, y);
+                if (!diggable && IsRevealed(ownerPlayer, x, y))
                 {
                     continue;
                 }
 
-                AddDesignation(ownerPlayer, cell);
+                AddDesignation(ownerPlayer, cell, !diggable);
                 added++;
             }
 
@@ -247,12 +261,18 @@ namespace PvpRts.Core.Sim
                 for (int x = minX; x <= maxX; x++)
                 {
                     int cell = _grid.IndexOf(x, y);
-                    if (_designated[cell] || !_grid.IsDiggable(x, y))
+                    if (_designated[cell])
                     {
                         continue;
                     }
 
-                    AddDesignation(ownerPlayer, cell);
+                    bool diggable = _grid.IsDiggable(x, y);
+                    if (!diggable && IsRevealed(ownerPlayer, x, y))
+                    {
+                        continue;
+                    }
+
+                    AddDesignation(ownerPlayer, cell, !diggable);
                     added++;
                 }
             }
@@ -494,7 +514,8 @@ namespace PvpRts.Core.Sim
                 int x = cell % _grid.Width;
                 int y = cell / _grid.Width;
 
-                if (!_grid.IsDiggable(x, y))
+                if (!_grid.IsDiggable(x, y)
+                    && (!_pendingUnknown[cell] || IsRevealed(_ownerByCell[cell], x, y)))
                 {
                     RemoveDesignationAt(world, i);
                 }
@@ -620,10 +641,16 @@ namespace PvpRts.Core.Sim
             return target == ResourceType.None || target == unit.CargoType;
         }
 
-        private void AddDesignation(int ownerPlayer, int cell)
+        private bool IsRevealed(int ownerPlayer, int cellX, int cellY)
+        {
+            return _fog == null || _fog.IsExplored(ownerPlayer, cellX, cellY);
+        }
+
+        private void AddDesignation(int ownerPlayer, int cell, bool pendingUnknown)
         {
             _designated[cell] = true;
             _ownerByCell[cell] = ownerPlayer;
+            _pendingUnknown[cell] = pendingUnknown;
             _listIndexByCell[cell] = _designatedCells.Count;
             _designatedCells.Add(cell);
         }
@@ -636,6 +663,7 @@ namespace PvpRts.Core.Sim
             ClearAssignmentsForCell(world, cellX, cellY);
             _designated[cell] = false;
             _ownerByCell[cell] = -1;
+            _pendingUnknown[cell] = false;
             _listIndexByCell[cell] = -1;
 
             int lastIndex = _designatedCells.Count - 1;

@@ -452,8 +452,7 @@ namespace PvpRts.Game.Terrain
                 {
                     _controller.CancelDigCell(_digPressWorldPoint);
                 }
-                else if (_controller.Grid != null
-                    && _controller.Grid.IsDiggable(_digPressCellX, _digPressCellY))
+                else if (_controller.CanDesignateDigCell(_digPressCellX, _digPressCellY))
                 {
                     _controller.DesignateDigCell(_digPressWorldPoint);
                 }
@@ -523,8 +522,7 @@ namespace PvpRts.Game.Terrain
                 return;
             }
 
-            if (_controller.Grid == null
-                || !_controller.Grid.IsDiggable(cellX, cellY)
+            if (!_controller.CanDesignateDigCell(cellX, cellY)
                 || _controller.IsDigDesignated(cellX, cellY))
             {
                 return;
