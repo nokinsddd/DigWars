@@ -5,6 +5,7 @@ using PvpRts.Core.Terrain;
 using PvpRts.Game.Bootstrap;
 using PvpRts.Game.Data;
 using UnityEngine;
+using UnityEngine.Rendering;
 using EntityId = PvpRts.Core.Sim.EntityId;
 
 namespace PvpRts.Game.Terrain
@@ -85,6 +86,9 @@ namespace PvpRts.Game.Terrain
         private LineRenderer _selectionDragLine;
         private Material _pathMaterial;
         private Material _selectionMaterial;
+        private GameObject _buildPreview;
+        private Material _buildPreviewMaterial;
+        private BuildingType _buildPreviewType = BuildingType.None;
         private TerrainDigOverlay _digOverlay;
         private TerrainDigOverlay _digPreviewOverlay;
         private TerrainDigOverlay _cancelPreviewOverlay;
@@ -227,6 +231,8 @@ namespace PvpRts.Game.Terrain
             _chunkRenderer?.Dispose();
             DestroySafe(_pathMaterial);
             DestroySafe(_selectionMaterial);
+            DestroySafe(_buildPreviewMaterial);
+            DestroySafe(_buildPreview);
 
             for (int i = 0; i < _teamMaterials.Count; i++)
             {
@@ -518,41 +524,211 @@ namespace PvpRts.Game.Terrain
             return queued;
         }
 
-        public bool TryPlaceBarracks(Vector3 worldPoint)
+        public int BuildableCount
         {
-            if (!TryGetCell(worldPoint, out int cellX, out int cellY)
-                || !Grid.IsWalkable(cellX, cellY))
+            get { return 1; }
+        }
+
+        public BuildingType GetBuildableType(int index)
+        {
+            return index == 0 ? BuildingType.Barracks : BuildingType.None;
+        }
+
+        public string GetBuildableName(int index)
+        {
+            return index == 0 ? "Barracks" : "Unknown";
+        }
+
+        public void ShowBuildPreview(BuildingType type, Vector3 worldPoint)
+        {
+            BuildingDefinitionAsset definition = GetBuildableDefinition(type);
+            if (definition == null
+                || _constructionSystem == null
+                || !TryGetCell(worldPoint, out int cellX, out int cellY))
             {
-                SimulationDebug.Warn("BUILD ignored: target is outside or blocked");
+                HideBuildPreview();
+                return;
+            }
+
+            EnsureBuildPreview(type);
+            _buildPreview.transform.position = new Vector3(
+                _map.Grid.CellToWorldX(cellX, cellY),
+                GetBuildingHeight(type),
+                _map.Grid.CellToWorldZ(cellX, cellY));
+
+            bool valid = _constructionSystem.CanPlaceBuilding(
+                World,
+                definition.Id,
+                _activeOwnerPlayer,
+                cellX,
+                cellY);
+            SetBuildPreviewColor(_buildPreviewMaterial, valid);
+
+            if (!_buildPreview.activeSelf)
+            {
+                _buildPreview.SetActive(true);
+            }
+        }
+
+        public void HideBuildPreview()
+        {
+            if (_buildPreview != null)
+            {
+                _buildPreview.SetActive(false);
+            }
+        }
+
+        public bool TryPlaceBuilding(BuildingType type, Vector3 worldPoint)
+        {
+            BuildingDefinitionAsset definition = GetBuildableDefinition(type);
+            if (definition == null)
+            {
+                SimulationDebug.Warn($"BUILD ignored: {type} is not buildable");
+                return false;
+            }
+
+            if (!TryGetCell(worldPoint, out int cellX, out int cellY))
+            {
+                SimulationDebug.Warn("BUILD ignored: no cell under cursor");
                 return false;
             }
 
             int player = _activeOwnerPlayer;
-            bool placed = _constructionSystem.TryPlaceBuilding(
-                World,
-                _barracksDefinition.Id,
-                player,
-                cellX,
-                cellY,
-                out EntityId buildingId);
-
-            if (!placed)
+            if (!_constructionSystem.TryPlaceBuilding(
+                    World,
+                    definition.Id,
+                    player,
+                    cellX,
+                    cellY,
+                    out EntityId buildingId))
             {
                 SimulationDebug.Warn(
-                    "BUILD rejected: occupied cell or not enough gold/metal");
+                    $"BUILD rejected: {type} at ({cellX}, {cellY}); cell blocked, occupied or not enough resources");
                 return false;
             }
 
-            AddBuildingView(
-                buildingId,
-                BuildingType.Barracks,
-                player,
-                cellX,
-                cellY);
+            AddBuildingView(buildingId, type, player, cellX, cellY);
             AssignBuilders(buildingId, player, cellX, cellY);
+            HideBuildPreview();
             SimulationDebug.Log(
-                $"Barracks {buildingId.Index} construction started at ({cellX}, {cellY})");
+                $"{type} {buildingId.Index} construction started at ({cellX}, {cellY})");
             return true;
+        }
+
+        private BuildingDefinitionAsset GetBuildableDefinition(BuildingType type)
+        {
+            return type == BuildingType.Barracks ? _barracksDefinition : null;
+        }
+
+        private void EnsureBuildPreview(BuildingType type)
+        {
+            if (_buildPreview != null && _buildPreviewType == type)
+            {
+                return;
+            }
+
+            if (_buildPreview != null)
+            {
+                DestroySafe(_buildPreview);
+            }
+
+            if (_buildPreviewMaterial == null)
+            {
+                _buildPreviewMaterial = CreateBuildPreviewMaterial();
+            }
+
+            PrimitiveType primitive = type == BuildingType.Refinery
+                ? PrimitiveType.Cylinder
+                : PrimitiveType.Cube;
+            GameObject preview = GameObject.CreatePrimitive(primitive);
+            preview.name = $"Build Preview {type}";
+            preview.transform.SetParent(transform, false);
+            preview.transform.localScale = BuildingView.GetScale(type);
+
+            Collider collider = preview.GetComponent<Collider>();
+            if (collider != null)
+            {
+                Destroy(collider);
+            }
+
+            MeshRenderer renderer = preview.GetComponent<MeshRenderer>();
+            if (renderer != null)
+            {
+                renderer.sharedMaterial = _buildPreviewMaterial;
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+            }
+
+            preview.SetActive(false);
+            _buildPreview = preview;
+            _buildPreviewType = type;
+        }
+
+        private static void SetBuildPreviewColor(Material material, bool valid)
+        {
+            if (material == null)
+            {
+                return;
+            }
+
+            Color color = valid
+                ? new Color(0.35f, 1f, 0.5f, 0.42f)
+                : new Color(1f, 0.28f, 0.22f, 0.42f);
+            if (material.HasProperty("_BaseColor"))
+            {
+                material.SetColor("_BaseColor", color);
+            }
+
+            if (material.HasProperty("_Color"))
+            {
+                material.SetColor("_Color", color);
+            }
+        }
+
+        private static Material CreateBuildPreviewMaterial()
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null)
+            {
+                shader = Shader.Find("Unlit/Color");
+            }
+
+            var material = new Material(shader)
+            {
+                hideFlags = HideFlags.DontSave
+            };
+
+            material.SetOverrideTag("RenderType", "Transparent");
+            if (material.HasProperty("_Surface"))
+            {
+                material.SetFloat("_Surface", 1f);
+            }
+
+            if (material.HasProperty("_Blend"))
+            {
+                material.SetFloat("_Blend", 0f);
+            }
+
+            if (material.HasProperty("_SrcBlend"))
+            {
+                material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            }
+
+            if (material.HasProperty("_DstBlend"))
+            {
+                material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            }
+
+            if (material.HasProperty("_ZWrite"))
+            {
+                material.SetFloat("_ZWrite", 0f);
+            }
+
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.DisableKeyword("_ALPHATEST_ON");
+            material.renderQueue = (int)RenderQueue.Transparent;
+            SetBuildPreviewColor(material, true);
+            return material;
         }
 
         private void AssignBuilders(
@@ -1065,6 +1241,11 @@ namespace PvpRts.Game.Terrain
             }
         }
 
+        private static float GetBuildingHeight(BuildingType type)
+        {
+            return type == BuildingType.MainBase ? 2f : 1.5f;
+        }
+
         private void AddBuildingView(
             EntityId id,
             BuildingType type,
@@ -1090,10 +1271,9 @@ namespace PvpRts.Game.Terrain
             _buildingMaterials.Add(material);
 
             BuildingView view = BuildingView.Create(transform, id, type, material);
-            float height = type == BuildingType.MainBase ? 2f : 1.5f;
             view.transform.position = new Vector3(
                 _map.Grid.CellToWorldX(cellX, cellY),
-                height,
+                GetBuildingHeight(type),
                 _map.Grid.CellToWorldZ(cellX, cellY));
             _buildingViews.Add(view);
 

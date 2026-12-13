@@ -1,3 +1,4 @@
+using PvpRts.Core.Sim;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -22,6 +23,7 @@ namespace PvpRts.Game.Terrain
         private bool _digMode;
         private bool _cancelMode;
         private bool _buildMode;
+        private int _selectedBuildIndex = -1;
         private bool _draggingDig;
         private Vector2 _digStartScreen;
         private Vector2 _digEndScreen;
@@ -91,6 +93,8 @@ namespace PvpRts.Game.Terrain
                 {
                     _cancelMode = false;
                     _buildMode = false;
+                    _selectedBuildIndex = -1;
+                    _controller.HideBuildPreview();
                     CancelCancelDrag();
                     CancelSelectionDrag();
                 }
@@ -109,6 +113,8 @@ namespace PvpRts.Game.Terrain
                 {
                     _digMode = false;
                     _buildMode = false;
+                    _selectedBuildIndex = -1;
+                    _controller.HideBuildPreview();
                     CancelDigDrag();
                     CancelSelectionDrag();
                 }
@@ -122,25 +128,26 @@ namespace PvpRts.Game.Terrain
 
             if (keyboard.bKey.wasPressedThisFrame)
             {
-                _buildMode = !_buildMode;
                 if (_buildMode)
                 {
-                    _digMode = false;
-                    _cancelMode = false;
-                    CancelDigDrag();
-                    CancelCancelDrag();
-                    CancelSelectionDrag();
+                    ExitBuildMode("Build mode OFF");
                 }
-
-                SimulationDebug.Log(
-                    _buildMode
-                        ? "Build mode ON: LMB places barracks"
-                        : "Build mode OFF");
+                else
+                {
+                    EnterBuildMode();
+                }
             }
 
             if (keyboard.digit1Key.wasPressedThisFrame)
             {
-                _controller.TryQueueWorker();
+                if (_buildMode)
+                {
+                    SelectBuildType(0);
+                }
+                else
+                {
+                    _controller.TryQueueWorker();
+                }
             }
 
             if (keyboard.backspaceKey.wasPressedThisFrame)
@@ -148,6 +155,8 @@ namespace PvpRts.Game.Terrain
                 _digMode = false;
                 _cancelMode = false;
                 _buildMode = false;
+                _selectedBuildIndex = -1;
+                _controller.HideBuildPreview();
                 CancelDigDrag();
                 CancelCancelDrag();
                 CancelSelectionDrag();
@@ -164,6 +173,8 @@ namespace PvpRts.Game.Terrain
                 _digMode = false;
                 _cancelMode = false;
                 _buildMode = false;
+                _selectedBuildIndex = -1;
+                _controller.HideBuildPreview();
                 CancelDigDrag();
                 CancelCancelDrag();
                 CancelSelectionDrag();
@@ -180,10 +191,7 @@ namespace PvpRts.Game.Terrain
             }
             else if (_buildMode)
             {
-                if (mouse.leftButton.wasPressedThisFrame)
-                {
-                    HandleBuildClick(mouse);
-                }
+                HandleBuildMode(mouse);
             }
             else
             {
@@ -206,15 +214,90 @@ namespace PvpRts.Game.Terrain
             }
         }
 
-        private void HandleBuildClick(Mouse mouse)
+        private void EnterBuildMode()
         {
-            if (!TryGetGroundPoint(mouse, out Vector3 point))
+            _buildMode = true;
+            _digMode = false;
+            _cancelMode = false;
+            _selectedBuildIndex = -1;
+            CancelDigDrag();
+            CancelCancelDrag();
+            CancelSelectionDrag();
+            _controller.HideBuildPreview();
+
+            string options = "";
+            for (int i = 0; i < _controller.BuildableCount; i++)
+            {
+                if (i > 0)
+                {
+                    options += ", ";
+                }
+
+                options += (i + 1) + " - " + _controller.GetBuildableName(i);
+            }
+
+            SimulationDebug.Log($"Build mode ON: {options}; choose a type, then LMB places it");
+        }
+
+        private void ExitBuildMode(string message)
+        {
+            _buildMode = false;
+            _selectedBuildIndex = -1;
+            _controller.HideBuildPreview();
+            SimulationDebug.Log(message);
+        }
+
+        private void SelectBuildType(int index)
+        {
+            if (index < 0 || index >= _controller.BuildableCount)
+            {
+                SimulationDebug.Warn($"BUILD: no building type at slot {index + 1}");
+                return;
+            }
+
+            _selectedBuildIndex = index;
+            SimulationDebug.Log(
+                $"Build type selected: {_controller.GetBuildableName(index)}; move cursor and press LMB");
+        }
+
+        private void HandleBuildMode(Mouse mouse)
+        {
+            if (_selectedBuildIndex < 0)
+            {
+                if (mouse.leftButton.wasPressedThisFrame)
+                {
+                    SimulationDebug.Warn("BUILD: choose a building type first (1)");
+                }
+
+                return;
+            }
+
+            bool hasPoint = TryGetGroundPoint(mouse, out Vector3 point);
+            BuildingType type = _controller.GetBuildableType(_selectedBuildIndex);
+            if (hasPoint)
+            {
+                _controller.ShowBuildPreview(type, point);
+            }
+            else
+            {
+                _controller.HideBuildPreview();
+            }
+
+            if (!mouse.leftButton.wasPressedThisFrame)
+            {
+                return;
+            }
+
+            if (!hasPoint)
             {
                 SimulationDebug.Warn("BUILD ignored: no terrain under cursor");
                 return;
             }
 
-            _controller.TryPlaceBarracks(point);
+            if (_controller.TryPlaceBuilding(type, point))
+            {
+                ExitBuildMode("Build placed: build mode OFF");
+            }
         }
 
         private void HandleSelectionDrag(Mouse mouse)
@@ -432,6 +515,12 @@ namespace PvpRts.Game.Terrain
 
         private void HandleRightClick(Mouse mouse)
         {
+            if (_buildMode)
+            {
+                ExitBuildMode("Build mode cancelled");
+                return;
+            }
+
             if (TryGetGroundPoint(mouse, out Vector3 point))
             {
                 _controller.IssueMove(point);

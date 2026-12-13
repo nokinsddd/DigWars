@@ -27,23 +27,7 @@ namespace PvpRts.Game.Terrain
             buildingObject.name = $"{type} {buildingId.Index}";
             buildingObject.transform.SetParent(parent, false);
 
-            Vector3 scale;
-            switch (type)
-            {
-                case BuildingType.MainBase:
-                    scale = new Vector3(6f, 4f, 6f);
-                    break;
-                case BuildingType.Refinery:
-                    scale = new Vector3(4f, 1.5f, 4f);
-                    break;
-                case BuildingType.Barracks:
-                    scale = new Vector3(5f, 3f, 5f);
-                    break;
-                default:
-                    scale = new Vector3(4f, 3f, 4f);
-                    break;
-            }
-
+            Vector3 scale = GetScale(type);
             buildingObject.transform.localScale = scale;
 
             Collider collider = buildingObject.GetComponent<Collider>();
@@ -62,6 +46,21 @@ namespace PvpRts.Game.Terrain
             view.BuildingId = buildingId;
             view._baseScale = scale;
             return view;
+        }
+
+        public static Vector3 GetScale(BuildingType type)
+        {
+            switch (type)
+            {
+                case BuildingType.MainBase:
+                    return new Vector3(6f, 4f, 6f);
+                case BuildingType.Refinery:
+                    return new Vector3(4f, 1.5f, 4f);
+                case BuildingType.Barracks:
+                    return new Vector3(5f, 3f, 5f);
+                default:
+                    return new Vector3(4f, 3f, 4f);
+            }
         }
 
         public void UpdateConstruction(in BuildingState building)
