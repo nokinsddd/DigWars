@@ -1,5 +1,6 @@
 using PvpRts.Core.Sim;
 using UnityEngine;
+using UnityEngine.Rendering;
 using EntityId = PvpRts.Core.Sim.EntityId;
 
 namespace PvpRts.Game.Terrain
@@ -11,7 +12,10 @@ namespace PvpRts.Game.Terrain
     public abstract class BuildingView : EntityView
     {
         private Vector3 _baseScale;
-        private GameObject _selectionRing;
+        private LineRenderer _selectionOutline;
+        private Material _material;
+        private Color _baseColor;
+        private bool _isTransparent;
         private int _ownerPlayer;
 
         public EntityId BuildingId { get; private set; }
@@ -75,30 +79,43 @@ namespace PvpRts.Game.Terrain
             view.Kind = type;
             view._ownerPlayer = ownerPlayer;
             view._baseScale = scale;
+            view._material = material;
 
-            GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            ring.name = "Selection Ring";
-            ring.transform.SetParent(buildingObject.transform, false);
-            ring.transform.localPosition = new Vector3(0f, -0.49f, 0f);
-            ring.transform.localScale = new Vector3(
-                1.04f,
-                0.02f / scale.y,
-                1.04f);
-
-            Collider ringCollider = ring.GetComponent<Collider>();
-            if (ringCollider != null)
+            if (material != null)
             {
-                Object.Destroy(ringCollider);
+                view._baseColor = material.HasProperty("_BaseColor")
+                    ? material.GetColor("_BaseColor")
+                    : material.color;
+            }
+            else
+            {
+                view._baseColor = Color.gray;
             }
 
-            MeshRenderer ringRenderer = ring.GetComponent<MeshRenderer>();
-            if (ringRenderer != null && selectionMaterial != null)
+            var outlineObject = new GameObject("Selection Outline");
+            outlineObject.transform.SetParent(buildingObject.transform, false);
+            var outline = outlineObject.AddComponent<LineRenderer>();
+            outline.useWorldSpace = false;
+            outline.loop = true;
+            outline.positionCount = 4;
+            outline.SetPosition(0, new Vector3(-0.54f, -0.48f, -0.54f));
+            outline.SetPosition(1, new Vector3(-0.54f, -0.48f, 0.54f));
+            outline.SetPosition(2, new Vector3(0.54f, -0.48f, 0.54f));
+            outline.SetPosition(3, new Vector3(0.54f, -0.48f, -0.54f));
+            outline.widthMultiplier = 0.14f;
+            outline.numCapVertices = 0;
+            outline.numCornerVertices = 0;
+            outline.shadowCastingMode = ShadowCastingMode.Off;
+            outline.receiveShadows = false;
+            outline.startColor = new Color(0.7f, 0.95f, 1f, 1f);
+            outline.endColor = new Color(0.7f, 0.95f, 1f, 1f);
+            if (selectionMaterial != null)
             {
-                ringRenderer.sharedMaterial = selectionMaterial;
+                outline.sharedMaterial = selectionMaterial;
             }
 
-            ring.SetActive(false);
-            view._selectionRing = ring;
+            outline.enabled = false;
+            view._selectionOutline = outline;
             return view;
         }
 
@@ -123,13 +140,83 @@ namespace PvpRts.Game.Terrain
                 ? 1f
                 : building.ConstructionProgress;
             transform.localScale = _baseScale * Mathf.Lerp(0.35f, 1f, progress);
+            SetTransparent(!building.IsConstructed);
         }
 
         public override void SetSelected(bool selected)
         {
-            if (_selectionRing != null)
+            if (_selectionOutline != null)
             {
-                _selectionRing.SetActive(selected);
+                _selectionOutline.enabled = selected;
+            }
+        }
+
+        private void SetTransparent(bool transparent)
+        {
+            if (_isTransparent == transparent)
+            {
+                return;
+            }
+
+            _isTransparent = transparent;
+            if (_material == null)
+            {
+                return;
+            }
+
+            Color color = _baseColor;
+            color.a = transparent ? 0.45f : 1f;
+            if (_material.HasProperty("_BaseColor"))
+            {
+                _material.SetColor("_BaseColor", color);
+            }
+
+            if (_material.HasProperty("_Color"))
+            {
+                _material.SetColor("_Color", color);
+            }
+
+            if (_material.HasProperty("_Surface"))
+            {
+                _material.SetFloat("_Surface", transparent ? 1f : 0f);
+            }
+
+            if (_material.HasProperty("_Blend"))
+            {
+                _material.SetFloat("_Blend", 0f);
+            }
+
+            if (_material.HasProperty("_SrcBlend"))
+            {
+                _material.SetFloat(
+                    "_SrcBlend",
+                    (float)(transparent ? BlendMode.SrcAlpha : BlendMode.One));
+            }
+
+            if (_material.HasProperty("_DstBlend"))
+            {
+                _material.SetFloat(
+                    "_DstBlend",
+                    (float)(transparent
+                        ? BlendMode.OneMinusSrcAlpha
+                        : BlendMode.Zero));
+            }
+
+            if (_material.HasProperty("_ZWrite"))
+            {
+                _material.SetFloat("_ZWrite", transparent ? 0f : 1f);
+            }
+
+            if (transparent)
+            {
+                _material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                _material.DisableKeyword("_ALPHATEST_ON");
+                _material.renderQueue = (int)RenderQueue.Transparent;
+            }
+            else
+            {
+                _material.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                _material.renderQueue = (int)RenderQueue.Geometry;
             }
         }
     }
