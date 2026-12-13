@@ -1,5 +1,6 @@
 using System;
 using PvpRts.Core.Economy;
+using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Sim
 {
@@ -15,6 +16,7 @@ namespace PvpRts.Core.Sim
         private readonly SimEventQueue _events;
         private readonly UnitOrderQueue _orders;
         private readonly PlayerModifiers _modifiers;
+        private UnitOccupancy _occupancy;
         private readonly int[] _gold = new int[MaxPlayers];
         private readonly int[] _metal = new int[MaxPlayers];
         private int[] _generations;
@@ -95,6 +97,17 @@ namespace PvpRts.Core.Sim
         public PlayerModifiers Modifiers
         {
             get { return _modifiers; }
+        }
+
+        public UnitOccupancy Occupancy
+        {
+            get { return _occupancy; }
+        }
+
+        public void InitializeOccupancy(TerrainGrid grid)
+        {
+            _occupancy = new UnitOccupancy(
+                grid ?? throw new ArgumentNullException(nameof(grid)));
         }
 
         public World(int entityCapacity = 1024, int eventCapacity = 256)

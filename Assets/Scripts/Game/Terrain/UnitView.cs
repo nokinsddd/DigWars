@@ -14,6 +14,7 @@ namespace PvpRts.Game.Terrain
         private const float InfantryBodyHeight = 2.0f;
 
         private Vector3 _baseScale;
+        private Vector3 _formationOffset;
         private GameObject _selectionRing;
         private float _bodyHeight;
         private int _ownerPlayer;
@@ -96,6 +97,9 @@ namespace PvpRts.Game.Terrain
             view._ownerPlayer = ownerPlayer;
             view._baseScale = unitObject.transform.localScale;
             view._bodyHeight = bodyHeight;
+            view._formationOffset = isMachine || isWalker
+                ? Vector3.zero
+                : GetFormationOffset(unitId.Index);
 
             GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             ring.name = "Selection Ring";
@@ -128,7 +132,21 @@ namespace PvpRts.Game.Terrain
 
         public void UpdateView(in UnitState unit)
         {
-            transform.position = new Vector3(unit.WorldX, _bodyHeight, unit.WorldZ);
+            transform.position = new Vector3(
+                unit.WorldX + _formationOffset.x,
+                _bodyHeight,
+                unit.WorldZ + _formationOffset.z);
+        }
+
+        private static Vector3 GetFormationOffset(int unitIndex)
+        {
+            int slot = unitIndex % 3;
+            float angle = slot * (Mathf.PI * 2f / 3f);
+            float radius = 0.9f;
+            return new Vector3(
+                Mathf.Cos(angle) * radius,
+                0f,
+                Mathf.Sin(angle) * radius);
         }
 
         public override void SetSelected(bool selected)

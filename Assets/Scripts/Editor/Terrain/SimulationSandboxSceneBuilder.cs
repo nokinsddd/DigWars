@@ -437,6 +437,8 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_attackRangeCells").intValue = 0;
             serialized.FindProperty("_attackCooldownSeconds").floatValue = 0f;
             serialized.FindProperty("_sightRadiusCells").floatValue = 5f;
+            serialized.FindProperty("_size").intValue = (int)UnitSize.Large;
+            serialized.FindProperty("_footprintRadiusCells").intValue = 0;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();
@@ -475,6 +477,8 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_attackRangeCells").intValue = 2;
             serialized.FindProperty("_attackCooldownSeconds").floatValue = 1.8f;
             serialized.FindProperty("_sightRadiusCells").floatValue = 7f;
+            serialized.FindProperty("_size").intValue = (int)UnitSize.Large;
+            serialized.FindProperty("_footprintRadiusCells").intValue = 0;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();

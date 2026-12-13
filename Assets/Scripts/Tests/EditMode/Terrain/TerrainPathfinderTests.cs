@@ -157,5 +157,40 @@ namespace PvpRts.Tests.EditMode.Terrain
             Assert.IsTrue(found);
             Assert.AreEqual(1, TerrainHex.Distance(4, 4, x, y));
         }
+        [Test]
+        public void FindPath_BlockedCell_RoutesAroundIt()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var pathfinder = new TerrainPathfinder(grid);
+            var path = new List<TerrainPathStep>();
+            var blocked = new bool[grid.CellCount];
+            blocked[grid.IndexOf(3, 1)] = true;
+
+            bool found = pathfinder.FindPath(1, 1, 5, 1, path, blocked);
+
+            Assert.IsTrue(found);
+            Assert.Greater(path.Count, 5);
+            for (int i = 0; i < path.Count; i++)
+            {
+                Assert.IsFalse(path[i].X == 3 && path[i].Y == 1);
+            }
+        }
+
+        [Test]
+        public void FindPath_BlockedGoal_ReturnsFalse()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var pathfinder = new TerrainPathfinder(grid);
+            var blocked = new bool[grid.CellCount];
+            blocked[grid.IndexOf(5, 1)] = true;
+
+            Assert.IsFalse(pathfinder.FindPath(
+                1,
+                1,
+                5,
+                1,
+                new List<TerrainPathStep>(),
+                blocked));
+        }
     }
 }

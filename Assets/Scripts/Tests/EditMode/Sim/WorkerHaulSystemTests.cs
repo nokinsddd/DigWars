@@ -31,7 +31,8 @@ namespace PvpRts.Tests.EditMode.Sim
             var system = new WorkerHaulSystem(
                 grid,
                 new TerrainPathfinder(grid),
-                catalog);
+                catalog,
+                SimTestData.WorkerCatalog());
             system.Tick(world);
 
             Assert.IsTrue(world.TryGetBuilding(refinery, out BuildingState building));
@@ -64,7 +65,8 @@ namespace PvpRts.Tests.EditMode.Sim
             var system = new WorkerHaulSystem(
                 grid,
                 new TerrainPathfinder(grid),
-                catalog);
+                catalog,
+                SimTestData.WorkerCatalog());
             system.Tick(world);
 
             Assert.IsTrue(world.TryGetBuilding(refinery, out BuildingState building));
@@ -90,7 +92,8 @@ namespace PvpRts.Tests.EditMode.Sim
             var system = new WorkerHaulSystem(
                 grid,
                 new TerrainPathfinder(grid),
-                catalog);
+                catalog,
+                SimTestData.WorkerCatalog());
             system.Tick(world);
 
             UnitState result = world.GetUnitRef(worker);

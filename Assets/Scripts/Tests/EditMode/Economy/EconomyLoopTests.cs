@@ -56,6 +56,7 @@ namespace PvpRts.Tests.EditMode.Economy
                 grid,
                 pathfinder,
                 buildingCatalog,
+                unitCatalog,
                 designation);
             var conversion = new RefineryConversionSystem(buildingCatalog);
 

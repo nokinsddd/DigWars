@@ -153,7 +153,12 @@ namespace PvpRts.Core.Sim
                     continue;
                 }
 
-                if (!TryFindSpawnCell(building.CellX, building.CellY, out int cellX, out int cellY))
+                if (!TryFindSpawnCell(
+                        world,
+                        definition,
+                        building,
+                        out int cellX,
+                        out int cellY))
                 {
                     building.ProductionProgress = 1f;
                     continue;
@@ -168,6 +173,10 @@ namespace PvpRts.Core.Sim
                 ref UnitState unit = ref world.GetUnitRef(unitId);
                 unit.WorldX = _grid.CellToWorldX(cellX, cellY);
                 unit.WorldZ = _grid.CellToWorldZ(cellX, cellY);
+                if (world.Occupancy != null)
+                {
+                    world.Occupancy.Register(definition, cellX, cellY);
+                }
 
                 if (building.ProductionQueued > 0)
                 {
@@ -207,13 +216,49 @@ namespace PvpRts.Core.Sim
             return pending;
         }
 
-        private bool TryFindSpawnCell(int buildingX, int buildingY, out int cellX, out int cellY)
+        private bool TryFindSpawnCell(
+            World world,
+            UnitDefinition definition,
+            BuildingState building,
+            out int cellX,
+            out int cellY)
         {
+            cellX = building.CellX;
+            cellY = building.CellY;
+
+            if (world.Occupancy != null)
+            {
+                if (building.HasRallyPoint
+                    && world.Occupancy.FindNearestFreeCell(
+                        definition,
+                        building.RallyCellX,
+                        building.RallyCellY,
+                        6,
+                        out cellX,
+                        out cellY))
+                {
+                    return true;
+                }
+
+                if (world.Occupancy.FindNearestFreeCell(
+                        definition,
+                        building.CellX,
+                        building.CellY,
+                        5,
+                        out cellX,
+                        out cellY))
+                {
+                    return true;
+                }
+
+                return false;
+            }
+
             for (int direction = 0; direction < TerrainHex.NeighborCount; direction++)
             {
                 _grid.GetNeighbor(
-                    buildingX,
-                    buildingY,
+                    building.CellX,
+                    building.CellY,
                     direction,
                     out int candidateX,
                     out int candidateY);
@@ -225,8 +270,6 @@ namespace PvpRts.Core.Sim
                 }
             }
 
-            cellX = buildingX;
-            cellY = buildingY;
             return false;
         }
 

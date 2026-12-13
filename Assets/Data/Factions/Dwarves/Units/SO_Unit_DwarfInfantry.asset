@@ -27,3 +27,5 @@ MonoBehaviour:
   _attackRangeCells: 1
   _attackCooldownSeconds: 1
   _sightRadiusCells: 5
+  _size: 0
+  _footprintRadiusCells: 0

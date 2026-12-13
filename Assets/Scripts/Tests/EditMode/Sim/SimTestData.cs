@@ -76,7 +76,8 @@ namespace PvpRts.Tests.EditMode.Sim
                 metalCost: 80,
                 productionSeconds: 15f,
                 buildPower: 2f,
-                sightRadiusCells: 5f);
+                sightRadiusCells: 5f,
+                size: UnitSize.Large);
         }
 
         public static UnitDefinition SteamWalkerDefinition()
@@ -93,7 +94,8 @@ namespace PvpRts.Tests.EditMode.Sim
                 attackDamage: 40,
                 attackRangeCells: 2,
                 attackCooldownSeconds: 1.8f,
-                sightRadiusCells: 7f);
+                sightRadiusCells: 7f,
+                size: UnitSize.Large);
         }
 
         public static UnitDefinitionCatalog FullCatalog()

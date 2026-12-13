@@ -23,6 +23,9 @@ namespace PvpRts.Core.Sim
         public int ProductionUnitDefinitionIndex;
         public float ProductionProgress;
         public int ProductionQueued;
+        public bool HasRallyPoint;
+        public int RallyCellX;
+        public int RallyCellY;
 
         public bool IsAlive
         {

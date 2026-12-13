@@ -246,5 +246,113 @@ namespace PvpRts.Tests.EditMode.Sim
                 0,
                 SimTestData.SteamWalkerId));
         }
+        [Test]
+        public void RallyPoint_SpawnsAtRallyCell()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var unitCatalog = SimTestData.FullCatalog();
+            var unitFactory = new UnitFactory(unitCatalog);
+            var buildingCatalog = SimTestData.BuildingCatalog();
+            var buildingFactory = new BuildingFactory(buildingCatalog);
+            EntityId hangarId = buildingFactory.CreateBuilding(
+                world,
+                SimTestData.HangarId,
+                0,
+                4,
+                4);
+            world.GetBuildingRef(hangarId).HasRallyPoint = true;
+            world.GetBuildingRef(hangarId).RallyCellX = 7;
+            world.GetBuildingRef(hangarId).RallyCellY = 2;
+            world.AddResource(0, ResourceType.Gold, 200);
+            world.AddResource(0, ResourceType.Metal, 100);
+            world.InitializeOccupancy(grid);
+            world.Occupancy.Rebuild(world, unitCatalog);
+            var system = new ProductionSystem(
+                grid,
+                unitCatalog,
+                unitFactory,
+                unitCap: 10);
+
+            Assert.IsTrue(system.TryQueueUnit(
+                world,
+                hangarId,
+                0,
+                SimTestData.DrillingMachineId));
+
+            for (int i = 0; i < 320; i++)
+            {
+                system.Tick(world);
+            }
+
+            Assert.AreEqual(1, world.CountUnits(0));
+            UnitState unit = world.GetUnitAt(0);
+            Assert.AreEqual(7, unit.CellX);
+            Assert.AreEqual(2, unit.CellY);
+        }
+
+        [Test]
+        public void OccupiedRallyPoint_SpawnsAtNearestFreeCell()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var unitCatalog = SimTestData.FullCatalog();
+            var unitFactory = new UnitFactory(unitCatalog);
+            var buildingCatalog = SimTestData.BuildingCatalog();
+            var buildingFactory = new BuildingFactory(buildingCatalog);
+            EntityId hangarId = buildingFactory.CreateBuilding(
+                world,
+                SimTestData.HangarId,
+                0,
+                4,
+                4);
+            world.GetBuildingRef(hangarId).HasRallyPoint = true;
+            world.GetBuildingRef(hangarId).RallyCellX = 7;
+            world.GetBuildingRef(hangarId).RallyCellY = 2;
+            world.AddResource(0, ResourceType.Gold, 200);
+            world.AddResource(0, ResourceType.Metal, 100);
+
+            for (int i = 0; i < 3; i++)
+            {
+                world.CreateUnit(SimTestData.WorkerState(
+                    cellX: 7,
+                    cellY: 2));
+            }
+
+            world.InitializeOccupancy(grid);
+            world.Occupancy.Rebuild(world, unitCatalog);
+            var system = new ProductionSystem(
+                grid,
+                unitCatalog,
+                unitFactory,
+                unitCap: 10);
+
+            Assert.IsTrue(system.TryQueueUnit(
+                world,
+                hangarId,
+                0,
+                SimTestData.DrillingMachineId));
+
+            for (int i = 0; i < 320; i++)
+            {
+                system.Tick(world);
+            }
+
+            UnitState produced = default;
+            bool found = false;
+            for (int i = 0; i < world.UnitCount; i++)
+            {
+                UnitState unit = world.GetUnitAt(i);
+                if (unit.Type == UnitType.DrillingMachine)
+                {
+                    produced = unit;
+                    found = true;
+                    break;
+                }
+            }
+
+            Assert.IsTrue(found);
+            Assert.IsFalse(produced.CellX == 7 && produced.CellY == 2);
+        }
     }
 }

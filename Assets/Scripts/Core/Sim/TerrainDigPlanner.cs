@@ -25,7 +25,8 @@ namespace PvpRts.Core.Sim
             UnitState unit,
             int targetX,
             int targetY,
-            List<TerrainPathStep> path)
+            List<TerrainPathStep> path,
+            bool[] blocked = null)
         {
             if (path == null)
             {
@@ -56,7 +57,8 @@ namespace PvpRts.Core.Sim
                         unit.CellY,
                         standX,
                         standY,
-                        _pathBuffer))
+                        _pathBuffer,
+                        blocked))
                 {
                     continue;
                 }
@@ -82,7 +84,8 @@ namespace PvpRts.Core.Sim
                 unit.CellY,
                 targetX,
                 targetY,
-                path);
+                path,
+                blocked);
         }
     }
 }

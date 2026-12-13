@@ -14,6 +14,7 @@ namespace PvpRts.Core.Sim
         private readonly TerrainGrid _grid;
         private readonly TerrainPathfinder _pathfinder;
         private readonly BuildingDefinitionCatalog _catalog;
+        private readonly UnitDefinitionCatalog _units;
         private readonly DigDesignationSystem _designations;
         private readonly List<TerrainPathStep> _pathBuffer = new List<TerrainPathStep>(64);
 
@@ -21,11 +22,13 @@ namespace PvpRts.Core.Sim
             TerrainGrid grid,
             TerrainPathfinder pathfinder,
             BuildingDefinitionCatalog catalog,
+            UnitDefinitionCatalog units,
             DigDesignationSystem designations = null)
         {
             _grid = grid ?? throw new ArgumentNullException(nameof(grid));
             _pathfinder = pathfinder ?? throw new ArgumentNullException(nameof(pathfinder));
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+            _units = units ?? throw new ArgumentNullException(nameof(units));
             _designations = designations;
         }
 
@@ -81,6 +84,10 @@ namespace PvpRts.Core.Sim
 
         private bool TryStartHaul(World world, UnitState unit)
         {
+            UnitDefinition unitDefinition = _units.Get(unit.DefinitionIndex);
+            bool[] blocked = world.Occupancy != null
+                ? world.Occupancy.GetBlockedMask(unitDefinition.Size)
+                : null;
             int bestDistance = int.MaxValue;
             int standX = -1;
             int standY = -1;
@@ -115,7 +122,8 @@ namespace PvpRts.Core.Sim
                             unit.CellY,
                             candidateX,
                             candidateY,
-                            _pathBuffer))
+                            _pathBuffer,
+                            blocked))
                     {
                         continue;
                     }

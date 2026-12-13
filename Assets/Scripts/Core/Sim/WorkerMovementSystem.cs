@@ -80,22 +80,50 @@ namespace PvpRts.Core.Sim
         {
             ref UnitState unit = ref world.GetUnitRef(id);
             bool keepWorldPosition = unit.Activity != UnitActivity.Idle;
+            UnitDefinition definition = _catalog.Get(unit.DefinitionIndex);
+            int goalX = targetX;
+            int goalY = targetY;
+
+            if (world.Occupancy != null
+                && !world.Occupancy.CanOccupyForUnit(
+                    definition,
+                    unit,
+                    goalX,
+                    goalY))
+            {
+                if (!world.Occupancy.FindNearestFreeCell(
+                        definition,
+                        goalX,
+                        goalY,
+                        5,
+                        out goalX,
+                        out goalY))
+                {
+                    Reset(ref unit, id);
+                    return false;
+                }
+            }
+
             path.Clear();
-            unit.TargetCellX = targetX;
-            unit.TargetCellY = targetY;
+            unit.TargetCellX = goalX;
+            unit.TargetCellY = goalY;
             unit.DigCellX = -1;
             unit.DigCellY = -1;
             unit.DigProgress = 0f;
             unit.IsTunneling = false;
 
-            if (!_grid.InBounds(targetX, targetY)
-                || !_grid.IsWalkable(targetX, targetY)
+            bool[] blocked = world.Occupancy != null
+                ? world.Occupancy.GetBlockedMask(definition.Size)
+                : null;
+            if (!_grid.InBounds(goalX, goalY)
+                || !_grid.IsWalkable(goalX, goalY)
                 || !_pathfinder.FindPath(
                     unit.CellX,
                     unit.CellY,
-                    targetX,
-                    targetY,
-                    path)
+                    goalX,
+                    goalY,
+                    path,
+                    blocked)
                 || path.Count <= 1)
             {
                 Reset(ref unit, id);

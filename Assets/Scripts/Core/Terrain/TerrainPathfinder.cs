@@ -46,9 +46,17 @@ namespace PvpRts.Core.Terrain
             int startY,
             int goalX,
             int goalY,
-            List<TerrainPathStep> path)
+            List<TerrainPathStep> path,
+            bool[] blocked = null)
         {
-            return FindPathInternal(startX, startY, goalX, goalY, path, false);
+            return FindPathInternal(
+                startX,
+                startY,
+                goalX,
+                goalY,
+                path,
+                false,
+                blocked);
         }
 
         /// <summary>
@@ -60,9 +68,17 @@ namespace PvpRts.Core.Terrain
             int startY,
             int goalX,
             int goalY,
-            List<TerrainPathStep> path)
+            List<TerrainPathStep> path,
+            bool[] blocked = null)
         {
-            return FindPathInternal(startX, startY, goalX, goalY, path, true);
+            return FindPathInternal(
+                startX,
+                startY,
+                goalX,
+                goalY,
+                path,
+                true,
+                blocked);
         }
 
         private bool FindPathInternal(
@@ -71,7 +87,8 @@ namespace PvpRts.Core.Terrain
             int goalX,
             int goalY,
             List<TerrainPathStep> path,
-            bool allowDig)
+            bool allowDig,
+            bool[] blocked)
         {
             if (path == null)
             {
@@ -98,6 +115,13 @@ namespace PvpRts.Core.Terrain
 
             int start = _grid.IndexOf(startX, startY);
             int goal = _grid.IndexOf(goalX, goalY);
+            if (blocked != null
+                && start != goal
+                && _grid.IsWalkable(goalX, goalY)
+                && blocked[goal])
+            {
+                return false;
+            }
             if (start == goal)
             {
                 path.Add(new TerrainPathStep(startX, startY));
@@ -140,7 +164,14 @@ namespace PvpRts.Core.Terrain
                 for (int direction = 0; direction < TerrainHex.NeighborCount; direction++)
                 {
                     _grid.GetNeighbor(x, y, direction, out int nx, out int ny);
-                    TryRelax(current, nx, ny, goalX, goalY, allowDig);
+                    TryRelax(
+                        current,
+                        nx,
+                        ny,
+                        goalX,
+                        goalY,
+                        allowDig,
+                        blocked);
                 }
             }
 
@@ -215,7 +246,8 @@ namespace PvpRts.Core.Terrain
             int y,
             int goalX,
             int goalY,
-            bool allowDig)
+            bool allowDig,
+            bool[] blocked)
         {
             if (!_grid.InBounds(x, y))
             {
@@ -227,6 +259,11 @@ namespace PvpRts.Core.Terrain
 
             if (cell == TerrainCellType.Empty)
             {
+                if (blocked != null && blocked[_grid.IndexOf(x, y)])
+                {
+                    return;
+                }
+
                 stepCost = 1;
             }
             else if (allowDig && cell.IsDiggable())

@@ -334,8 +334,11 @@ namespace PvpRts.Core.Sim
 
                 int x = cell % _grid.Width;
                 int y = cell / _grid.Width;
+                bool[] blocked = world.Occupancy != null
+                    ? world.Occupancy.GetBlockedMask(definition.Size)
+                    : null;
                 if (IsCargoCompatible(unit, x, y)
-                    && _planner.TryPlan(unit, x, y, _scratchPath))
+                    && _planner.TryPlan(unit, x, y, _scratchPath, blocked))
                 {
                     return true;
                 }
@@ -576,7 +579,15 @@ namespace PvpRts.Core.Sim
                 int targetX = bestCell % _grid.Width;
                 int targetY = bestCell / _grid.Width;
 
-                if (!_planner.TryPlan(unit, targetX, targetY, _scratchPath))
+                bool[] blocked = world.Occupancy != null
+                    ? world.Occupancy.GetBlockedMask(definition.Size)
+                    : null;
+                if (!_planner.TryPlan(
+                        unit,
+                        targetX,
+                        targetY,
+                        _scratchPath,
+                        blocked))
                 {
                     continue;
                 }

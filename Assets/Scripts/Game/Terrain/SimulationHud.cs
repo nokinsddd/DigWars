@@ -619,7 +619,7 @@ namespace PvpRts.Game.Terrain
                 _modeTitle.text = "DIG MODE";
                 _modeOptions.text = "";
                 _modeHint.text =
-                    "Click or hold LMB to mark cells. Click a marked cell to clear it. X/Esc exit.";
+                    "Start on empty cells to mark, on marked cells to erase. Drag to paint. X/Esc exit.";
             }
         }
 
@@ -742,7 +742,7 @@ namespace PvpRts.Game.Terrain
                         FogState state = fog.GetStateAt(player, cell);
                         if (state == FogState.Unexplored)
                         {
-                            color = new Color32(6, 6, 9, 255);
+                            color = new Color32(20, 23, 30, 255);
                         }
                         else if (state == FogState.Explored)
                         {
@@ -986,13 +986,13 @@ namespace PvpRts.Game.Terrain
                 extra =
                     $"Activity: {unit.Activity}\n"
                     + $"Cargo: {unit.CargoAmount}/{definition.CargoCapacity} {unit.CargoType}\n"
-                    + $"Queue: {queued}";
+                    + $"Size: {definition.Size}  Queue: {queued}";
             }
             else
             {
                 extra =
                     $"Damage: {definition.AttackDamage}  Range: {definition.AttackRangeCells}\n"
-                    + $"Cooldown: {definition.AttackCooldownSeconds:0.0}s\n"
+                    + $"Cooldown: {definition.AttackCooldownSeconds:0.0}s  Size: {definition.Size}\n"
                     + $"Queue: {queued}";
             }
 
@@ -1025,6 +1025,15 @@ namespace PvpRts.Game.Terrain
             {
                 extra +=
                     $"\nBuffer: {building.BufferGold} gold, {building.BufferMetal} metal";
+            }
+
+            if (building.Type == BuildingType.MainBase
+                || building.Type == BuildingType.Barracks
+                || building.Type == BuildingType.Hangar)
+            {
+                extra += building.HasRallyPoint
+                    ? $"\nRally: ({building.RallyCellX}, {building.RallyCellY})"
+                    : "\nRally: right-click ground to set";
             }
 
             _detailsExtra.text = extra;

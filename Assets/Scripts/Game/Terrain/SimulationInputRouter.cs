@@ -30,6 +30,7 @@ namespace PvpRts.Game.Terrain
         private int _digPressCellX = -1;
         private int _digPressCellY = -1;
         private bool _digPressWasDesignated;
+        private bool _digBrushCancelling;
         private int _digBrushCellX = -1;
         private int _digBrushCellY = -1;
         private bool _draggingSelection;
@@ -364,7 +365,7 @@ namespace PvpRts.Game.Terrain
                 {
                     if (additive)
                     {
-                        _controller.AddEntitiesInRect(
+                        _controller.ToggleEntitiesInRect(
                             _selectionStartScreen,
                             _selectionEndScreen);
                     }
@@ -429,6 +430,7 @@ namespace PvpRts.Game.Terrain
             _digPressCellX = cellX;
             _digPressCellY = cellY;
             _digPressWasDesignated = _controller.IsDigDesignated(cellX, cellY);
+            _digBrushCancelling = false;
             _digBrushCellX = -1;
             _digBrushCellY = -1;
         }
@@ -445,8 +447,12 @@ namespace PvpRts.Game.Terrain
                     >= ClickThresholdSqr)
             {
                 _digBrushStarted = true;
-                if (!_digPressWasDesignated
-                    && _controller.Grid != null
+                _digBrushCancelling = _digPressWasDesignated;
+                if (_digBrushCancelling)
+                {
+                    _controller.CancelDigCell(_digPressWorldPoint);
+                }
+                else if (_controller.Grid != null
                     && _controller.Grid.IsDiggable(_digPressCellX, _digPressCellY))
                 {
                     _controller.DesignateDigCell(_digPressWorldPoint);
@@ -507,6 +513,16 @@ namespace PvpRts.Game.Terrain
             _digBrushCellX = cellX;
             _digBrushCellY = cellY;
 
+            if (_digBrushCancelling)
+            {
+                if (_controller.IsDigDesignated(cellX, cellY))
+                {
+                    _controller.CancelDigCell(point);
+                }
+
+                return;
+            }
+
             if (_controller.Grid == null
                 || !_controller.Grid.IsDiggable(cellX, cellY)
                 || _controller.IsDigDesignated(cellX, cellY))
@@ -526,6 +542,7 @@ namespace PvpRts.Game.Terrain
 
             _digPressActive = false;
             _digBrushStarted = false;
+            _digBrushCancelling = false;
             _digPressCellX = -1;
             _digPressCellY = -1;
             _digBrushCellX = -1;
@@ -541,7 +558,7 @@ namespace PvpRts.Game.Terrain
             {
                 if (additive)
                 {
-                    _controller.AddEntityToSelection(nearest);
+                    _controller.ToggleEntityInSelection(nearest);
                 }
                 else
                 {
@@ -606,6 +623,11 @@ namespace PvpRts.Game.Terrain
 
             if (TryGetGroundPoint(mouse, out Vector3 point))
             {
+                if (_controller.TrySetRallyPoint(point))
+                {
+                    return;
+                }
+
                 if (_controller.TryAssignBuildingAtPoint(point))
                 {
                     return;

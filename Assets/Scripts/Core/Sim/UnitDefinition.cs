@@ -23,6 +23,8 @@ namespace PvpRts.Core.Sim
         public int AttackRangeCells { get; }
         public float AttackCooldownSeconds { get; }
         public float SightRadiusCells { get; }
+        public UnitSize Size { get; }
+        public int FootprintRadiusCells { get; }
 
         public UnitDefinition(
             string id,
@@ -39,7 +41,9 @@ namespace PvpRts.Core.Sim
             int attackRangeCells = 0,
             float attackCooldownSeconds = 0f,
             float sightRadiusCells = 4f,
-            bool canDig = false)
+            bool canDig = false,
+            UnitSize size = UnitSize.Small,
+            int footprintRadiusCells = 0)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -126,6 +130,18 @@ namespace PvpRts.Core.Sim
                 throw new ArgumentOutOfRangeException(nameof(sightRadiusCells));
             }
 
+            if (size != UnitSize.Small
+                && size != UnitSize.Large
+                && size != UnitSize.Huge)
+            {
+                throw new ArgumentOutOfRangeException(nameof(size));
+            }
+
+            if (footprintRadiusCells < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(footprintRadiusCells));
+            }
+
             Id = id;
             Type = type;
             MaxHealth = maxHealth;
@@ -141,6 +157,8 @@ namespace PvpRts.Core.Sim
             AttackRangeCells = attackRangeCells;
             AttackCooldownSeconds = attackCooldownSeconds;
             SightRadiusCells = sightRadiusCells;
+            Size = size;
+            FootprintRadiusCells = footprintRadiusCells;
         }
 
         private static bool IsPositiveFinite(float value)

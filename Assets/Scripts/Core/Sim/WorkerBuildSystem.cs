@@ -110,6 +110,10 @@ namespace PvpRts.Core.Sim
         {
             ref UnitState unit = ref world.GetUnitRef(id);
             bool keepWorldPosition = unit.Activity != UnitActivity.Idle;
+            UnitDefinition definition = _units.Get(unit.DefinitionIndex);
+            bool[] blocked = world.Occupancy != null
+                ? world.Occupancy.GetBlockedMask(definition.Size)
+                : null;
             path.Clear();
 
             int bestLength = int.MaxValue;
@@ -131,7 +135,8 @@ namespace PvpRts.Core.Sim
                         unit.CellY,
                         standX,
                         standY,
-                        _pathBuffer))
+                        _pathBuffer,
+                        blocked))
                 {
                     continue;
                 }

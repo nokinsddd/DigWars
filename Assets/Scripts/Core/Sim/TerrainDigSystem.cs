@@ -113,8 +113,12 @@ namespace PvpRts.Core.Sim
         {
             ref UnitState unit = ref world.GetUnitRef(id);
             bool keepWorldPosition = unit.Activity != UnitActivity.Idle;
+            UnitDefinition definition = _catalog.Get(unit.DefinitionIndex);
+            bool[] blocked = world.Occupancy != null
+                ? world.Occupancy.GetBlockedMask(definition.Size)
+                : null;
 
-            if (!_planner.TryPlan(unit, targetX, targetY, path))
+            if (!_planner.TryPlan(unit, targetX, targetY, path, blocked))
             {
                 Reset(ref unit, id);
                 return false;
