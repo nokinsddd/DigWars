@@ -4,11 +4,12 @@ namespace PvpRts.Core.Terrain
 {
     /// <summary>
     /// Плоская сетка террейна. Симуляция живёт в 2D; 3D — только представление.
-    /// Ячейки хранятся байтами в одном массиве, чанки отслеживают версии для рендера и сети.
+    /// Тип ячейки хранится байтом, прочность — отдельным массивом; чанки отслеживают версии для рендера и сети.
     /// </summary>
     public sealed class TerrainGrid
     {
         private readonly byte[] _cells;
+        private readonly int[] _cellHealth;
         private readonly int[] _chunkVersions;
 
         public int Width { get; }
@@ -67,6 +68,7 @@ namespace PvpRts.Core.Terrain
             OriginY = -1.5f * CellSize * (height - 1) * 0.5f;
 
             _cells = new byte[width * height];
+            _cellHealth = new int[_cells.Length];
             _chunkVersions = new int[ChunkCountX * ChunkCountY];
         }
 
@@ -86,6 +88,33 @@ namespace PvpRts.Core.Terrain
             return (TerrainCellType)_cells[IndexOf(cellX, cellY)];
         }
 
+        public int GetCellHealth(int cellX, int cellY)
+        {
+            EnsureInBounds(cellX, cellY);
+            return _cellHealth[IndexOf(cellX, cellY)];
+        }
+
+        public int GetCellMaxHealth(int cellX, int cellY)
+        {
+            return TerrainCellHealth.GetMaxHealth(GetCell(cellX, cellY));
+        }
+
+        public void SetCellHealth(int cellX, int cellY, int health)
+        {
+            EnsureInBounds(cellX, cellY);
+            int max = GetCellMaxHealth(cellX, cellY);
+            if (health < 0)
+            {
+                health = 0;
+            }
+            else if (health > max)
+            {
+                health = max;
+            }
+
+            _cellHealth[IndexOf(cellX, cellY)] = health;
+        }
+
         /// <summary>
         /// Меняет ячейку и увеличивает версию её чанка. Вызывается только симуляцией.
         /// </summary>
@@ -101,6 +130,7 @@ namespace PvpRts.Core.Terrain
             }
 
             _cells[index] = value;
+            _cellHealth[index] = TerrainCellHealth.GetMaxHealth(type);
             int chunkX = cellX / ChunkSize;
             int chunkY = cellY / ChunkSize;
             _chunkVersions[chunkY * ChunkCountX + chunkX]++;
@@ -109,9 +139,11 @@ namespace PvpRts.Core.Terrain
         public void Fill(TerrainCellType type)
         {
             byte value = (byte)type;
+            int health = TerrainCellHealth.GetMaxHealth(type);
             for (int i = 0; i < _cells.Length; i++)
             {
                 _cells[i] = value;
+                _cellHealth[i] = health;
             }
 
             for (int i = 0; i < _chunkVersions.Length; i++)

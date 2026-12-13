@@ -96,6 +96,10 @@ namespace PvpRts.Game.Terrain
         private TerrainDigOverlay _digOverlay;
         private TerrainDigOverlay _digPreviewOverlay;
         private TerrainDigOverlay _cancelPreviewOverlay;
+        private TerrainDigOverlay _cellSelectionOverlay;
+        private readonly List<int> _cellSelectionBuffer = new List<int>(1);
+        private int _selectedCellX = -1;
+        private int _selectedCellY = -1;
         private int _lastDesignationVersion = -1;
         private EntityView _primaryView;
         private int _activeOwnerPlayer;
@@ -246,6 +250,7 @@ namespace PvpRts.Game.Terrain
             _digOverlay?.Dispose();
             _digPreviewOverlay?.Dispose();
             _cancelPreviewOverlay?.Dispose();
+            _cellSelectionOverlay?.Dispose();
             _chunkRenderer?.Dispose();
             DestroySafe(_pathMaterial);
             DestroySafe(_selectionMaterial);
@@ -274,6 +279,110 @@ namespace PvpRts.Game.Terrain
             _selectionBuffer.Clear();
             _selectionBuffer.Add(view);
             ApplySelection(_selectionBuffer, view.OwnerPlayer);
+        }
+
+        public void SelectCell(Vector3 worldPoint)
+        {
+            if (!TryGetCell(worldPoint, out int cellX, out int cellY))
+            {
+                ClearSelection();
+                return;
+            }
+
+            ClearSelection();
+            _selectedCellX = cellX;
+            _selectedCellY = cellY;
+            _cellSelectionBuffer.Clear();
+            _cellSelectionBuffer.Add(Grid.IndexOf(cellX, cellY));
+            if (_cellSelectionOverlay != null)
+            {
+                _cellSelectionOverlay.Refresh(Grid, _cellSelectionBuffer);
+            }
+
+            SimulationDebug.Log(
+                $"Selected terrain cell ({cellX}, {cellY}): {Grid.GetCell(cellX, cellY)}");
+        }
+
+        public bool HasSelectedCell
+        {
+            get { return _selectedCellX >= 0; }
+        }
+
+        public int SelectedCellX
+        {
+            get { return _selectedCellX; }
+        }
+
+        public int SelectedCellY
+        {
+            get { return _selectedCellY; }
+        }
+
+        public TerrainCellType SelectedCellType
+        {
+            get
+            {
+                return HasSelectedCell
+                    ? Grid.GetCell(_selectedCellX, _selectedCellY)
+                    : TerrainCellType.Empty;
+            }
+        }
+
+        public int SelectedCellHealth
+        {
+            get
+            {
+                return HasSelectedCell
+                    ? Grid.GetCellHealth(_selectedCellX, _selectedCellY)
+                    : 0;
+            }
+        }
+
+        public int SelectedCellMaxHealth
+        {
+            get
+            {
+                return HasSelectedCell
+                    ? Grid.GetCellMaxHealth(_selectedCellX, _selectedCellY)
+                    : 0;
+            }
+        }
+
+        public ResourceType SelectedCellResource
+        {
+            get
+            {
+                return HasSelectedCell && _resourceYield != null
+                    ? _resourceYield.GetResource(SelectedCellType)
+                    : ResourceType.None;
+            }
+        }
+
+        public int SelectedCellYield
+        {
+            get
+            {
+                return HasSelectedCell && _resourceYield != null
+                    ? _resourceYield.GetAmount(SelectedCellResource)
+                    : 0;
+            }
+        }
+
+        public bool SelectedCellIsDiggable
+        {
+            get
+            {
+                return HasSelectedCell
+                    && Grid.IsDiggable(_selectedCellX, _selectedCellY);
+            }
+        }
+
+        private void ClearCellSelection()
+        {
+            _selectedCellX = -1;
+            _selectedCellY = -1;
+            _cellSelectionBuffer.Clear();
+            _cellSelectionOverlay?.Clear();
         }
 
         public void SelectEntitiesInRect(Vector2 screenStart, Vector2 screenEnd)
@@ -372,10 +481,12 @@ namespace PvpRts.Game.Terrain
 
         public void ClearSelection()
         {
-            if (_selectedViews.Count == 0)
+            if (_selectedViews.Count == 0 && !HasSelectedCell)
             {
                 return;
             }
+
+            ClearCellSelection();
 
             for (int i = 0; i < _selectedViews.Count; i++)
             {
@@ -395,6 +506,8 @@ namespace PvpRts.Game.Terrain
             IReadOnlyList<EntityView> entities,
             int ownerPlayer)
         {
+            ClearCellSelection();
+
             for (int i = 0; i < _selectedViews.Count; i++)
             {
                 if (_selectedViews[i] != null)
@@ -1662,6 +1775,8 @@ namespace PvpRts.Game.Terrain
             _digPreviewOverlay.Initialize(transform, new Color32(255, 235, 140, 255), 0.16f);
             _cancelPreviewOverlay = new TerrainDigOverlay();
             _cancelPreviewOverlay.Initialize(transform, new Color32(255, 80, 60, 255), 0.16f);
+            _cellSelectionOverlay = new TerrainDigOverlay();
+            _cellSelectionOverlay.Initialize(transform, new Color32(120, 220, 255, 255), 0.18f);
 
             SpawnBuildings(_map);
             SpawnUnits(_map);

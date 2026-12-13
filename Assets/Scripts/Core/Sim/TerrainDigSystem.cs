@@ -223,9 +223,16 @@ namespace PvpRts.Core.Sim
             }
 
             int cell = _grid.IndexOf(digX, digY);
+            int maxHealth = _grid.GetCellMaxHealth(digX, digY);
+            float healthScale = maxHealth > 0
+                ? TerrainCellHealth.Earth / (float)maxHealth
+                : 1f;
             float progress = _digProgressByCell[cell]
-                + SimulationTime.TickSeconds / definition.DigSeconds;
+                + SimulationTime.TickSeconds / definition.DigSeconds
+                    * healthScale;
             unit.DigProgress = progress;
+            int remainingHealth = (int)(maxHealth * (1f - progress) + 0.5f);
+            _grid.SetCellHealth(digX, digY, remainingHealth);
             if (progress < 1f)
             {
                 _digProgressByCell[cell] = progress;
@@ -234,6 +241,7 @@ namespace PvpRts.Core.Sim
 
             _digProgressByCell[cell] = 0f;
             unit.DigProgress = 0f;
+            _grid.SetCellHealth(digX, digY, 0);
 
             if (_grid.TryDig(digX, digY, out TerrainCellType dugCell))
             {

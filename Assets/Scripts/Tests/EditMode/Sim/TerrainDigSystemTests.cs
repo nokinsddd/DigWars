@@ -49,7 +49,7 @@ namespace PvpRts.Tests.EditMode.Sim
 
             world.GetUnitRef(id).Order = new UnitOrder(UnitOrderType.Dig, 3, 2);
 
-            for (int i = 0; i < 40; i++)
+            for (int i = 0; i < 200; i++)
             {
                 system.Tick(world);
             }
@@ -107,7 +107,7 @@ namespace PvpRts.Tests.EditMode.Sim
 
             world.GetUnitRef(id).Order = new UnitOrder(UnitOrderType.Dig, 3, 2);
 
-            for (int i = 0; i < 40; i++)
+            for (int i = 0; i < 200; i++)
             {
                 system.Tick(world);
             }
@@ -217,6 +217,39 @@ namespace PvpRts.Tests.EditMode.Sim
             Assert.AreEqual(UnitOrderType.Build, unit.Order.Type);
             Assert.AreEqual(UnitActivity.Idle, unit.Activity);
             Assert.AreEqual(UnitOrderType.Dig, unit.PreviousOrder.Type);
+        }
+
+        [Test]
+        public void Tick_DigVein_ReducesHealthBeforeDigging()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            grid.SetCell(3, 2, TerrainCellType.GoldVein);
+            var world = new World(8, 8);
+            EntityId id = world.CreateUnit(SimTestData.WorkerState(cellX: 2, cellY: 2));
+            var system = new TerrainDigSystem(
+                grid,
+                new TerrainPathfinder(grid),
+                SimTestData.WorkerCatalog(),
+                SimTestData.ResourceYield());
+
+            world.GetUnitRef(id).Order = new UnitOrder(UnitOrderType.Dig, 3, 2);
+
+            for (int i = 0; i < 24; i++)
+            {
+                system.Tick(world);
+            }
+
+            Assert.AreEqual(TerrainCellType.GoldVein, grid.GetCell(3, 2));
+            Assert.Less(grid.GetCellHealth(3, 2), 1500);
+            Assert.Greater(grid.GetCellHealth(3, 2), 0);
+
+            for (int i = 0; i < 200; i++)
+            {
+                system.Tick(world);
+            }
+
+            Assert.AreEqual(TerrainCellType.Empty, grid.GetCell(3, 2));
+            Assert.AreEqual(0, grid.GetCellHealth(3, 2));
         }
 
         [Test]

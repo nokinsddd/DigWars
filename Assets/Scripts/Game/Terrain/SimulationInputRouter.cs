@@ -505,6 +505,12 @@ namespace PvpRts.Game.Terrain
             if (nearest != null)
             {
                 _controller.SelectEntity(nearest);
+                return;
+            }
+
+            if (TryGetGroundPoint(mouse, out Vector3 point))
+            {
+                _controller.SelectCell(point);
             }
             else
             {

@@ -43,6 +43,8 @@ namespace PvpRts.Game.Terrain
         private float _minimapTimer;
         private float _detailsTimer;
         private EntityView _lastSelection;
+        private int _lastCellX = -1;
+        private int _lastCellY = -1;
         private int _lastGold = -1;
         private int _lastMetal = -1;
         private int _lastEnergyProduction = -1;
@@ -120,7 +122,9 @@ namespace PvpRts.Game.Terrain
 
             _detailsTimer -= Time.deltaTime;
             if (_detailsTimer <= 0f
-                || _lastSelection != _controller.SelectedView)
+                || _lastSelection != _controller.SelectedView
+                || _lastCellX != _controller.SelectedCellX
+                || _lastCellY != _controller.SelectedCellY)
             {
                 _detailsTimer = 0.1f;
                 UpdateDetails();
@@ -661,10 +665,20 @@ namespace PvpRts.Game.Terrain
         {
             EntityView view = _controller.SelectedView;
             _lastSelection = view;
+            _lastCellX = _controller.SelectedCellX;
+            _lastCellY = _controller.SelectedCellY;
             if (view == null)
             {
-                _detailsPanel.style.display = DisplayStyle.None;
-                _trainButton.style.display = DisplayStyle.None;
+                if (_controller.HasSelectedCell)
+                {
+                    UpdateCellDetails();
+                }
+                else
+                {
+                    _detailsPanel.style.display = DisplayStyle.None;
+                    _trainButton.style.display = DisplayStyle.None;
+                }
+
                 return;
             }
 
@@ -680,6 +694,57 @@ namespace PvpRts.Game.Terrain
             else if (view is BuildingView buildingView)
             {
                 UpdateBuildingDetails(buildingView);
+            }
+        }
+
+        private void UpdateCellDetails()
+        {
+            TerrainCellType type = _controller.SelectedCellType;
+            _detailsPanel.style.display = DisplayStyle.Flex;
+            _trainButton.style.display = DisplayStyle.None;
+            _detailsTitle.text = GetCellName(type);
+            _detailsRole.text = "Terrain";
+
+            int maxHealth = _controller.SelectedCellMaxHealth;
+            if (type == TerrainCellType.Bedrock)
+            {
+                _detailsHp.text = "HP: ∞";
+                _hpFill.style.width = Length.Percent(100f);
+                _hpFill.style.backgroundColor = new StyleColor(
+                    new Color32(120, 120, 120, 255));
+            }
+            else if (maxHealth <= 0)
+            {
+                _detailsHp.text = "HP: —";
+                _hpFill.style.width = Length.Percent(0f);
+            }
+            else
+            {
+                SetHealth(_controller.SelectedCellHealth, maxHealth);
+            }
+
+            ResourceType resource = _controller.SelectedCellResource;
+            string resourceText = resource == ResourceType.None
+                ? "Resource: none"
+                : $"Resource: {resource} x{_controller.SelectedCellYield}";
+            _detailsExtra.text =
+                $"{resourceText}\nDiggable: {(_controller.SelectedCellIsDiggable ? "yes" : "no")}";
+        }
+
+        private static string GetCellName(TerrainCellType type)
+        {
+            switch (type)
+            {
+                case TerrainCellType.Earth:
+                    return "Earth";
+                case TerrainCellType.GoldVein:
+                    return "Gold Vein";
+                case TerrainCellType.MetalVein:
+                    return "Metal Vein";
+                case TerrainCellType.Bedrock:
+                    return "Bedrock";
+                default:
+                    return "Empty";
             }
         }
 

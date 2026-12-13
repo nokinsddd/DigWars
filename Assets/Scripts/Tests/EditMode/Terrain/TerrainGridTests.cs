@@ -25,6 +25,35 @@ namespace PvpRts.Tests.EditMode.Terrain
         }
 
         [Test]
+        public void SetCell_Vein_Has1500Health()
+        {
+            var grid = new TerrainGrid(8, 8);
+            grid.SetCell(3, 5, TerrainCellType.GoldVein);
+            Assert.AreEqual(1500, grid.GetCellHealth(3, 5));
+            grid.SetCell(4, 5, TerrainCellType.MetalVein);
+            Assert.AreEqual(1500, grid.GetCellHealth(4, 5));
+        }
+
+        [Test]
+        public void SetCell_Earth_Has300Health()
+        {
+            var grid = new TerrainGrid(8, 8);
+            grid.SetCell(3, 5, TerrainCellType.Earth);
+            Assert.AreEqual(300, grid.GetCellHealth(3, 5));
+        }
+
+        [Test]
+        public void SetCellHealth_ClampsToCellMaximum()
+        {
+            var grid = new TerrainGrid(8, 8);
+            grid.SetCell(3, 5, TerrainCellType.GoldVein);
+            grid.SetCellHealth(3, 5, 9999);
+            Assert.AreEqual(1500, grid.GetCellHealth(3, 5));
+            grid.SetCellHealth(3, 5, -5);
+            Assert.AreEqual(0, grid.GetCellHealth(3, 5));
+        }
+
+        [Test]
         public void SetCell_OutOfBounds_Throws()
         {
             var grid = new TerrainGrid(8, 8);
