@@ -24,16 +24,13 @@ namespace PvpRts.Core.Sim
             _factory = factory ?? throw new ArgumentNullException(nameof(factory));
         }
 
-        public bool TryPlaceBuilding(
+        public bool CanPlaceBuilding(
             World world,
             string definitionId,
             int player,
             int cellX,
-            int cellY,
-            out EntityId buildingId)
+            int cellY)
         {
-            buildingId = EntityId.Invalid;
-
             if (world == null)
             {
                 throw new ArgumentNullException(nameof(world));
@@ -48,6 +45,27 @@ namespace PvpRts.Core.Sim
                 return false;
             }
 
+            BuildingDefinition definition = _catalog.Get(definitionIndex);
+            return world.GetResource(player, ResourceType.Gold) >= definition.GoldCost
+                && world.GetResource(player, ResourceType.Metal) >= definition.MetalCost;
+        }
+
+        public bool TryPlaceBuilding(
+            World world,
+            string definitionId,
+            int player,
+            int cellX,
+            int cellY,
+            out EntityId buildingId)
+        {
+            buildingId = EntityId.Invalid;
+
+            if (!CanPlaceBuilding(world, definitionId, player, cellX, cellY))
+            {
+                return false;
+            }
+
+            int definitionIndex = _catalog.IndexOf(definitionId);
             BuildingDefinition definition = _catalog.Get(definitionIndex);
             if (!TrySpend(world, player, definition.GoldCost, definition.MetalCost))
             {

@@ -121,5 +121,71 @@ namespace PvpRts.Tests.EditMode.Sim
                 5,
                 out _));
         }
+        [Test]
+        public void CanPlaceBuilding_ValidCell_DoesNotSpendResources()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var catalog = SimTestData.BuildingCatalog();
+            var factory = new BuildingFactory(catalog);
+            var system = new ConstructionSystem(grid, catalog, factory);
+            world.AddResource(0, ResourceType.Gold, 200);
+            world.AddResource(0, ResourceType.Metal, 100);
+
+            bool canPlace = system.CanPlaceBuilding(
+                world,
+                SimTestData.BarracksId,
+                0,
+                5,
+                5);
+
+            Assert.IsTrue(canPlace);
+            Assert.AreEqual(200, world.GetResource(0, ResourceType.Gold));
+            Assert.AreEqual(100, world.GetResource(0, ResourceType.Metal));
+            Assert.AreEqual(0, world.BuildingCount);
+        }
+
+        [Test]
+        public void CanPlaceBuilding_OccupiedCell_ReturnsFalse()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var catalog = SimTestData.BuildingCatalog();
+            var factory = new BuildingFactory(catalog);
+            var system = new ConstructionSystem(grid, catalog, factory);
+            world.AddResource(0, ResourceType.Gold, 400);
+            world.AddResource(0, ResourceType.Metal, 200);
+
+            Assert.IsTrue(system.TryPlaceBuilding(
+                world,
+                SimTestData.BarracksId,
+                0,
+                5,
+                5,
+                out _));
+            Assert.IsFalse(system.CanPlaceBuilding(
+                world,
+                SimTestData.BarracksId,
+                0,
+                5,
+                5));
+        }
+
+        [Test]
+        public void CanPlaceBuilding_InsufficientResources_ReturnsFalse()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var catalog = SimTestData.BuildingCatalog();
+            var factory = new BuildingFactory(catalog);
+            var system = new ConstructionSystem(grid, catalog, factory);
+
+            Assert.IsFalse(system.CanPlaceBuilding(
+                world,
+                SimTestData.BarracksId,
+                0,
+                5,
+                5));
+        }
     }
 }
