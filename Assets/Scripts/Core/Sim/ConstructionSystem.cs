@@ -38,7 +38,8 @@ namespace PvpRts.Core.Sim
             if (definitionIndex < 0
                 || !_grid.IsWalkable(cellX, cellY)
                 || HasBuildingAt(world, cellX, cellY)
-                || HasUnitAt(world, cellX, cellY))
+                || HasUnitAt(world, cellX, cellY)
+                || (world.Pipes != null && world.Pipes.HasAnyPipe(cellX, cellY)))
             {
                 return false;
             }

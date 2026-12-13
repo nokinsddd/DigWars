@@ -69,3 +69,46 @@ MonoBehaviour:
     Prerequisites:
     - tech.dwarf_long_barrels
     Effects: []
+  - Id: tech.dwarf_trench_mortar
+    DisplayName: Trench Mortar
+    Description: Unlocks the Trench Mortar crew in the Barracks.
+    Branch: 2
+    GoldCost: 150
+    MetalCost: 100
+    ResearchSeconds: 45
+    Prerequisites:
+    - tech.dwarf_long_barrels
+    Effects: []
+  - Id: tech.dwarf_reinforced_pipes
+    DisplayName: Reinforced Pipes
+    Description: Brass-lined pipe segments cost less gold.
+    Branch: 3
+    GoldCost: 100
+    MetalCost: 50
+    ResearchSeconds: 30
+    Prerequisites: []
+    Effects:
+    - Type: 5
+      Value: 1
+  - Id: tech.dwarf_efficient_refining
+    DisplayName: Efficient Refining
+    Description: Refineries convert ore into resources faster.
+    Branch: 3
+    GoldCost: 150
+    MetalCost: 100
+    ResearchSeconds: 45
+    Prerequisites:
+    - tech.dwarf_reinforced_pipes
+    Effects:
+    - Type: 6
+      Value: 0.5
+  - Id: tech.dwarf_armored_doctrine
+    DisplayName: Armored Doctrine
+    Description: Unlocks the Steam Ironclad in the Hangar.
+    Branch: 3
+    GoldCost: 200
+    MetalCost: 150
+    ResearchSeconds: 60
+    Prerequisites:
+    - tech.dwarf_efficient_refining
+    Effects: []

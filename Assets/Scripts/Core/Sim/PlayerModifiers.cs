@@ -13,6 +13,8 @@ namespace PvpRts.Core.Sim
         private readonly int[] _cargoCapacityBonus = new int[PlayerCapacity];
         private readonly int[] _attackDamageBonus = new int[PlayerCapacity];
         private readonly int[] _attackRangeBonus = new int[PlayerCapacity];
+        private readonly int[] _pipeCostReduction = new int[PlayerCapacity];
+        private readonly float[] _refinerySpeedBonus = new float[PlayerCapacity];
 
         public float GetMiningSpeedMultiplier(int player)
         {
@@ -39,6 +41,18 @@ namespace PvpRts.Core.Sim
             return baseRange + _attackRangeBonus[player];
         }
 
+        public int GetPipeCost(int player, int baseCost)
+        {
+            ValidatePlayer(player);
+            return Math.Max(1, baseCost - _pipeCostReduction[player]);
+        }
+
+        public float GetRefinerySpeedMultiplier(int player)
+        {
+            ValidatePlayer(player);
+            return 1f + _refinerySpeedBonus[player];
+        }
+
         public void Apply(int player, TechEffectType type, float value)
         {
             ValidatePlayer(player);
@@ -60,6 +74,12 @@ namespace PvpRts.Core.Sim
                     break;
                 case TechEffectType.AttackRangeBonus:
                     _attackRangeBonus[player] += Round(value);
+                    break;
+                case TechEffectType.PipeCostReduction:
+                    _pipeCostReduction[player] += Round(value);
+                    break;
+                case TechEffectType.RefinerySpeedMultiplier:
+                    _refinerySpeedBonus[player] += value;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type));

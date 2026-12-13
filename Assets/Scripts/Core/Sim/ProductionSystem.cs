@@ -192,10 +192,13 @@ namespace PvpRts.Core.Sim
         private static bool CanProduce(BuildingType buildingType, UnitType unitType)
         {
             return (buildingType == BuildingType.MainBase && unitType == UnitType.Worker)
-                || (buildingType == BuildingType.Barracks && unitType == UnitType.Infantry)
+                || (buildingType == BuildingType.Barracks
+                    && (unitType == UnitType.Infantry
+                        || unitType == UnitType.Mortar))
                 || (buildingType == BuildingType.Hangar
                     && (unitType == UnitType.DrillingMachine
-                        || unitType == UnitType.SteamWalker));
+                        || unitType == UnitType.SteamWalker
+                        || unitType == UnitType.SteamTank));
         }
 
         private int CountPendingUnits(World world, int player)

@@ -83,6 +83,76 @@ namespace PvpRts.Tests.EditMode.Sim
         }
 
         [Test]
+        public void QueueMortar_BarracksProducesMortar()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var unitCatalog = SimTestData.FullCatalog();
+            var unitFactory = new UnitFactory(unitCatalog);
+            var buildingCatalog = SimTestData.BuildingCatalog();
+            var buildingFactory = new BuildingFactory(buildingCatalog);
+            EntityId barracksId = buildingFactory.CreateBuilding(
+                world,
+                SimTestData.BarracksId,
+                0,
+                4,
+                4,
+                isConstructed: true);
+            world.AddResource(0, ResourceType.Gold, 100);
+            world.AddResource(0, ResourceType.Metal, 100);
+            var system = new ProductionSystem(grid, unitCatalog, unitFactory, unitCap: 10);
+
+            Assert.IsTrue(system.TryQueueUnit(
+                world,
+                barracksId,
+                0,
+                SimTestData.MortarId));
+
+            for (int i = 0; i < 220; i++)
+            {
+                system.Tick(world);
+            }
+
+            Assert.AreEqual(1, world.CountUnits(0));
+            Assert.AreEqual(UnitType.Mortar, world.GetUnitAt(0).Type);
+        }
+
+        [Test]
+        public void QueueSteamTank_HangarProducesTank()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var unitCatalog = SimTestData.FullCatalog();
+            var unitFactory = new UnitFactory(unitCatalog);
+            var buildingCatalog = SimTestData.BuildingCatalog();
+            var buildingFactory = new BuildingFactory(buildingCatalog);
+            EntityId hangarId = buildingFactory.CreateBuilding(
+                world,
+                SimTestData.HangarId,
+                0,
+                4,
+                4,
+                isConstructed: true);
+            world.AddResource(0, ResourceType.Gold, 500);
+            world.AddResource(0, ResourceType.Metal, 500);
+            var system = new ProductionSystem(grid, unitCatalog, unitFactory, unitCap: 10);
+
+            Assert.IsTrue(system.TryQueueUnit(
+                world,
+                hangarId,
+                0,
+                SimTestData.SteamTankId));
+
+            for (int i = 0; i < 720; i++)
+            {
+                system.Tick(world);
+            }
+
+            Assert.AreEqual(1, world.CountUnits(0));
+            Assert.AreEqual(UnitType.SteamTank, world.GetUnitAt(0).Type);
+        }
+
+        [Test]
         public void QueueWorker_InsufficientResources_ReturnsFalse()
         {
             var grid = new TerrainGrid(16, 16, 4f, 8);

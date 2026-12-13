@@ -5,6 +5,7 @@ namespace PvpRts.Core.Tech
     {
         None = 0,
         Drilling = 1,
-        Siege = 2
+        Siege = 2,
+        Industry = 3
     }
 }

@@ -20,7 +20,12 @@ namespace PvpRts.Game.Terrain
 
         private bool _digMode;
         private bool _buildMode;
+        private bool _pipeMode;
         private int _selectedBuildIndex = -1;
+        private int _pipeLastCellX = -1;
+        private int _pipeLastCellY = -1;
+        private int _pipeHoverCellX = -1;
+        private int _pipeHoverCellY = -1;
         private bool _digPressActive;
         private bool _digBrushStarted;
         private Vector2 _digPressScreen;
@@ -44,6 +49,85 @@ namespace PvpRts.Game.Terrain
         public bool IsBuildMode
         {
             get { return _buildMode; }
+        }
+
+        public bool IsPipeMode
+        {
+            get { return _pipeMode; }
+        }
+
+        public void BeginBuildMode(BuildingType type)
+        {
+            if (_controller == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _controller.BuildableCount; i++)
+            {
+                if (_controller.GetBuildableType(i) != type)
+                {
+                    continue;
+                }
+
+                ExitPipeMode();
+                if (!_buildMode)
+                {
+                    EnterBuildMode();
+                }
+
+                SelectBuildType(i);
+                return;
+            }
+        }
+
+        public void BeginPipeMode()
+        {
+            if (_controller == null)
+            {
+                return;
+            }
+
+            _pipeMode = true;
+            _digMode = false;
+            _buildMode = false;
+            _selectedBuildIndex = -1;
+            StopDigBrush();
+            CancelSelectionDrag();
+            _controller.HideBuildPreview();
+            _controller.HidePipePreview();
+            _pipeLastCellX = -1;
+            _pipeLastCellY = -1;
+            _pipeHoverCellX = -1;
+            _pipeHoverCellY = -1;
+            SimulationDebug.Log(
+                $"Pipe mode ON: {_controller.PipeCostGold}g per segment; LMB place, RMB remove, P/Esc exit");
+        }
+
+        public void ExitPipeMode()
+        {
+            if (!_pipeMode)
+            {
+                return;
+            }
+
+            _pipeMode = false;
+            _pipeLastCellX = -1;
+            _pipeLastCellY = -1;
+            _pipeHoverCellX = -1;
+            _pipeHoverCellY = -1;
+            _controller.HidePipePreview();
+        }
+
+        public void ExitModes()
+        {
+            _digMode = false;
+            _buildMode = false;
+            _selectedBuildIndex = -1;
+            _controller.HideBuildPreview();
+            StopDigBrush();
+            CancelSelectionDrag();
+            ExitPipeMode();
         }
 
         public int SelectedBuildIndex
@@ -114,7 +198,9 @@ namespace PvpRts.Game.Terrain
                 {
                     _buildMode = false;
                     _selectedBuildIndex = -1;
+                    _pipeMode = false;
                     _controller.HideBuildPreview();
+                    _controller.HidePipePreview();
                     CancelSelectionDrag();
                 }
                 else
@@ -133,7 +219,22 @@ namespace PvpRts.Game.Terrain
                 }
                 else
                 {
+                    _pipeMode = false;
+                    _controller.HidePipePreview();
                     EnterBuildMode();
+                }
+            }
+
+            if (keyboard.pKey.wasPressedThisFrame)
+            {
+                if (_pipeMode)
+                {
+                    ExitPipeMode();
+                    SimulationDebug.Log("Pipe mode OFF");
+                }
+                else
+                {
+                    BeginPipeMode();
                 }
             }
 
@@ -185,12 +286,31 @@ namespace PvpRts.Game.Terrain
                 }
             }
 
+            if (keyboard.digit5Key.wasPressedThisFrame)
+            {
+                if (_buildMode)
+                {
+                    SelectBuildType(4);
+                }
+                else
+                {
+                    _controller.TryQueueMortar();
+                }
+            }
+
+            if (keyboard.digit6Key.wasPressedThisFrame && !_buildMode)
+            {
+                _controller.TryQueueSteamTank();
+            }
+
             if (keyboard.backspaceKey.wasPressedThisFrame)
             {
                 _digMode = false;
                 _buildMode = false;
                 _selectedBuildIndex = -1;
+                _pipeMode = false;
                 _controller.HideBuildPreview();
+                _controller.HidePipePreview();
                 StopDigBrush();
                 CancelSelectionDrag();
                 _controller.CancelAllDig();
@@ -206,7 +326,9 @@ namespace PvpRts.Game.Terrain
                 _digMode = false;
                 _buildMode = false;
                 _selectedBuildIndex = -1;
+                _pipeMode = false;
                 _controller.HideBuildPreview();
+                _controller.HidePipePreview();
                 StopDigBrush();
                 CancelSelectionDrag();
                 _controller.ClearSelection();
@@ -219,6 +341,10 @@ namespace PvpRts.Game.Terrain
             else if (_buildMode)
             {
                 HandleBuildMode(mouse);
+            }
+            else if (_pipeMode)
+            {
+                HandlePipeMode(mouse);
             }
             else
             {
@@ -323,6 +449,62 @@ namespace PvpRts.Game.Terrain
             if (_controller.TryPlaceBuilding(type, point))
             {
                 ExitBuildMode("Build placed: build mode OFF");
+            }
+        }
+
+        private void HandlePipeMode(Mouse mouse)
+        {
+            if (_pointerOverUi)
+            {
+                _controller.HidePipePreview();
+                return;
+            }
+
+            if (!TryGetGroundPoint(mouse, out Vector3 point)
+                || !_controller.TryGetCell(point, out int cellX, out int cellY))
+            {
+                _controller.HidePipePreview();
+                return;
+            }
+
+            if (cellX != _pipeHoverCellX || cellY != _pipeHoverCellY)
+            {
+                _pipeHoverCellX = cellX;
+                _pipeHoverCellY = cellY;
+                _controller.ShowPipePreview(point);
+            }
+
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                if (_controller.TryPlacePipe(point))
+                {
+                    _pipeLastCellX = cellX;
+                    _pipeLastCellY = cellY;
+                    _pipeHoverCellX = -1;
+                    _pipeHoverCellY = -1;
+                }
+            }
+            else if (mouse.leftButton.isPressed)
+            {
+                if (cellX != _pipeLastCellX || cellY != _pipeLastCellY)
+                {
+                    if (_controller.TryPlacePipe(point))
+                    {
+                        _pipeLastCellX = cellX;
+                        _pipeLastCellY = cellY;
+                        _pipeHoverCellX = -1;
+                        _pipeHoverCellY = -1;
+                    }
+                }
+            }
+
+            if (mouse.rightButton.wasPressedThisFrame
+                && _controller.TryRemovePipe(point))
+            {
+                _pipeLastCellX = -1;
+                _pipeLastCellY = -1;
+                _pipeHoverCellX = -1;
+                _pipeHoverCellY = -1;
             }
         }
 
@@ -581,7 +763,7 @@ namespace PvpRts.Game.Terrain
 
         private void HandleRightClick(Mouse mouse, Keyboard keyboard)
         {
-            if (_pointerOverUi)
+            if (_pointerOverUi || _pipeMode)
             {
                 return;
             }

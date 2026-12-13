@@ -102,6 +102,15 @@ namespace PvpRts.Core.Sim
                     continue;
                 }
 
+                if (world.Pipes != null
+                    && !world.Pipes.IsConnected(
+                        unit.OwnerPlayer,
+                        building.CellX,
+                        building.CellY))
+                {
+                    continue;
+                }
+
                 for (int direction = 0; direction < TerrainHex.NeighborCount; direction++)
                 {
                     _grid.GetNeighbor(

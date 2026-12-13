@@ -11,10 +11,14 @@ namespace PvpRts.Game.Terrain
         private const float WorkerBodyHeight = 2.6f;
         private const float InfantryBodyHeight = 2.0f;
 
+        private static Material _detailMaterial;
+        private static Material _accentMaterial;
+
         private Vector3 _baseScale;
         private Vector3 _formationOffset;
         private GameObject _selectionRing;
         private float _bodyHeight;
+        private float _rootHeight;
         private int _ownerPlayer;
 
         public EntityId UnitId { get; private set; }
@@ -43,28 +47,43 @@ namespace PvpRts.Game.Terrain
             Material material,
             Material selectionMaterial)
         {
-            GameObject unitObject = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            unitObject.name = $"Unit {unitId.Index} P{ownerPlayer + 1}";
-            unitObject.transform.SetParent(parent, false);
-
             bool isInfantry = type == UnitType.Infantry;
             bool isMachine = type == UnitType.DrillingMachine;
             bool isWalker = type == UnitType.SteamWalker;
-            float bodyHeight = isInfantry
-                ? InfantryBodyHeight
-                : isMachine
-                    ? 2.2f
-                    : isWalker
-                        ? 4.4f
-                        : WorkerBodyHeight;
-            float bodyWidth = isInfantry
-                ? 1.4f
-                : isMachine
-                    ? 3.2f
-                    : isWalker
-                        ? 4.4f
-                        : 1.8f;
-            unitObject.transform.localScale = new Vector3(bodyWidth, bodyHeight, bodyWidth);
+            bool isMortar = type == UnitType.Mortar;
+            bool isTank = type == UnitType.SteamTank;
+
+            PrimitiveType rootType = isTank
+                ? PrimitiveType.Cube
+                : PrimitiveType.Capsule;
+            GameObject unitObject = GameObject.CreatePrimitive(rootType);
+            unitObject.name = $"Unit {unitId.Index} P{ownerPlayer + 1}";
+            unitObject.transform.SetParent(parent, false);
+
+            float bodyHeight = isTank
+                ? 1.2f
+                : isMortar
+                    ? 1.7f
+                    : isInfantry
+                        ? InfantryBodyHeight
+                        : isMachine
+                            ? 2.2f
+                            : isWalker
+                                ? 4.4f
+                                : WorkerBodyHeight;
+            float bodyWidth = isTank
+                ? 4.0f
+                : isMortar
+                    ? 1.6f
+                    : isInfantry
+                        ? 1.4f
+                        : isMachine
+                            ? 3.2f
+                            : isWalker
+                                ? 4.4f
+                                : 1.8f;
+            float bodyDepth = isTank ? 2.8f : bodyWidth;
+            unitObject.transform.localScale = new Vector3(bodyWidth, bodyHeight, bodyDepth);
 
             MeshRenderer renderer = unitObject.GetComponent<MeshRenderer>();
             if (material != null)
@@ -85,6 +104,14 @@ namespace PvpRts.Game.Terrain
             {
                 view = unitObject.AddComponent<SteamWalkerView>();
             }
+            else if (isMortar)
+            {
+                view = unitObject.AddComponent<DwarfMortarView>();
+            }
+            else if (isTank)
+            {
+                view = unitObject.AddComponent<DwarfSteamTankView>();
+            }
             else
             {
                 view = unitObject.AddComponent<DwarfMinerView>();
@@ -95,21 +122,60 @@ namespace PvpRts.Game.Terrain
             view._ownerPlayer = ownerPlayer;
             view._baseScale = unitObject.transform.localScale;
             view._bodyHeight = bodyHeight;
-            view._formationOffset = isMachine || isWalker
+            view._rootHeight = isTank ? bodyHeight * 0.5f : bodyHeight;
+            view._formationOffset = isMachine || isWalker || isTank
                 ? Vector3.zero
                 : GetFormationOffset(unitId.Index);
+
+            if (isMortar)
+            {
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cylinder,
+                    "Mortar Tube",
+                    new Vector3(0.22f, 0.34f, 0.18f),
+                    new Vector3(
+                        0.25f / bodyWidth,
+                        1.0f / bodyHeight,
+                        0.25f / bodyWidth),
+                    GetDetailMaterial());
+            }
+            else if (isTank)
+            {
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cylinder,
+                    "Turret",
+                    new Vector3(0f, 0.45f, 0f),
+                    new Vector3(
+                        1.4f / bodyWidth,
+                        0.5f / bodyHeight,
+                        1.4f / bodyDepth),
+                    GetDetailMaterial());
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cube,
+                    "Gun Barrel",
+                    new Vector3(0.45f, 0.45f, 0f),
+                    new Vector3(
+                        1.9f / bodyWidth,
+                        0.22f / bodyHeight,
+                        0.22f / bodyDepth),
+                    GetAccentMaterial());
+            }
 
             GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             ring.name = "Selection Ring";
             ring.transform.SetParent(unitObject.transform, false);
+            float ringBottom = isTank ? -0.5f : -1f;
             ring.transform.localPosition = new Vector3(
                 0f,
-                -1f + 0.06f / bodyHeight,
+                ringBottom + 0.06f / bodyHeight,
                 0f);
             ring.transform.localScale = new Vector3(
-                bodyWidth,
+                1.1f,
                 0.03f / bodyHeight,
-                bodyWidth);
+                1.1f);
 
             Collider ringCollider = ring.GetComponent<Collider>();
             if (ringCollider != null)
@@ -132,8 +198,82 @@ namespace PvpRts.Game.Terrain
         {
             transform.position = new Vector3(
                 unit.WorldX + _formationOffset.x,
-                _bodyHeight,
+                _rootHeight,
                 unit.WorldZ + _formationOffset.z);
+        }
+
+        private static Material GetDetailMaterial()
+        {
+            if (_detailMaterial == null)
+            {
+                _detailMaterial = CreateSolidMaterial(
+                    new Color(0.14f, 0.13f, 0.12f, 1f));
+            }
+
+            return _detailMaterial;
+        }
+
+        private static Material GetAccentMaterial()
+        {
+            if (_accentMaterial == null)
+            {
+                _accentMaterial = CreateSolidMaterial(
+                    new Color(0.34f, 0.22f, 0.08f, 1f));
+            }
+
+            return _accentMaterial;
+        }
+
+        private static Material CreateSolidMaterial(Color color)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null)
+            {
+                shader = Shader.Find("Unlit/Color");
+            }
+
+            var material = new Material(shader)
+            {
+                hideFlags = HideFlags.DontSave
+            };
+            if (material.HasProperty("_BaseColor"))
+            {
+                material.SetColor("_BaseColor", color);
+            }
+
+            if (material.HasProperty("_Color"))
+            {
+                material.SetColor("_Color", color);
+            }
+
+            return material;
+        }
+
+        private static void AddPart(
+            Transform parent,
+            PrimitiveType type,
+            string name,
+            Vector3 localPosition,
+            Vector3 localScale,
+            Material material)
+        {
+            GameObject part = GameObject.CreatePrimitive(type);
+            part.name = name;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPosition;
+            part.transform.localScale = localScale;
+
+            Collider collider = part.GetComponent<Collider>();
+            if (collider != null)
+            {
+                Object.Destroy(collider);
+            }
+
+            MeshRenderer renderer = part.GetComponent<MeshRenderer>();
+            if (renderer != null && material != null)
+            {
+                renderer.sharedMaterial = material;
+            }
         }
 
         private static Vector3 GetFormationOffset(int unitIndex)

@@ -38,6 +38,10 @@ namespace PvpRts.Editor.Terrain
             "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfDrillingMachine.asset";
         private const string SteamWalkerDefinitionPath =
             "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfSteamWalker.asset";
+        private const string MortarDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfMortar.asset";
+        private const string SteamTankDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfSteamTank.asset";
         private const string TechTreePath =
             "Assets/Data/Factions/Dwarves/Tech/SO_TechTree.asset";
         private const string EconomySettingsPath =
@@ -98,6 +102,8 @@ namespace PvpRts.Editor.Terrain
                 EnsureDrillingMachineDefinition(),
                 EnsureTechTree());
             controller.SetSteamWalkerDefinition(EnsureSteamWalkerDefinition());
+            controller.SetMortarDefinition(EnsureMortarDefinition());
+            controller.SetSteamTankDefinition(EnsureSteamTankDefinition());
 
             Vector3 focus = controller.GetFirstSpawnWorldPosition();
             float size = 35f;
@@ -331,9 +337,9 @@ namespace PvpRts.Editor.Terrain
                 isDropOff: true,
                 bufferCapacity: 120,
                 conversionPerSecond: 4f,
-                goldCost: 0,
-                metalCost: 0,
-                buildSeconds: 0f,
+                goldCost: 100,
+                metalCost: 80,
+                buildSeconds: 20f,
                 energyConsumption: 10);
         }
 
@@ -483,6 +489,80 @@ namespace PvpRts.Editor.Terrain
             return definition;
         }
 
+        private static UnitDefinitionAsset EnsureMortarDefinition()
+        {
+            UnitDefinitionAsset definition = EnsureUnitDefinition(
+                MortarDefinitionPath);
+            var serialized = new SerializedObject(definition);
+            serialized.FindProperty("_id").stringValue = "unit.dwarf_mortar";
+            serialized.FindProperty("_type").intValue = (int)UnitType.Mortar;
+            serialized.FindProperty("_maxHealth").floatValue = 90f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 1.4f;
+            serialized.FindProperty("_radiusCells").floatValue = 0.5f;
+            serialized.FindProperty("_cargoCapacity").intValue = 0;
+            serialized.FindProperty("_canDig").boolValue = false;
+            serialized.FindProperty("_goldCost").intValue = 60;
+            serialized.FindProperty("_metalCost").intValue = 45;
+            serialized.FindProperty("_productionSeconds").floatValue = 10f;
+            serialized.FindProperty("_buildPower").floatValue = 0f;
+            serialized.FindProperty("_attackDamage").intValue = 45;
+            serialized.FindProperty("_attackRangeCells").intValue = 4;
+            serialized.FindProperty("_attackCooldownSeconds").floatValue = 3f;
+            serialized.FindProperty("_sightRadiusCells").floatValue = 6f;
+            serialized.FindProperty("_size").intValue = (int)UnitSize.Small;
+            serialized.FindProperty("_footprintRadiusCells").intValue = 0;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(definition);
+            AssetDatabase.SaveAssets();
+            return definition;
+        }
+
+        private static UnitDefinitionAsset EnsureSteamTankDefinition()
+        {
+            UnitDefinitionAsset definition = EnsureUnitDefinition(
+                SteamTankDefinitionPath);
+            var serialized = new SerializedObject(definition);
+            serialized.FindProperty("_id").stringValue = "unit.dwarf_steam_tank";
+            serialized.FindProperty("_type").intValue = (int)UnitType.SteamTank;
+            serialized.FindProperty("_maxHealth").floatValue = 900f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 1.1f;
+            serialized.FindProperty("_radiusCells").floatValue = 0.8f;
+            serialized.FindProperty("_cargoCapacity").intValue = 0;
+            serialized.FindProperty("_canDig").boolValue = false;
+            serialized.FindProperty("_goldCost").intValue = 300;
+            serialized.FindProperty("_metalCost").intValue = 220;
+            serialized.FindProperty("_productionSeconds").floatValue = 35f;
+            serialized.FindProperty("_buildPower").floatValue = 0f;
+            serialized.FindProperty("_attackDamage").intValue = 55;
+            serialized.FindProperty("_attackRangeCells").intValue = 2;
+            serialized.FindProperty("_attackCooldownSeconds").floatValue = 2.2f;
+            serialized.FindProperty("_sightRadiusCells").floatValue = 6f;
+            serialized.FindProperty("_size").intValue = (int)UnitSize.Large;
+            serialized.FindProperty("_footprintRadiusCells").intValue = 0;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(definition);
+            AssetDatabase.SaveAssets();
+            return definition;
+        }
+
+        private static UnitDefinitionAsset EnsureUnitDefinition(string path)
+        {
+            UnitDefinitionAsset definition =
+                AssetDatabase.LoadAssetAtPath<UnitDefinitionAsset>(path);
+            if (definition != null)
+            {
+                return definition;
+            }
+
+            EnsureFolder("Assets/Data");
+            EnsureFolder("Assets/Data/Factions");
+            EnsureFolder("Assets/Data/Factions/Dwarves");
+            EnsureFolder("Assets/Data/Factions/Dwarves/Units");
+            definition = ScriptableObject.CreateInstance<UnitDefinitionAsset>();
+            AssetDatabase.CreateAsset(definition, path);
+            return definition;
+        }
+
         private static TechTreeAsset EnsureTechTree()
         {
             TechTreeAsset tree = AssetDatabase.LoadAssetAtPath<TechTreeAsset>(
@@ -499,7 +579,7 @@ namespace PvpRts.Editor.Terrain
 
             var serialized = new SerializedObject(tree);
             SerializedProperty techs = serialized.FindProperty("_techs");
-            techs.arraySize = 5;
+            techs.arraySize = 9;
             SetTech(
                 techs,
                 0,
@@ -563,6 +643,58 @@ namespace PvpRts.Editor.Terrain
                 150,
                 60f,
                 "tech.dwarf_long_barrels",
+                TechEffectType.None,
+                0f);
+            SetTech(
+                techs,
+                5,
+                "tech.dwarf_trench_mortar",
+                "Trench Mortar",
+                "Unlocks the Trench Mortar crew in the Barracks.",
+                TechBranch.Siege,
+                150,
+                100,
+                45f,
+                "tech.dwarf_long_barrels",
+                TechEffectType.None,
+                0f);
+            SetTech(
+                techs,
+                6,
+                "tech.dwarf_reinforced_pipes",
+                "Reinforced Pipes",
+                "Brass-lined pipe segments cost less gold.",
+                TechBranch.Industry,
+                100,
+                50,
+                30f,
+                null,
+                TechEffectType.PipeCostReduction,
+                1f);
+            SetTech(
+                techs,
+                7,
+                "tech.dwarf_efficient_refining",
+                "Efficient Refining",
+                "Refineries convert ore into resources faster.",
+                TechBranch.Industry,
+                150,
+                100,
+                45f,
+                "tech.dwarf_reinforced_pipes",
+                TechEffectType.RefinerySpeedMultiplier,
+                0.5f);
+            SetTech(
+                techs,
+                8,
+                "tech.dwarf_armored_doctrine",
+                "Armored Doctrine",
+                "Unlocks the Steam Ironclad in the Hangar.",
+                TechBranch.Industry,
+                200,
+                150,
+                60f,
+                "tech.dwarf_efficient_refining",
                 TechEffectType.None,
                 0f);
             serialized.ApplyModifiedPropertiesWithoutUndo();

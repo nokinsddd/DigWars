@@ -33,21 +33,33 @@ namespace PvpRts.Core.Sim
                     continue;
                 }
 
+                if (world.Pipes != null
+                    && !world.Pipes.IsConnected(
+                        snapshot.OwnerPlayer,
+                        snapshot.CellX,
+                        snapshot.CellY))
+                {
+                    continue;
+                }
+
                 ref BuildingState building = ref world.GetBuildingRef(snapshot.Id);
+                float conversionPerSecond = definition.ConversionPerSecond
+                    * world.Modifiers.GetRefinerySpeedMultiplier(
+                        building.OwnerPlayer);
                 Convert(
                     ref building.BufferGold,
                     ref building.GoldConversionAccumulator,
                     world,
                     building.OwnerPlayer,
                     ResourceType.Gold,
-                    definition.ConversionPerSecond);
+                    conversionPerSecond);
                 Convert(
                     ref building.BufferMetal,
                     ref building.MetalConversionAccumulator,
                     world,
                     building.OwnerPlayer,
                     ResourceType.Metal,
-                    definition.ConversionPerSecond);
+                    conversionPerSecond);
             }
         }
 

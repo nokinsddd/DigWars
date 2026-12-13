@@ -26,6 +26,21 @@ namespace PvpRts.Tests.EditMode.Tech
         }
 
         [Test]
+        public void Apply_PipeAndRefineryBonuses()
+        {
+            var modifiers = new PlayerModifiers();
+
+            modifiers.Apply(0, TechEffectType.PipeCostReduction, 1f);
+            modifiers.Apply(0, TechEffectType.RefinerySpeedMultiplier, 0.5f);
+
+            Assert.AreEqual(1, modifiers.GetPipeCost(0, 2));
+            Assert.AreEqual(1, modifiers.GetPipeCost(0, 1));
+            Assert.AreEqual(1.5f, modifiers.GetRefinerySpeedMultiplier(0));
+            Assert.AreEqual(2, modifiers.GetPipeCost(1, 2));
+            Assert.AreEqual(1f, modifiers.GetRefinerySpeedMultiplier(1));
+        }
+
+        [Test]
         public void Apply_InvalidValue_Throws()
         {
             var modifiers = new PlayerModifiers();

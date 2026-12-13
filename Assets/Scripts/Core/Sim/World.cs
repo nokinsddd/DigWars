@@ -15,6 +15,7 @@ namespace PvpRts.Core.Sim
         private readonly UnitOrderQueue _orders;
         private readonly PlayerModifiers _modifiers;
         private UnitOccupancy _occupancy;
+        private PipeNetwork _pipes;
         private readonly int[] _gold = new int[MaxPlayers];
         private readonly int[] _metal = new int[MaxPlayers];
         private int[] _generations;
@@ -105,6 +106,17 @@ namespace PvpRts.Core.Sim
         public void InitializeOccupancy(TerrainGrid grid)
         {
             _occupancy = new UnitOccupancy(
+                grid ?? throw new ArgumentNullException(nameof(grid)));
+        }
+
+        public PipeNetwork Pipes
+        {
+            get { return _pipes; }
+        }
+
+        public void InitializePipes(TerrainGrid grid)
+        {
+            _pipes = new PipeNetwork(
                 grid ?? throw new ArgumentNullException(nameof(grid)));
         }
 
