@@ -225,8 +225,8 @@ namespace PvpRts.Editor.Terrain
                 isDropOff: false,
                 bufferCapacity: 0,
                 conversionPerSecond: 0f,
-                goldCost: 150,
-                metalCost: 75,
+                goldCost: 100,
+                metalCost: 50,
                 buildSeconds: 15f);
         }
 
