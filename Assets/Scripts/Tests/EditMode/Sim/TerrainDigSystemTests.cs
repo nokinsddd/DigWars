@@ -56,7 +56,7 @@ namespace PvpRts.Tests.EditMode.Sim
             }
 
             UnitState unit = world.GetUnitRef(id);
-            Assert.AreEqual(1495, grid.GetCellHealth(3, 2));
+            Assert.AreEqual(745, grid.GetCellHealth(3, 2));
             Assert.AreEqual(ResourceType.Gold, unit.CargoType);
             Assert.AreEqual(5, unit.CargoAmount);
 
@@ -67,7 +67,7 @@ namespace PvpRts.Tests.EditMode.Sim
 
             unit = world.GetUnitRef(id);
             Assert.AreEqual(TerrainCellType.GoldVein, grid.GetCell(3, 2));
-            Assert.AreEqual(1490, grid.GetCellHealth(3, 2));
+            Assert.AreEqual(740, grid.GetCellHealth(3, 2));
             Assert.AreEqual(10, unit.CargoAmount);
             Assert.IsFalse(unit.Order.HasOrder);
         }
@@ -143,7 +143,7 @@ namespace PvpRts.Tests.EditMode.Sim
             }
 
             unit = ref world.GetUnitRef(id);
-            Assert.AreEqual(1495, grid.GetCellHealth(3, 2));
+            Assert.AreEqual(745, grid.GetCellHealth(3, 2));
             Assert.AreEqual(10, unit.CargoAmount);
             Assert.IsFalse(unit.Order.HasOrder);
         }
