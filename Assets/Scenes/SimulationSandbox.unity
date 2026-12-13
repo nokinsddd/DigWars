@@ -279,6 +279,7 @@ MonoBehaviour:
   _workersPerPlayer: 3
   _terrainMaterial: {fileID: 2100000, guid: 1e9699cf2d05d99578ac306fa9d58268, type: 2}
   _workerDefinition: {fileID: 11400000, guid: b9a9ff6bb18313a0ba3e69c01baafbd2, type: 2}
+  _infantryDefinition: {fileID: 11400000, guid: 2d28de1d63302663a8be62c6bb5b901e, type: 2}
   _mainBaseDefinition: {fileID: 11400000, guid: 0c42e9aab000641009976b513044b88c, type: 2}
   _refineryDefinition: {fileID: 11400000, guid: 0dfbc7187ea51e5909e61a3b9dbfafe8, type: 2}
   _barracksDefinition: {fileID: 11400000, guid: c1b9ebbd58c645e46aaa233346ac4474, type: 2}

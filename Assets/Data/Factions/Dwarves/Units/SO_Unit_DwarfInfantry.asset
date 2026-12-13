@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6899e30118960f408f43b0b28cd9530, type: 3}
+  m_Name: SO_Unit_DwarfInfantry
+  m_EditorClassIdentifier: PvpRts.Game::PvpRts.Game.Data.UnitDefinitionAsset
+  _id: unit.dwarf_infantry
+  _type: 2
+  _maxHealth: 120
+  _moveSpeedCellsPerSecond: 2.2
+  _radiusCells: 0.5
+  _cargoCapacity: 0
+  _digSeconds: 0
+  _goldCost: 35
+  _metalCost: 25
+  _productionSeconds: 8
+  _buildPower: 0
+  _attackDamage: 18
+  _attackRangeCells: 1
+  _attackCooldownSeconds: 1

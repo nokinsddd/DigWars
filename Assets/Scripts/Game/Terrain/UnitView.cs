@@ -9,10 +9,12 @@ namespace PvpRts.Game.Terrain
     /// </summary>
     public sealed class UnitView : MonoBehaviour
     {
-        private const float BodyHeight = 2.6f;
+        private const float WorkerBodyHeight = 2.6f;
+        private const float InfantryBodyHeight = 2.0f;
 
         private Vector3 _baseScale;
         private GameObject _selectionRing;
+        private float _bodyHeight;
 
         public EntityId UnitId { get; private set; }
         public int OwnerPlayer { get; private set; }
@@ -20,6 +22,7 @@ namespace PvpRts.Game.Terrain
         public static UnitView Create(
             Transform parent,
             EntityId unitId,
+            UnitType type,
             int ownerPlayer,
             Material material,
             Material selectionMaterial)
@@ -27,7 +30,11 @@ namespace PvpRts.Game.Terrain
             GameObject unitObject = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             unitObject.name = $"Unit {unitId.Index} P{ownerPlayer + 1}";
             unitObject.transform.SetParent(parent, false);
-            unitObject.transform.localScale = new Vector3(1.8f, BodyHeight, 1.8f);
+
+            bool isInfantry = type == UnitType.Infantry;
+            float bodyHeight = isInfantry ? InfantryBodyHeight : WorkerBodyHeight;
+            float bodyWidth = isInfantry ? 1.4f : 1.8f;
+            unitObject.transform.localScale = new Vector3(bodyWidth, bodyHeight, bodyWidth);
 
             MeshRenderer renderer = unitObject.GetComponent<MeshRenderer>();
             if (material != null)
@@ -39,18 +46,19 @@ namespace PvpRts.Game.Terrain
             view.UnitId = unitId;
             view.OwnerPlayer = ownerPlayer;
             view._baseScale = unitObject.transform.localScale;
+            view._bodyHeight = bodyHeight;
 
             GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             ring.name = "Selection Ring";
             ring.transform.SetParent(unitObject.transform, false);
             ring.transform.localPosition = new Vector3(
                 0f,
-                -1f + 0.06f / BodyHeight,
+                -1f + 0.06f / bodyHeight,
                 0f);
             ring.transform.localScale = new Vector3(
-                1.8f,
-                0.03f / BodyHeight,
-                1.8f);
+                bodyWidth,
+                0.03f / bodyHeight,
+                bodyWidth);
 
             Collider ringCollider = ring.GetComponent<Collider>();
             if (ringCollider != null)
@@ -71,7 +79,7 @@ namespace PvpRts.Game.Terrain
 
         public void UpdateView(in UnitState unit)
         {
-            transform.position = new Vector3(unit.WorldX, BodyHeight, unit.WorldZ);
+            transform.position = new Vector3(unit.WorldX, _bodyHeight, unit.WorldZ);
         }
 
         public void SetSelected(bool selected)

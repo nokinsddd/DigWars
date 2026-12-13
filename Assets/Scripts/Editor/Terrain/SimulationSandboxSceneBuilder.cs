@@ -20,6 +20,8 @@ namespace PvpRts.Editor.Terrain
         private const string ShaderName = "PvpRts/TerrainVertexColor";
         private const string WorkerDefinitionPath =
             "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfMiner.asset";
+        private const string InfantryDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfInfantry.asset";
         private const string MainBaseDefinitionPath =
             "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfMainBase.asset";
         private const string RefineryDefinitionPath =
@@ -67,6 +69,7 @@ namespace PvpRts.Editor.Terrain
             var controller = root.AddComponent<SimulationSandboxController>();
             controller.SetMaterial(EnsureMaterial());
             controller.SetWorkerDefinition(EnsureWorkerDefinition());
+            controller.SetInfantryDefinition(EnsureInfantryDefinition());
             controller.SetBuildingDefinitions(
                 EnsureMainBaseDefinition(),
                 EnsureRefineryDefinition(),
@@ -179,6 +182,60 @@ namespace PvpRts.Editor.Terrain
                 buildPower.floatValue = 1f;
             }
 
+            SerializedProperty attackDamage = serialized.FindProperty("_attackDamage");
+            if (attackDamage != null)
+            {
+                attackDamage.intValue = 0;
+            }
+
+            SerializedProperty attackRange = serialized.FindProperty("_attackRangeCells");
+            if (attackRange != null)
+            {
+                attackRange.intValue = 0;
+            }
+
+            SerializedProperty attackCooldown = serialized.FindProperty("_attackCooldownSeconds");
+            if (attackCooldown != null)
+            {
+                attackCooldown.floatValue = 0f;
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(definition);
+            AssetDatabase.SaveAssets();
+            return definition;
+        }
+
+        private static UnitDefinitionAsset EnsureInfantryDefinition()
+        {
+            UnitDefinitionAsset definition =
+                AssetDatabase.LoadAssetAtPath<UnitDefinitionAsset>(InfantryDefinitionPath);
+            if (definition == null)
+            {
+                EnsureFolder("Assets/Data");
+                EnsureFolder("Assets/Data/Factions");
+                EnsureFolder("Assets/Data/Factions/Dwarves");
+                EnsureFolder("Assets/Data/Factions/Dwarves/Units");
+
+                definition = ScriptableObject.CreateInstance<UnitDefinitionAsset>();
+                AssetDatabase.CreateAsset(definition, InfantryDefinitionPath);
+            }
+
+            var serialized = new SerializedObject(definition);
+            serialized.FindProperty("_id").stringValue = "unit.dwarf_infantry";
+            serialized.FindProperty("_type").intValue = (int)UnitType.Infantry;
+            serialized.FindProperty("_maxHealth").floatValue = 120f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 2.2f;
+            serialized.FindProperty("_radiusCells").floatValue = 0.5f;
+            serialized.FindProperty("_cargoCapacity").intValue = 0;
+            serialized.FindProperty("_digSeconds").floatValue = 0f;
+            serialized.FindProperty("_goldCost").intValue = 35;
+            serialized.FindProperty("_metalCost").intValue = 25;
+            serialized.FindProperty("_productionSeconds").floatValue = 8f;
+            serialized.FindProperty("_buildPower").floatValue = 0f;
+            serialized.FindProperty("_attackDamage").intValue = 18;
+            serialized.FindProperty("_attackRangeCells").intValue = 1;
+            serialized.FindProperty("_attackCooldownSeconds").floatValue = 1f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();

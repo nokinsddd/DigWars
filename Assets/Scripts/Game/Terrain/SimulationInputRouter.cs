@@ -150,6 +150,11 @@ namespace PvpRts.Game.Terrain
                 }
             }
 
+            if (keyboard.digit2Key.wasPressedThisFrame && !_buildMode)
+            {
+                _controller.TryQueueInfantry();
+            }
+
             if (keyboard.backspaceKey.wasPressedThisFrame)
             {
                 _digMode = false;
@@ -488,21 +493,7 @@ namespace PvpRts.Game.Terrain
 
         private void HandleLeftClick(Mouse mouse)
         {
-            Ray ray = _camera.ScreenPointToRay(mouse.position.ReadValue());
-            RaycastHit[] hits = Physics.RaycastAll(ray, 5000f);
-            UnitView nearest = null;
-            float nearestDistance = float.MaxValue;
-
-            for (int i = 0; i < hits.Length; i++)
-            {
-                UnitView view = hits[i].collider.GetComponentInParent<UnitView>();
-                if (view != null && hits[i].distance < nearestDistance)
-                {
-                    nearest = view;
-                    nearestDistance = hits[i].distance;
-                }
-            }
-
+            UnitView nearest = FindUnitUnderCursor(mouse);
             if (nearest != null)
             {
                 _controller.SelectUnit(nearest);
@@ -521,8 +512,20 @@ namespace PvpRts.Game.Terrain
                 return;
             }
 
+            UnitView targetUnit = FindUnitUnderCursor(mouse);
+            if (targetUnit != null
+                && _controller.IssueAttack(targetUnit.UnitId))
+            {
+                return;
+            }
+
             if (TryGetGroundPoint(mouse, out Vector3 point))
             {
+                if (_controller.TryIssueAttackOnBuilding(point))
+                {
+                    return;
+                }
+
                 if (_controller.TryAssignSelectedToTask(point))
                 {
                     return;
@@ -534,6 +537,26 @@ namespace PvpRts.Game.Terrain
             {
                 SimulationDebug.Warn("MOVE ignored: no terrain under cursor");
             }
+        }
+
+        private UnitView FindUnitUnderCursor(Mouse mouse)
+        {
+            Ray ray = _camera.ScreenPointToRay(mouse.position.ReadValue());
+            RaycastHit[] hits = Physics.RaycastAll(ray, 5000f);
+            UnitView nearest = null;
+            float nearestDistance = float.MaxValue;
+
+            for (int i = 0; i < hits.Length; i++)
+            {
+                UnitView view = hits[i].collider.GetComponentInParent<UnitView>();
+                if (view != null && hits[i].distance < nearestDistance)
+                {
+                    nearest = view;
+                    nearestDistance = hits[i].distance;
+                }
+            }
+
+            return nearest;
         }
 
         private bool TryGetGroundPoint(Mouse mouse, out Vector3 point)

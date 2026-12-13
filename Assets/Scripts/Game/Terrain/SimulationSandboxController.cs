@@ -35,6 +35,7 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private int _workersPerPlayer = 3;
         [SerializeField] private Material _terrainMaterial;
         [SerializeField] private UnitDefinitionAsset _workerDefinition;
+        [SerializeField] private UnitDefinitionAsset _infantryDefinition;
         [SerializeField] private BuildingDefinitionAsset _mainBaseDefinition;
         [SerializeField] private BuildingDefinitionAsset _refineryDefinition;
         [SerializeField] private BuildingDefinitionAsset _barracksDefinition;
@@ -45,6 +46,8 @@ namespace PvpRts.Game.Terrain
 
         private readonly List<UnitView> _unitViews = new List<UnitView>();
         private readonly List<BuildingView> _buildingViews = new List<BuildingView>();
+        private readonly Dictionary<EntityId, UnitView> _unitViewById =
+            new Dictionary<EntityId, UnitView>();
         private readonly List<bool> _lastConstructed = new List<bool>();
         private readonly TextMesh[] _resourceLabels = new TextMesh[4];
         private readonly int[] _lastGold = new int[4];
@@ -73,10 +76,12 @@ namespace PvpRts.Game.Terrain
         private UnitPathStore _movementPaths;
         private UnitPathStore _digPaths;
         private UnitPathStore _buildPaths;
+        private UnitPathStore _combatPaths;
         private WorkerMovementSystem _movementSystem;
         private TerrainDigSystem _digSystem;
         private DigDesignationSystem _designationSystem;
         private WorkerBuildSystem _buildSystem;
+        private CombatSystem _combatSystem;
         private WorkerHaulSystem _haulSystem;
         private RefineryConversionSystem _conversionSystem;
         private ProductionSystem _productionSystem;
@@ -150,6 +155,11 @@ namespace PvpRts.Game.Terrain
         public void SetWorkerDefinition(UnitDefinitionAsset definition)
         {
             _workerDefinition = definition;
+        }
+
+        public void SetInfantryDefinition(UnitDefinitionAsset definition)
+        {
+            _infantryDefinition = definition;
         }
 
         public void SetBuildingDefinitions(
@@ -524,6 +534,47 @@ namespace PvpRts.Game.Terrain
             return queued;
         }
 
+        public bool TryQueueInfantry()
+        {
+            int player = _activeOwnerPlayer;
+            EntityId barracks = EntityId.Invalid;
+            for (int i = 0; i < World.BuildingCount; i++)
+            {
+                BuildingState building = World.GetBuildingAt(i);
+                if (building.OwnerPlayer == player
+                    && building.Type == BuildingType.Barracks
+                    && building.IsAlive
+                    && building.IsConstructed)
+                {
+                    barracks = building.Id;
+                    break;
+                }
+            }
+
+            if (!barracks.IsValid)
+            {
+                SimulationDebug.Warn("PRODUCE ignored: no constructed barracks");
+                return false;
+            }
+
+            bool queued = _productionSystem.TryQueueUnit(
+                World,
+                barracks,
+                player,
+                _infantryDefinition.Id);
+            if (queued)
+            {
+                SimulationDebug.Log($"Infantry production queued for P{player + 1}");
+            }
+            else
+            {
+                SimulationDebug.Warn(
+                    $"PRODUCE rejected: cap, resources or queue limit for P{player + 1}");
+            }
+
+            return queued;
+        }
+
         public int BuildableCount
         {
             get { return 1; }
@@ -612,6 +663,97 @@ namespace PvpRts.Game.Terrain
             HideBuildPreview();
             SimulationDebug.Log(
                 $"{type} {buildingId.Index} construction started at ({cellX}, {cellY})");
+            return true;
+        }
+
+        public bool TryIssueAttackOnBuilding(Vector3 worldPoint)
+        {
+            if (_selectedViews.Count == 0
+                || !TryGetCell(worldPoint, out int cellX, out int cellY))
+            {
+                return false;
+            }
+
+            for (int i = 0; i < World.BuildingCount; i++)
+            {
+                BuildingState building = World.GetBuildingAt(i);
+                if (building.IsAlive
+                    && building.CellX == cellX
+                    && building.CellY == cellY)
+                {
+                    return IssueAttack(building.Id);
+                }
+            }
+
+            return false;
+        }
+
+        public bool IssueAttack(EntityId targetId)
+        {
+            if (_selectedViews.Count == 0)
+            {
+                SimulationDebug.Warn("ATTACK ignored: no selected units");
+                return false;
+            }
+
+            int targetOwner;
+            int targetX;
+            int targetY;
+            if (World.TryGetUnit(targetId, out UnitState targetUnit)
+                && targetUnit.IsAlive)
+            {
+                targetOwner = targetUnit.OwnerPlayer;
+                targetX = targetUnit.CellX;
+                targetY = targetUnit.CellY;
+            }
+            else if (World.TryGetBuilding(targetId, out BuildingState targetBuilding)
+                && targetBuilding.IsAlive)
+            {
+                targetOwner = targetBuilding.OwnerPlayer;
+                targetX = targetBuilding.CellX;
+                targetY = targetBuilding.CellY;
+            }
+            else
+            {
+                SimulationDebug.Warn("ATTACK ignored: target is not alive");
+                return false;
+            }
+
+            int attackers = 0;
+            for (int i = 0; i < _selectedViews.Count; i++)
+            {
+                UnitView view = _selectedViews[i];
+                if (view == null
+                    || !World.TryGetUnit(view.UnitId, out UnitState unit)
+                    || !unit.IsAlive
+                    || unit.OwnerPlayer == targetOwner)
+                {
+                    continue;
+                }
+
+                UnitDefinition definition = _catalog.Get(unit.DefinitionIndex);
+                if (definition.AttackDamage <= 0)
+                {
+                    continue;
+                }
+
+                Commands.Enqueue(SimCommand.Attack(
+                    view.UnitId,
+                    unit.OwnerPlayer,
+                    targetId,
+                    targetX,
+                    targetY));
+                attackers++;
+            }
+
+            if (attackers == 0)
+            {
+                SimulationDebug.Warn("ATTACK ignored: no combat units selected");
+                return false;
+            }
+
+            SimulationDebug.Log(
+                $"ATTACK {attackers} unit(s) -> entity {targetId.Index} at ({targetX}, {targetY})");
             return true;
         }
 
@@ -1205,6 +1347,7 @@ namespace PvpRts.Game.Terrain
             _bootstrap.Initialize();
 
             if (_workerDefinition == null
+                || _infantryDefinition == null
                 || _mainBaseDefinition == null
                 || _refineryDefinition == null
                 || _barracksDefinition == null
@@ -1223,7 +1366,11 @@ namespace PvpRts.Game.Terrain
             _map = new TerrainGenerator(CreateConfig()).Generate();
             TerrainGrid grid = _map.Grid;
 
-            _catalog = new UnitDefinitionCatalog(new[] { _workerDefinition.ToDefinition() });
+            _catalog = new UnitDefinitionCatalog(new[]
+            {
+                _workerDefinition.ToDefinition(),
+                _infantryDefinition.ToDefinition()
+            });
             _factory = new UnitFactory(_catalog);
             _buildingCatalog = new BuildingDefinitionCatalog(new[]
             {
@@ -1236,6 +1383,7 @@ namespace PvpRts.Game.Terrain
             _movementPaths = new UnitPathStore(grid.CellCount);
             _digPaths = new UnitPathStore(grid.CellCount);
             _buildPaths = new UnitPathStore(grid.CellCount);
+            _combatPaths = new UnitPathStore(grid.CellCount);
             _pathfinderShared = new TerrainPathfinder(grid);
             _digPlanner = new TerrainDigPlanner(grid, _pathfinderShared);
             _movementSystem = new WorkerMovementSystem(
@@ -1265,6 +1413,11 @@ namespace PvpRts.Game.Terrain
                 _catalog,
                 _buildingCatalog,
                 _buildPaths);
+            _combatSystem = new CombatSystem(
+                grid,
+                _pathfinderShared,
+                _catalog,
+                _combatPaths);
             _conversionSystem = new RefineryConversionSystem(_buildingCatalog);
             _productionSystem = new ProductionSystem(
                 grid,
@@ -1281,6 +1434,7 @@ namespace PvpRts.Game.Terrain
             _bootstrap.Pipeline.AddSystem(_movementSystem);
             _bootstrap.Pipeline.AddSystem(_digSystem);
             _bootstrap.Pipeline.AddSystem(_buildSystem);
+            _bootstrap.Pipeline.AddSystem(_combatSystem);
             _bootstrap.Pipeline.AddSystem(_haulSystem);
             _bootstrap.Pipeline.AddSystem(_conversionSystem);
 
@@ -1508,17 +1662,7 @@ namespace PvpRts.Game.Terrain
                     ref UnitState unit = ref World.GetUnitRef(id);
                     unit.WorldX = grid.CellToWorldX(cellX, cellY);
                     unit.WorldZ = grid.CellToWorldZ(cellX, cellY);
-
-                    Material bodyMaterial = _teamMaterials[spawn.PlayerIndex % _teamMaterials.Count];
-                    UnitView view = UnitView.Create(
-                        transform,
-                        id,
-                        spawn.PlayerIndex,
-                        bodyMaterial,
-                        _selectionMaterial);
-                    view.UpdateView(unit);
-                    _unitViews.Add(view);
-                    _lastActivities.Add(UnitActivity.Idle);
+                    CreateUnitView(unit);
 
                     SimulationDebug.Log(
                         $"Spawned unit {id.Index} (P{spawn.PlayerIndex + 1}) at ({cellX}, {cellY})");
@@ -1586,23 +1730,78 @@ namespace PvpRts.Game.Terrain
 
         private void UpdateUnitViews()
         {
-            for (int i = 0; i < _unitViews.Count; i++)
+            for (int i = 0; i < World.UnitCount; i++)
             {
-                UnitView view = _unitViews[i];
-                if (World.TryGetUnit(view.UnitId, out UnitState unit))
+                UnitState unit = World.GetUnitAt(i);
+                if (unit.IsAlive && !_unitViewById.ContainsKey(unit.Id))
                 {
-                    view.UpdateView(unit);
+                    CreateUnitView(unit);
                 }
             }
+
+            for (int i = _unitViews.Count - 1; i >= 0; i--)
+            {
+                UnitView view = _unitViews[i];
+                if (!World.TryGetUnit(view.UnitId, out UnitState unit) || !unit.IsAlive)
+                {
+                    RemoveUnitViewAt(i);
+                    continue;
+                }
+
+                view.UpdateView(unit);
+            }
+        }
+
+        private void CreateUnitView(in UnitState unit)
+        {
+            Material bodyMaterial =
+                _teamMaterials[unit.OwnerPlayer % _teamMaterials.Count];
+            UnitView view = UnitView.Create(
+                transform,
+                unit.Id,
+                unit.Type,
+                unit.OwnerPlayer,
+                bodyMaterial,
+                _selectionMaterial);
+            view.UpdateView(unit);
+            _unitViews.Add(view);
+            _unitViewById.Add(unit.Id, view);
+            _lastActivities.Add(unit.Activity);
+        }
+
+        private void RemoveUnitViewAt(int index)
+        {
+            UnitView view = _unitViews[index];
+            bool wasSelected = _selectedViews.Remove(view);
+            if (wasSelected)
+            {
+                view.SetSelected(false);
+            }
+
+            if (_primaryView == view)
+            {
+                _primaryView = _selectedViews.Count > 0
+                    ? _selectedViews[0]
+                    : null;
+            }
+
+            _unitViewById.Remove(view.UnitId);
+            _unitViews.RemoveAt(index);
+            _lastActivities.RemoveAt(index);
+            Destroy(view.gameObject);
+            UpdatePathLine();
         }
 
         private void UpdateBuildingViews()
         {
-            for (int i = 0; i < _buildingViews.Count; i++)
+            for (int i = _buildingViews.Count - 1; i >= 0; i--)
             {
                 BuildingView view = _buildingViews[i];
                 if (!World.TryGetBuilding(view.BuildingId, out BuildingState building))
                 {
+                    _buildingViews.RemoveAt(i);
+                    _lastConstructed.RemoveAt(i);
+                    Destroy(view.gameObject);
                     continue;
                 }
 
@@ -1661,6 +1860,14 @@ namespace PvpRts.Game.Terrain
                         SimulationDebug.Log(
                             $"Unit {unit.Id.Index}: building ({unit.Order.CellX}, {unit.Order.CellY})");
                         break;
+                    case UnitActivity.MovingToAttack:
+                        SimulationDebug.Log(
+                            $"Unit {unit.Id.Index}: moving to attack ({unit.TargetCellX}, {unit.TargetCellY})");
+                        break;
+                    case UnitActivity.Attacking:
+                        SimulationDebug.Log(
+                            $"Unit {unit.Id.Index}: attacking ({unit.TargetCellX}, {unit.TargetCellY})");
+                        break;
                     case UnitActivity.Idle:
                         SimulationDebug.Log(
                             $"Unit {unit.Id.Index}: idle at ({unit.CellX}, {unit.CellY})");
@@ -1678,6 +1885,20 @@ namespace PvpRts.Game.Terrain
                 {
                     SimulationDebug.Log(
                         $"Unit {simEvent.Entity.Index}: dug {(TerrainCellType)simEvent.Value} at ({simEvent.CellX}, {simEvent.CellY})");
+                }
+                else if (simEvent.Type == SimEventType.UnitDied)
+                {
+                    SimulationDebug.Log(
+                        $"Unit {simEvent.Entity.Index} (P{simEvent.Value + 1}) died at ({simEvent.CellX}, {simEvent.CellY})");
+                }
+                else if (simEvent.Type == SimEventType.BuildingDestroyed)
+                {
+                    SimulationDebug.Log(
+                        $"Building {simEvent.Entity.Index} ({(BuildingType)simEvent.Value}) destroyed at ({simEvent.CellX}, {simEvent.CellY})");
+                }
+                else if (simEvent.Type == SimEventType.MatchEnded)
+                {
+                    SimulationDebug.Log($"MATCH OVER: P{simEvent.Value + 1} wins");
                 }
             }
         }

@@ -62,7 +62,7 @@ namespace PvpRts.Game.Bootstrap
 
         private void Update()
         {
-            if (_loop == null)
+            if (_loop == null || _world == null || _world.IsMatchOver)
             {
                 return;
             }
