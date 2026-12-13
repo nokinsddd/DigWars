@@ -1,4 +1,5 @@
 using System;
+using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Sim
 {
@@ -34,6 +35,8 @@ namespace PvpRts.Core.Sim
 
             ref UnitState unitRef = ref world.GetUnitRef(command.Unit);
             unitRef.IsHauling = false;
+            unitRef.PreviousOrder = UnitOrder.None;
+            unitRef.DigTargetType = TerrainCellType.Empty;
 
             switch (command.Type)
             {

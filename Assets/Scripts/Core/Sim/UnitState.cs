@@ -1,6 +1,7 @@
 namespace PvpRts.Core.Sim
 {
     using PvpRts.Core.Economy;
+    using PvpRts.Core.Terrain;
 
     /// <summary>
     /// Состояние юнита в симуляции. DefinitionIndex ссылается на UnitDefinitionCatalog,
@@ -17,11 +18,13 @@ namespace PvpRts.Core.Sim
         public int CellX;
         public int CellY;
         public UnitOrder Order;
+        public UnitOrder PreviousOrder;
         public UnitActivity Activity;
         public int TargetCellX;
         public int TargetCellY;
         public int DigCellX;
         public int DigCellY;
+        public TerrainCellType DigTargetType;
         public int PathIndex;
         public float MoveProgress;
         public float DigProgress;

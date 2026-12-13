@@ -137,6 +137,7 @@ namespace PvpRts.Core.Sim
 
             ref UnitState unitRef = ref world.GetUnitRef(unit.Id);
             unitRef.Order = new UnitOrder(UnitOrderType.Move, standX, standY);
+            unitRef.PreviousOrder = UnitOrder.None;
             unitRef.IsHauling = true;
             return true;
         }

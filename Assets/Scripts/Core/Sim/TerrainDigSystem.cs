@@ -123,6 +123,7 @@ namespace PvpRts.Core.Sim
             unit.TargetCellY = targetY;
             unit.DigCellX = targetX;
             unit.DigCellY = targetY;
+            unit.DigTargetType = _grid.GetCell(targetX, targetY);
             unit.PathIndex = 0;
             unit.MoveProgress = 0f;
             unit.DigProgress = 0f;
@@ -292,12 +293,14 @@ namespace PvpRts.Core.Sim
         {
             unit.Activity = UnitActivity.Idle;
             unit.Order = UnitOrder.None;
+            unit.PreviousOrder = UnitOrder.None;
             unit.PathIndex = 0;
             unit.MoveProgress = 0f;
             unit.DigProgress = 0f;
             unit.IsTunneling = false;
             unit.DigCellX = -1;
             unit.DigCellY = -1;
+            unit.DigTargetType = TerrainCellType.Empty;
             _paths.Clear(id);
             UnitPathHelper.UpdateWorldPosition(ref unit, _grid, _paths.ReadOnlyPath(id));
         }

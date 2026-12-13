@@ -170,6 +170,50 @@ namespace PvpRts.Tests.EditMode.Sim
         }
 
         [Test]
+        public void WorkerBuildSystem_TargetCompletedByOther_RestoresPreviousOrder()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var catalog = SimTestData.BuildingCatalog();
+            var factory = new BuildingFactory(catalog);
+            var construction = new ConstructionSystem(grid, catalog, factory);
+            world.AddResource(0, ResourceType.Gold, 200);
+            world.AddResource(0, ResourceType.Metal, 100);
+
+            EntityId worker = world.CreateUnit(SimTestData.WorkerState(cellX: 4, cellY: 5));
+            Assert.IsTrue(construction.TryPlaceBuilding(
+                world,
+                SimTestData.BarracksId,
+                0,
+                5,
+                5,
+                out EntityId buildingId));
+            world.GetUnitRef(worker).Order = new UnitOrder(
+                UnitOrderType.Build,
+                5,
+                5,
+                buildingId);
+            world.GetUnitRef(worker).PreviousOrder = new UnitOrder(
+                UnitOrderType.Move,
+                10,
+                10);
+            world.GetBuildingRef(buildingId).IsConstructed = true;
+
+            var buildSystem = new WorkerBuildSystem(
+                grid,
+                new TerrainPathfinder(grid),
+                SimTestData.WorkerCatalog(),
+                catalog);
+            buildSystem.Tick(world);
+
+            UnitState unit = world.GetUnitRef(worker);
+            Assert.AreEqual(UnitOrderType.Move, unit.Order.Type);
+            Assert.AreEqual(10, unit.Order.CellX);
+            Assert.AreEqual(10, unit.Order.CellY);
+            Assert.IsFalse(unit.PreviousOrder.HasOrder);
+        }
+
+        [Test]
         public void CanPlaceBuilding_ValidCell_DoesNotSpendResources()
         {
             var grid = new TerrainGrid(16, 16, 4f, 8);

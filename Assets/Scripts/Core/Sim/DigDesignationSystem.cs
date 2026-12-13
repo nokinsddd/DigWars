@@ -21,8 +21,10 @@ namespace PvpRts.Core.Sim
         private readonly int[] _ownerByCell;
         private readonly int[] _listIndexByCell;
         private readonly int[] _diggerCountByCell;
+        private readonly bool[] _veinVisited;
         private readonly List<int> _designatedCells = new List<int>();
         private readonly List<int> _attemptedCells = new List<int>(MaxAssignAttempts);
+        private readonly List<int> _veinQueue = new List<int>(256);
         private readonly List<TerrainPathStep> _scratchPath = new List<TerrainPathStep>(64);
         private int _version;
 
@@ -99,6 +101,7 @@ namespace PvpRts.Core.Sim
             unitRef.IsTunneling = false;
             unitRef.DigCellX = -1;
             unitRef.DigCellY = -1;
+            unitRef.DigTargetType = _grid.GetCell(cellX, cellY);
             unitRef.IsHauling = false;
             return true;
         }
@@ -118,6 +121,7 @@ namespace PvpRts.Core.Sim
             _ownerByCell = new int[grid.CellCount];
             _listIndexByCell = new int[grid.CellCount];
             _diggerCountByCell = new int[grid.CellCount];
+            _veinVisited = new bool[grid.CellCount];
 
             for (int i = 0; i < _ownerByCell.Length; i++)
             {
@@ -333,6 +337,7 @@ namespace PvpRts.Core.Sim
 
         public void Tick(World world)
         {
+            HandleLostDigTargets(world);
             CleanupAssignments(world);
 
             ReadOnlySpan<UnitState> units = world.Units;
@@ -347,6 +352,125 @@ namespace PvpRts.Core.Sim
                 }
 
                 TryAssignNearest(world, unit);
+            }
+        }
+
+        private void HandleLostDigTargets(World world)
+        {
+            ReadOnlySpan<UnitState> units = world.Units;
+            for (int i = 0; i < units.Length; i++)
+            {
+                UnitState unit = units[i];
+                if (!unit.IsAlive || unit.Order.Type != UnitOrderType.Dig)
+                {
+                    continue;
+                }
+
+                if (_grid.InBounds(unit.Order.CellX, unit.Order.CellY)
+                    && _grid.IsDiggable(unit.Order.CellX, unit.Order.CellY))
+                {
+                    continue;
+                }
+
+                HandleLostDigTarget(world, unit);
+            }
+        }
+
+        private void HandleLostDigTarget(World world, UnitState unit)
+        {
+            if (TryFindNearestDesignatedVeinCell(unit, out int targetX, out int targetY)
+                && TryAssignUnit(world, unit.Id, targetX, targetY))
+            {
+                return;
+            }
+
+            if (UnitOrderHelper.TryRestorePreviousOrder(world, _grid, unit.Id))
+            {
+                return;
+            }
+
+            ref UnitState unitRef = ref world.GetUnitRef(unit.Id);
+            unitRef.Order = UnitOrder.None;
+            unitRef.PreviousOrder = UnitOrder.None;
+            unitRef.Activity = UnitActivity.Idle;
+            unitRef.DigTargetType = TerrainCellType.Empty;
+            unitRef.DigCellX = -1;
+            unitRef.DigCellY = -1;
+        }
+
+        private bool TryFindNearestDesignatedVeinCell(
+            UnitState unit,
+            out int targetX,
+            out int targetY)
+        {
+            targetX = -1;
+            targetY = -1;
+
+            TerrainCellType veinType = unit.DigTargetType;
+            if (veinType != TerrainCellType.GoldVein
+                && veinType != TerrainCellType.MetalVein)
+            {
+                return false;
+            }
+
+            _veinQueue.Clear();
+            EnqueueVeinNeighbors(unit.Order.CellX, unit.Order.CellY, veinType);
+
+            int bestDistance = int.MaxValue;
+            int bestCell = -1;
+            for (int i = 0; i < _veinQueue.Count; i++)
+            {
+                int cell = _veinQueue[i];
+                int x = cell % _grid.Width;
+                int y = cell / _grid.Width;
+
+                if (_designated[cell] && _ownerByCell[cell] == unit.OwnerPlayer)
+                {
+                    int distance = TerrainHex.Distance(unit.CellX, unit.CellY, x, y);
+                    if (distance < bestDistance
+                        || (distance == bestDistance && (bestCell < 0 || cell < bestCell)))
+                    {
+                        bestDistance = distance;
+                        bestCell = cell;
+                    }
+                }
+
+                EnqueueVeinNeighbors(x, y, veinType);
+            }
+
+            for (int i = 0; i < _veinQueue.Count; i++)
+            {
+                _veinVisited[_veinQueue[i]] = false;
+            }
+
+            if (bestCell < 0)
+            {
+                return false;
+            }
+
+            targetX = bestCell % _grid.Width;
+            targetY = bestCell / _grid.Width;
+            return true;
+        }
+
+        private void EnqueueVeinNeighbors(int cellX, int cellY, TerrainCellType veinType)
+        {
+            for (int direction = 0; direction < TerrainHex.NeighborCount; direction++)
+            {
+                _grid.GetNeighbor(cellX, cellY, direction, out int x, out int y);
+                if (!_grid.InBounds(x, y) || _grid.GetCell(x, y) != veinType)
+                {
+                    continue;
+                }
+
+                int cell = _grid.IndexOf(x, y);
+                if (_veinVisited[cell])
+                {
+                    continue;
+                }
+
+                _veinVisited[cell] = true;
+                _veinQueue.Add(cell);
             }
         }
 
@@ -450,6 +574,7 @@ namespace PvpRts.Core.Sim
                     continue;
                 }
 
+                world.GetUnitRef(unit.Id).PreviousOrder = UnitOrder.None;
                 _diggerCountByCell[bestCell]++;
                 return true;
             }

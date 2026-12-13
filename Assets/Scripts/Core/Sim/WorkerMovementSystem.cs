@@ -156,6 +156,7 @@ namespace PvpRts.Core.Sim
         {
             unit.Activity = UnitActivity.Idle;
             unit.Order = UnitOrder.None;
+            unit.PreviousOrder = UnitOrder.None;
             unit.PathIndex = 0;
             unit.MoveProgress = 0f;
             unit.IsTunneling = false;

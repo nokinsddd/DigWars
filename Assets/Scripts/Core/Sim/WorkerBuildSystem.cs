@@ -64,8 +64,15 @@ namespace PvpRts.Core.Sim
                     || !building.IsAlive
                     || building.IsConstructed)
                 {
-                    ref UnitState idle = ref world.GetUnitRef(snapshot.Id);
-                    Reset(ref idle, snapshot.Id);
+                    if (!UnitOrderHelper.TryRestorePreviousOrder(
+                            world,
+                            _grid,
+                            snapshot.Id))
+                    {
+                        ref UnitState idle = ref world.GetUnitRef(snapshot.Id);
+                        Reset(ref idle, snapshot.Id);
+                    }
+
                     continue;
                 }
 
@@ -252,6 +259,7 @@ namespace PvpRts.Core.Sim
         {
             unit.Activity = UnitActivity.Idle;
             unit.Order = UnitOrder.None;
+            unit.PreviousOrder = UnitOrder.None;
             unit.PathIndex = 0;
             unit.MoveProgress = 0f;
             _paths.Clear(id);

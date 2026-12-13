@@ -679,11 +679,22 @@ namespace PvpRts.Game.Terrain
                 }
 
                 ref UnitState unitRef = ref World.GetUnitRef(view.UnitId);
+                UnitOrder previous = unit.Order;
+                if (previous.Type == UnitOrderType.Build
+                    && previous.Building == building.Id)
+                {
+                    assigned++;
+                    continue;
+                }
+
                 unitRef.Order = new UnitOrder(
                     UnitOrderType.Build,
                     building.CellX,
                     building.CellY,
                     building.Id);
+                unitRef.PreviousOrder = previous.HasOrder
+                    ? previous
+                    : UnitOrder.None;
                 unitRef.IsHauling = false;
                 unitRef.TargetCellX = building.CellX;
                 unitRef.TargetCellY = building.CellY;
@@ -699,17 +710,32 @@ namespace PvpRts.Game.Terrain
             for (int i = 0; i < _selectedViews.Count; i++)
             {
                 UnitView view = _selectedViews[i];
-                if (view == null)
+                if (view == null
+                    || !World.TryGetUnit(view.UnitId, out UnitState unit)
+                    || !unit.IsAlive
+                    || unit.Type != UnitType.Worker)
                 {
                     continue;
                 }
 
+                if (unit.Order.Type == UnitOrderType.Dig
+                    && unit.Order.CellX == cellX
+                    && unit.Order.CellY == cellY)
+                {
+                    assigned++;
+                    continue;
+                }
+
+                UnitOrder previous = unit.Order;
                 if (_designationSystem.TryAssignUnit(
                         World,
                         view.UnitId,
                         cellX,
                         cellY))
                 {
+                    World.GetUnitRef(view.UnitId).PreviousOrder = previous.HasOrder
+                        ? previous
+                        : UnitOrder.None;
                     assigned++;
                 }
             }

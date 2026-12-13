@@ -174,6 +174,53 @@ namespace PvpRts.Tests.EditMode.Sim
         }
 
         [Test]
+        public void Tick_TargetDugWhileMoving_ReassignsToNearestSameVein()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            grid.SetCell(3, 2, TerrainCellType.GoldVein);
+            grid.SetCell(4, 2, TerrainCellType.GoldVein);
+            grid.SetCell(5, 2, TerrainCellType.GoldVein);
+            var world = new World(8, 8);
+            EntityId id = world.CreateUnit(SimTestData.WorkerState(cellX: 8, cellY: 2));
+            var system = CreateSystem(grid);
+            system.DesignateArea(0, 3, 2, 5, 2);
+            Assert.IsTrue(system.TryAssignUnit(world, id, 3, 2));
+
+            Assert.IsTrue(grid.TryDig(3, 2, out _));
+            system.Tick(world);
+
+            UnitState unit = world.GetUnitRef(id);
+            Assert.AreEqual(UnitOrderType.Dig, unit.Order.Type);
+            Assert.AreEqual(5, unit.Order.CellX);
+            Assert.AreEqual(2, unit.Order.CellY);
+        }
+
+        [Test]
+        public void Tick_TargetDugAndVeinExhausted_RestoresPreviousOrder()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            grid.SetCell(3, 2, TerrainCellType.GoldVein);
+            var world = new World(8, 8);
+            EntityId id = world.CreateUnit(SimTestData.WorkerState(cellX: 8, cellY: 2));
+            var system = CreateSystem(grid);
+            system.DesignateArea(0, 3, 2, 3, 2);
+            Assert.IsTrue(system.TryAssignUnit(world, id, 3, 2));
+            world.GetUnitRef(id).PreviousOrder = new UnitOrder(
+                UnitOrderType.Move,
+                10,
+                10);
+
+            Assert.IsTrue(grid.TryDig(3, 2, out _));
+            system.Tick(world);
+
+            UnitState unit = world.GetUnitRef(id);
+            Assert.AreEqual(UnitOrderType.Move, unit.Order.Type);
+            Assert.AreEqual(10, unit.Order.CellX);
+            Assert.AreEqual(10, unit.Order.CellY);
+            Assert.IsFalse(unit.PreviousOrder.HasOrder);
+        }
+
+        [Test]
         public void CancelArea_ClearsAllAssignedWorkers()
         {
             var grid = new TerrainGrid(16, 16, 4f, 8);
