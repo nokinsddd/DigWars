@@ -7,6 +7,8 @@ namespace PvpRts.Core.Tech
         MiningSpeedMultiplier = 1,
         CargoCapacityBonus = 2,
         AttackDamageBonus = 3,
-        AttackRangeBonus = 4
+        AttackRangeBonus = 4,
+        PipeCostReduction = 5,
+        RefinerySpeedMultiplier = 6
     }
 }

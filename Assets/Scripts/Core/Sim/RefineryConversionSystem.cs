@@ -33,6 +33,15 @@ namespace PvpRts.Core.Sim
                     continue;
                 }
 
+                if (world.Pipes != null
+                    && !world.Pipes.IsConnected(
+                        snapshot.OwnerPlayer,
+                        snapshot.CellX,
+                        snapshot.CellY))
+                {
+                    continue;
+                }
+
                 ref BuildingState building = ref world.GetBuildingRef(snapshot.Id);
                 Convert(
                     ref building.BufferGold,

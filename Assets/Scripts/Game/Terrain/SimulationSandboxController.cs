@@ -113,6 +113,9 @@ namespace PvpRts.Game.Terrain
         private int _steamWalkerTechIndex = -1;
         private TerrainDigOverlay _rallyOverlay;
         private RallyPointMarkers _rallyMarkers;
+        private PipeView _pipeView;
+        private TerrainDigOverlay _pipePreviewOverlay;
+        private readonly List<int> _pipePreviewBuffer = new List<int>(1);
         private readonly List<int> _cellSelectionBuffer = new List<int>(1);
         private readonly List<int> _rallyCells = new List<int>(4);
         private readonly List<int> _lastRallyCells = new List<int>(4);
@@ -320,6 +323,7 @@ namespace PvpRts.Game.Terrain
             }
 
             _chunkRenderer.RefreshDirtyChunks(2, _activeOwnerPlayer);
+            _pipeView?.Refresh(Grid, World, _activeOwnerPlayer);
             DrainEvents();
             UpdateUnitViews();
             UpdateBuildingViews();
@@ -337,6 +341,8 @@ namespace PvpRts.Game.Terrain
             _cellSelectionOverlay?.Dispose();
             _rallyOverlay?.Dispose();
             _rallyMarkers?.Dispose();
+            _pipePreviewOverlay?.Dispose();
+            _pipeView?.Dispose();
             _chunkRenderer?.Dispose();
             DestroySafe(_pathMaterial);
             DestroySafe(_selectionMaterial);
@@ -1114,7 +1120,7 @@ namespace PvpRts.Game.Terrain
 
         public int BuildableCount
         {
-            get { return 4; }
+            get { return 5; }
         }
 
         public BuildingType GetBuildableType(int index)
@@ -1129,6 +1135,8 @@ namespace PvpRts.Game.Terrain
                     return BuildingType.ScienceCenter;
                 case 3:
                     return BuildingType.Hangar;
+                case 4:
+                    return BuildingType.Refinery;
                 default:
                     return BuildingType.None;
             }
@@ -1146,8 +1154,21 @@ namespace PvpRts.Game.Terrain
                     return "Science Center";
                 case 3:
                     return "Hangar";
+                case 4:
+                    return "Refinery";
                 default:
                     return "Unknown";
+            }
+        }
+
+        public string GetBuildableShortName(int index)
+        {
+            switch (index)
+            {
+                case 2:
+                    return "Science";
+                default:
+                    return GetBuildableName(index);
             }
         }
 
@@ -1515,6 +1536,8 @@ namespace PvpRts.Game.Terrain
                     return _scienceCenterDefinition;
                 case BuildingType.Hangar:
                     return _hangarDefinition;
+                case BuildingType.Refinery:
+                    return _refineryDefinition;
                 default:
                     return null;
             }
@@ -1835,6 +1858,109 @@ namespace PvpRts.Game.Terrain
                 : _activeOwnerPlayer;
             return !IsExploredCell(ownerPlayer, cellX, cellY)
                 || grid.IsDiggable(cellX, cellY);
+        }
+
+        public int PipeCostGold
+        {
+            get { return PipeNetwork.PlaceGoldCost; }
+        }
+
+        public int OwnPipeCount
+        {
+            get
+            {
+                return World.Pipes != null
+                    ? World.Pipes.GetPipeCount(_activeOwnerPlayer)
+                    : 0;
+            }
+        }
+
+        public bool IsRefineryConnected(BuildingState building)
+        {
+            return World.Pipes == null
+                || World.Pipes.IsConnected(
+                    building.OwnerPlayer,
+                    building.CellX,
+                    building.CellY);
+        }
+
+        public bool CanPlacePipeAt(Vector3 worldPoint)
+        {
+            if (World.Pipes == null
+                || !TryGetCell(worldPoint, out int cellX, out int cellY)
+                || !IsExploredCell(_activeOwnerPlayer, cellX, cellY))
+            {
+                return false;
+            }
+
+            return World.Pipes.CanPlacePipe(
+                World,
+                _activeOwnerPlayer,
+                cellX,
+                cellY);
+        }
+
+        public bool TryPlacePipe(Vector3 worldPoint)
+        {
+            if (!TryGetCell(worldPoint, out int cellX, out int cellY)
+                || !CanPlacePipeAt(worldPoint))
+            {
+                return false;
+            }
+
+            if (!World.Pipes.TryPlacePipe(
+                    World,
+                    _activeOwnerPlayer,
+                    cellX,
+                    cellY))
+            {
+                return false;
+            }
+
+            SimulationDebug.Log(
+                $"Pipe placed at ({cellX}, {cellY}); {OwnPipeCount} segment(s)");
+            return true;
+        }
+
+        public bool TryRemovePipe(Vector3 worldPoint)
+        {
+            if (World.Pipes == null
+                || !TryGetCell(worldPoint, out int cellX, out int cellY))
+            {
+                return false;
+            }
+
+            if (!World.Pipes.TryRemovePipe(
+                    _activeOwnerPlayer,
+                    cellX,
+                    cellY))
+            {
+                return false;
+            }
+
+            SimulationDebug.Log(
+                $"Pipe removed at ({cellX}, {cellY}); {OwnPipeCount} segment(s)");
+            return true;
+        }
+
+        public void ShowPipePreview(Vector3 worldPoint)
+        {
+            if (_pipePreviewOverlay == null
+                || !TryGetCell(worldPoint, out int cellX, out int cellY)
+                || !CanPlacePipeAt(worldPoint))
+            {
+                HidePipePreview();
+                return;
+            }
+
+            _pipePreviewBuffer.Clear();
+            _pipePreviewBuffer.Add(Grid.IndexOf(cellX, cellY));
+            _pipePreviewOverlay.Refresh(Grid, _pipePreviewBuffer, true);
+        }
+
+        public void HidePipePreview()
+        {
+            _pipePreviewOverlay?.Clear();
         }
 
         public int CancelDigArea(Vector2 screenStart, Vector2 screenEnd)
@@ -2216,6 +2342,7 @@ namespace PvpRts.Game.Terrain
             TerrainGrid grid = _map.Grid;
             _fog = new FogOfWar(grid);
             World.InitializeOccupancy(grid);
+            World.InitializePipes(grid);
             ApplyStartingResources();
 
             _catalog = new UnitDefinitionCatalog(new[]
@@ -2325,6 +2452,7 @@ namespace PvpRts.Game.Terrain
 
             _bootstrap.Pipeline.AddSystem(_researchSystem);
             _bootstrap.Pipeline.AddSystem(_occupancySystem);
+            _bootstrap.Pipeline.AddSystem(new PipeSystem(grid));
             _bootstrap.Pipeline.AddSystem(_energySystem);
             _bootstrap.Pipeline.AddSystem(_productionSystem);
             _bootstrap.Pipeline.AddSystem(_designationSystem);
@@ -2361,6 +2489,10 @@ namespace PvpRts.Game.Terrain
             _rallyOverlay.Initialize(transform, new Color32(185, 95, 15, 255), 0.22f);
             _rallyMarkers = new RallyPointMarkers();
             _rallyMarkers.Initialize(transform);
+            _pipePreviewOverlay = new TerrainDigOverlay();
+            _pipePreviewOverlay.Initialize(transform, new Color32(120, 220, 180, 255), 0.1f);
+            _pipeView = new PipeView();
+            _pipeView.Initialize(transform);
 
             SpawnBuildings(_map);
             World.Occupancy.Rebuild(World, _catalog);
