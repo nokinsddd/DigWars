@@ -214,6 +214,31 @@ namespace PvpRts.Tests.EditMode.Sim
         }
 
         [Test]
+        public void WorkerBuildSystem_OrderChangedFromBuild_PreservesNewOrder()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var catalog = SimTestData.BuildingCatalog();
+            EntityId worker = world.CreateUnit(SimTestData.WorkerState(cellX: 4, cellY: 5));
+            ref UnitState unit = ref world.GetUnitRef(worker);
+            unit.Order = new UnitOrder(UnitOrderType.Dig, 3, 2);
+            unit.PreviousOrder = new UnitOrder(UnitOrderType.Build, 5, 5);
+            unit.Activity = UnitActivity.Building;
+
+            var buildSystem = new WorkerBuildSystem(
+                grid,
+                new TerrainPathfinder(grid),
+                SimTestData.WorkerCatalog(),
+                catalog);
+            buildSystem.Tick(world);
+
+            unit = ref world.GetUnitRef(worker);
+            Assert.AreEqual(UnitOrderType.Dig, unit.Order.Type);
+            Assert.AreEqual(UnitActivity.Idle, unit.Activity);
+            Assert.AreEqual(UnitOrderType.Build, unit.PreviousOrder.Type);
+        }
+
+        [Test]
         public void CanPlaceBuilding_ValidCell_DoesNotSpendResources()
         {
             var grid = new TerrainGrid(16, 16, 4f, 8);

@@ -49,7 +49,7 @@ namespace PvpRts.Core.Sim
                     if (snapshot.Activity == UnitActivity.Moving)
                     {
                         ref UnitState idle = ref world.GetUnitRef(snapshot.Id);
-                        Reset(ref idle, snapshot.Id);
+                        Cancel(ref idle, snapshot.Id);
                     }
 
                     continue;
@@ -150,6 +150,15 @@ namespace PvpRts.Core.Sim
             }
 
             UnitPathHelper.UpdateWorldPosition(ref unit, _grid, path);
+        }
+
+        private void Cancel(ref UnitState unit, EntityId id)
+        {
+            unit.Activity = UnitActivity.Idle;
+            unit.PathIndex = 0;
+            unit.MoveProgress = 0f;
+            _paths.Clear(id);
+            UnitPathHelper.UpdateWorldPosition(ref unit, _grid, _paths.ReadOnlyPath(id));
         }
 
         private void Reset(ref UnitState unit, EntityId id)

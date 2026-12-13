@@ -194,6 +194,32 @@ namespace PvpRts.Tests.EditMode.Sim
         }
 
         [Test]
+        public void Tick_OrderChangedFromDig_PreservesNewOrder()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(8, 8);
+            EntityId id = world.CreateUnit(SimTestData.WorkerState(cellX: 2, cellY: 2));
+            var system = new TerrainDigSystem(
+                grid,
+                new TerrainPathfinder(grid),
+                SimTestData.WorkerCatalog(),
+                SimTestData.ResourceYield());
+            ref UnitState unit = ref world.GetUnitRef(id);
+            unit.Order = new UnitOrder(UnitOrderType.Build, 3, 2);
+            unit.PreviousOrder = new UnitOrder(UnitOrderType.Dig, 4, 2);
+            unit.Activity = UnitActivity.Digging;
+            unit.DigCellX = 3;
+            unit.DigCellY = 2;
+
+            system.Tick(world);
+
+            unit = ref world.GetUnitRef(id);
+            Assert.AreEqual(UnitOrderType.Build, unit.Order.Type);
+            Assert.AreEqual(UnitActivity.Idle, unit.Activity);
+            Assert.AreEqual(UnitOrderType.Dig, unit.PreviousOrder.Type);
+        }
+
+        [Test]
         public void Tick_NonDigOrder_DoesNotDig()
         {
             var grid = new TerrainGrid(16, 16, 4f, 8);

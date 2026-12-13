@@ -54,7 +54,7 @@ namespace PvpRts.Core.Sim
                         || snapshot.Activity == UnitActivity.Building)
                     {
                         ref UnitState idle = ref world.GetUnitRef(snapshot.Id);
-                        Reset(ref idle, snapshot.Id);
+                        Cancel(ref idle, snapshot.Id);
                     }
 
                     continue;
@@ -253,6 +253,15 @@ namespace PvpRts.Core.Sim
             int buildingY)
         {
             return TerrainHex.Distance(unitX, unitY, buildingX, buildingY) <= 1;
+        }
+
+        private void Cancel(ref UnitState unit, EntityId id)
+        {
+            unit.Activity = UnitActivity.Idle;
+            unit.PathIndex = 0;
+            unit.MoveProgress = 0f;
+            _paths.Clear(id);
+            UnitPathHelper.UpdateWorldPosition(ref unit, _grid, _paths.ReadOnlyPath(id));
         }
 
         private void Reset(ref UnitState unit, EntityId id)

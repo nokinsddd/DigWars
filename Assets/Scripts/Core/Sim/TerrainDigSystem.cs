@@ -73,7 +73,7 @@ namespace PvpRts.Core.Sim
                         || snapshot.Activity == UnitActivity.Digging)
                     {
                         ref UnitState idle = ref world.GetUnitRef(snapshot.Id);
-                        Reset(ref idle, snapshot.Id);
+                        Cancel(ref idle, snapshot.Id);
                     }
 
                     continue;
@@ -287,6 +287,20 @@ namespace PvpRts.Core.Sim
 
                 Reset(ref unitRef, unit.Id);
             }
+        }
+
+        private void Cancel(ref UnitState unit, EntityId id)
+        {
+            unit.Activity = UnitActivity.Idle;
+            unit.PathIndex = 0;
+            unit.MoveProgress = 0f;
+            unit.DigProgress = 0f;
+            unit.IsTunneling = false;
+            unit.DigCellX = -1;
+            unit.DigCellY = -1;
+            unit.DigTargetType = TerrainCellType.Empty;
+            _paths.Clear(id);
+            UnitPathHelper.UpdateWorldPosition(ref unit, _grid, _paths.ReadOnlyPath(id));
         }
 
         private void Reset(ref UnitState unit, EntityId id)
