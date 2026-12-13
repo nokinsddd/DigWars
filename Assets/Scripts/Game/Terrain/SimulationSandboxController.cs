@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using PvpRts.Core.Ai;
 using PvpRts.Core.Economy;
 using PvpRts.Core.Sim;
 using PvpRts.Core.Tech;
@@ -8,6 +9,7 @@ using PvpRts.Game.Bootstrap;
 using PvpRts.Game.Data;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 using EntityId = PvpRts.Core.Sim.EntityId;
 
 namespace PvpRts.Game.Terrain
@@ -107,6 +109,7 @@ namespace PvpRts.Game.Terrain
         private TechCatalog _techCatalog;
         private ResearchSystem _researchSystem;
         private OccupancySystem _occupancySystem;
+        private DwarfSkirmishAi _aiSystem;
         private int _steamWalkerTechIndex = -1;
         private TerrainDigOverlay _rallyOverlay;
         private RallyPointMarkers _rallyMarkers;
@@ -168,6 +171,39 @@ namespace PvpRts.Game.Terrain
         public int ActiveOwnerPlayer
         {
             get { return _activeOwnerPlayer; }
+        }
+
+        public bool IsMatchStarted { get; private set; }
+
+        public bool HasAi
+        {
+            get { return _aiSystem != null; }
+        }
+
+        public void StartMatch()
+        {
+            if (_bootstrap == null)
+            {
+                return;
+            }
+
+            _bootstrap.SetPaused(false);
+            IsMatchStarted = true;
+            SimulationDebug.Log("1v1 match started: dwarves vs dwarf AI");
+        }
+
+        public void RestartMatch()
+        {
+            UnityEngine.SceneManagement.Scene scene =
+                SceneManager.GetActiveScene();
+            if (scene.buildIndex >= 0)
+            {
+                SceneManager.LoadScene(scene.buildIndex);
+            }
+            else
+            {
+                SceneManager.LoadScene(scene.name);
+            }
         }
 
         public float MapSize
@@ -2264,8 +2300,29 @@ namespace PvpRts.Game.Terrain
                 _techCatalog,
                 _buildingCatalog);
             _occupancySystem = new OccupancySystem(grid, _catalog);
+            if (_playerCount > 1)
+            {
+                _aiSystem = new DwarfSkirmishAi(
+                    grid,
+                    _pathfinderShared,
+                    _catalog,
+                    _buildingCatalog,
+                    _constructionSystem,
+                    _productionSystem,
+                    _bootstrap.Commands,
+                    _workerDefinition.Id,
+                    _infantryDefinition.Id,
+                    _barracksDefinition.Id,
+                    aiPlayer: 1,
+                    enemyPlayer: 0);
+            }
 
             _bootstrap.Pipeline.AddSystem(new OrderQueueSystem());
+            if (_aiSystem != null)
+            {
+                _bootstrap.Pipeline.AddSystem(_aiSystem);
+            }
+
             _bootstrap.Pipeline.AddSystem(_researchSystem);
             _bootstrap.Pipeline.AddSystem(_occupancySystem);
             _bootstrap.Pipeline.AddSystem(_energySystem);
@@ -2315,6 +2372,7 @@ namespace PvpRts.Game.Terrain
             }
 
             _initialized = true;
+            _bootstrap.SetPaused(true);
             SimulationDebug.Log(
                 $"Simulation ready: {_map.Spawns.Count} spawns, {World.UnitCount} units, tick={SimulationTime.TickSeconds:0.00}s");
         }

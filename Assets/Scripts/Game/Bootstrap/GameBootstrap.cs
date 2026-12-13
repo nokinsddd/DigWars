@@ -18,6 +18,7 @@ namespace PvpRts.Game.Bootstrap
         private World _world;
         private GameLoop _loop;
         private SimCommandQueue _commands;
+        private bool _paused;
 
         public World World
         {
@@ -37,6 +38,16 @@ namespace PvpRts.Game.Bootstrap
         public SimCommandQueue Commands
         {
             get { return _commands; }
+        }
+
+        public bool IsPaused
+        {
+            get { return _paused; }
+        }
+
+        public void SetPaused(bool paused)
+        {
+            _paused = paused;
         }
 
         private void Awake()
@@ -60,7 +71,10 @@ namespace PvpRts.Game.Bootstrap
 
         private void Update()
         {
-            if (_loop == null || _world == null || _world.IsMatchOver)
+            if (_paused
+                || _loop == null
+                || _world == null
+                || _world.IsMatchOver)
             {
                 return;
             }

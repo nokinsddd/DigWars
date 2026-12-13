@@ -42,6 +42,14 @@ namespace PvpRts.Game.Terrain
         private Label _researchLabel;
         private readonly List<Button> _techButtons = new List<Button>();
         private BuildingType _actionBuildingType;
+        private VisualElement _matchPanel;
+        private Label _matchTitle;
+        private Label _matchSubtitle;
+        private Label _matchHint;
+        private Button _startButton;
+        private Button _restartButton;
+        private bool _matchStarted;
+        private bool _resultShown;
 
         private Texture2D _minimapTexture;
         private Color32[] _minimapPixels;
@@ -117,6 +125,7 @@ namespace PvpRts.Game.Terrain
 
             UpdateResources();
             UpdateTimer();
+            UpdateMatchUi();
 
             _minimapTimer -= Time.deltaTime;
             if (_minimapTimer <= 0f)
@@ -174,6 +183,10 @@ namespace PvpRts.Game.Terrain
             _metalLabel = CreateTopLabel(topBar, "Metal: 0", new Color32(178, 195, 205, 255));
             _energyLabel = CreateTopLabel(topBar, "Energy: 0/0", new Color32(255, 185, 90, 255));
             _unitsLabel = CreateTopLabel(topBar, "Units: 0/100", new Color32(225, 210, 180, 255));
+            if (_controller != null && _controller.HasAi)
+            {
+                CreateTopLabel(topBar, "1v1 · Dwarf AI", new Color32(168, 158, 140, 255));
+            }
 
             var spacer = new VisualElement();
             spacer.pickingMode = PickingMode.Ignore;
@@ -392,6 +405,182 @@ namespace PvpRts.Game.Terrain
             _researchLabel.style.marginBottom = 6f;
             ApplyFont(_researchLabel);
             _techContainer.Add(_researchLabel);
+
+            BuildMatchPanel(root);
+        }
+
+        private void BuildMatchPanel(VisualElement root)
+        {
+            _matchPanel = new VisualElement();
+            _matchPanel.pickingMode = PickingMode.Position;
+            _matchPanel.style.position = Position.Absolute;
+            _matchPanel.style.left = 0f;
+            _matchPanel.style.right = 0f;
+            _matchPanel.style.top = 0f;
+            _matchPanel.style.bottom = 0f;
+            _matchPanel.style.backgroundColor = new Color(0.04f, 0.038f, 0.034f, 0.78f);
+            _matchPanel.style.alignItems = Align.Center;
+            _matchPanel.style.justifyContent = Justify.Center;
+            root.Add(_matchPanel);
+
+            var box = new VisualElement();
+            box.pickingMode = PickingMode.Position;
+            box.style.width = 560f;
+            box.style.paddingLeft = 34f;
+            box.style.paddingRight = 34f;
+            box.style.paddingTop = 30f;
+            box.style.paddingBottom = 30f;
+            box.style.backgroundColor = new Color(0.08f, 0.075f, 0.068f, 0.98f);
+            box.style.borderLeftWidth = 2f;
+            box.style.borderRightWidth = 2f;
+            box.style.borderTopWidth = 2f;
+            box.style.borderBottomWidth = 2f;
+            box.style.borderLeftColor = new StyleColor(new Color32(176, 141, 87, 255));
+            box.style.borderRightColor = new StyleColor(new Color32(176, 141, 87, 255));
+            box.style.borderTopColor = new StyleColor(new Color32(176, 141, 87, 255));
+            box.style.borderBottomColor = new StyleColor(new Color32(176, 141, 87, 255));
+            _matchPanel.Add(box);
+
+            _matchTitle = new Label("DigWars");
+            _matchTitle.pickingMode = PickingMode.Ignore;
+            _matchTitle.style.fontSize = 46f;
+            _matchTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
+            _matchTitle.style.color = new StyleColor(new Color32(255, 185, 90, 255));
+            _matchTitle.style.unityTextAlign = TextAnchor.MiddleCenter;
+            ApplyFont(_matchTitle);
+            box.Add(_matchTitle);
+
+            _matchSubtitle = new Label("1v1 · Dwarves vs Dwarves");
+            _matchSubtitle.pickingMode = PickingMode.Ignore;
+            _matchSubtitle.style.fontSize = 20f;
+            _matchSubtitle.style.color = new StyleColor(new Color32(225, 210, 180, 255));
+            _matchSubtitle.style.unityTextAlign = TextAnchor.MiddleCenter;
+            _matchSubtitle.style.marginTop = 8f;
+            ApplyFont(_matchSubtitle);
+            box.Add(_matchSubtitle);
+
+            var description = new Label(
+                "Mine, build, tunnel through the earth and destroy the enemy main base.");
+            description.pickingMode = PickingMode.Ignore;
+            description.style.fontSize = 15f;
+            description.style.whiteSpace = WhiteSpace.Normal;
+            description.style.color = new StyleColor(new Color32(190, 182, 165, 255));
+            description.style.unityTextAlign = TextAnchor.MiddleCenter;
+            description.style.marginTop = 18f;
+            description.style.marginBottom = 24f;
+            ApplyFont(description);
+            box.Add(description);
+
+            _startButton = new Button(OnStartClicked);
+            _startButton.text = "Start Match";
+            _startButton.pickingMode = PickingMode.Position;
+            _startButton.style.height = 48f;
+            _startButton.style.fontSize = 20f;
+            _startButton.style.backgroundColor = new StyleColor(
+                new Color32(120, 86, 42, 255));
+            _startButton.style.color = new StyleColor(
+                new Color32(255, 235, 190, 255));
+            _startButton.style.borderLeftWidth = 1f;
+            _startButton.style.borderRightWidth = 1f;
+            _startButton.style.borderTopWidth = 1f;
+            _startButton.style.borderBottomWidth = 1f;
+            _startButton.style.borderLeftColor = new StyleColor(
+                new Color32(210, 170, 105, 255));
+            _startButton.style.borderRightColor = new StyleColor(
+                new Color32(210, 170, 105, 255));
+            _startButton.style.borderTopColor = new StyleColor(
+                new Color32(210, 170, 105, 255));
+            _startButton.style.borderBottomColor = new StyleColor(
+                new Color32(210, 170, 105, 255));
+            ApplyFont(_startButton);
+            box.Add(_startButton);
+
+            _restartButton = new Button(OnRestartClicked);
+            _restartButton.text = "Restart Match";
+            _restartButton.pickingMode = PickingMode.Position;
+            _restartButton.style.height = 48f;
+            _restartButton.style.fontSize = 20f;
+            _restartButton.style.backgroundColor = new StyleColor(
+                new Color32(120, 86, 42, 255));
+            _restartButton.style.color = new StyleColor(
+                new Color32(255, 235, 190, 255));
+            _restartButton.style.borderLeftWidth = 1f;
+            _restartButton.style.borderRightWidth = 1f;
+            _restartButton.style.borderTopWidth = 1f;
+            _restartButton.style.borderBottomWidth = 1f;
+            _restartButton.style.borderLeftColor = new StyleColor(
+                new Color32(210, 170, 105, 255));
+            _restartButton.style.borderRightColor = new StyleColor(
+                new Color32(210, 170, 105, 255));
+            _restartButton.style.borderTopColor = new StyleColor(
+                new Color32(210, 170, 105, 255));
+            _restartButton.style.borderBottomColor = new StyleColor(
+                new Color32(210, 170, 105, 255));
+            _restartButton.style.display = DisplayStyle.None;
+            ApplyFont(_restartButton);
+            box.Add(_restartButton);
+
+            _matchHint = new Label();
+            _matchHint.pickingMode = PickingMode.Ignore;
+            _matchHint.style.fontSize = 14f;
+            _matchHint.style.color = new StyleColor(new Color32(160, 154, 142, 255));
+            _matchHint.style.unityTextAlign = TextAnchor.MiddleCenter;
+            _matchHint.style.marginTop = 16f;
+            _matchHint.text = "Destroy the enemy main base. Mine, build and tunnel with X.";
+            ApplyFont(_matchHint);
+            box.Add(_matchHint);
+        }
+
+        private void UpdateMatchUi()
+        {
+            if (_matchPanel == null
+                || _controller == null
+                || _controller.World == null
+                || !_matchStarted
+                || _resultShown
+                || !_controller.World.IsMatchOver)
+            {
+                return;
+            }
+
+            _resultShown = true;
+            int winner = _controller.World.WinnerPlayer;
+            bool victory = winner == _controller.ActiveOwnerPlayer;
+            _matchTitle.text = victory ? "Victory" : "Defeat";
+            _matchTitle.style.color = new StyleColor(
+                victory
+                    ? new Color32(150, 220, 140, 255)
+                    : new Color32(235, 100, 80, 255));
+            _matchSubtitle.text = victory
+                ? "The enemy main base is destroyed."
+                : "Your main base has fallen.";
+            int seconds = Mathf.FloorToInt(
+                _controller.World.Tick * SimulationTime.TickSeconds);
+            _matchHint.text =
+                $"Match time {seconds / 60:00}:{seconds % 60:00}";
+            _startButton.style.display = DisplayStyle.None;
+            _restartButton.style.display = DisplayStyle.Flex;
+            _matchPanel.style.display = DisplayStyle.Flex;
+        }
+
+        private void OnStartClicked()
+        {
+            if (_controller == null)
+            {
+                return;
+            }
+
+            _matchStarted = true;
+            _controller.StartMatch();
+            _matchPanel.style.display = DisplayStyle.None;
+        }
+
+        private void OnRestartClicked()
+        {
+            if (_controller != null)
+            {
+                _controller.RestartMatch();
+            }
         }
 
         private void OnTrainClicked()
