@@ -5,19 +5,40 @@ using EntityId = PvpRts.Core.Sim.EntityId;
 namespace PvpRts.Game.Terrain
 {
     /// <summary>
-    /// Визуальная заглушка здания: примитив с командным цветом.
+    /// Визуальное здание: примитив с командным цветом, коллайдером и кольцом выделения.
+    /// Конкретный класс выбирается фабрикой по типу здания.
     /// </summary>
-    public sealed class BuildingView : MonoBehaviour
+    public abstract class BuildingView : EntityView
     {
         private Vector3 _baseScale;
+        private GameObject _selectionRing;
+        private int _ownerPlayer;
 
         public EntityId BuildingId { get; private set; }
+        public BuildingType Kind { get; private set; }
+
+        public override EntityId Id
+        {
+            get { return BuildingId; }
+        }
+
+        public override int OwnerPlayer
+        {
+            get { return _ownerPlayer; }
+        }
+
+        public override bool IsBuilding
+        {
+            get { return true; }
+        }
 
         public static BuildingView Create(
             Transform parent,
             EntityId buildingId,
             BuildingType type,
-            Material material)
+            int ownerPlayer,
+            Material material,
+            Material selectionMaterial)
         {
             PrimitiveType primitive = type == BuildingType.Refinery
                 ? PrimitiveType.Cylinder
@@ -30,21 +51,54 @@ namespace PvpRts.Game.Terrain
             Vector3 scale = GetScale(type);
             buildingObject.transform.localScale = scale;
 
-            Collider collider = buildingObject.GetComponent<Collider>();
-            if (collider != null)
-            {
-                Object.Destroy(collider);
-            }
-
             MeshRenderer renderer = buildingObject.GetComponent<MeshRenderer>();
             if (renderer != null && material != null)
             {
                 renderer.sharedMaterial = material;
             }
 
-            var view = buildingObject.AddComponent<BuildingView>();
+            BuildingView view;
+            switch (type)
+            {
+                case BuildingType.MainBase:
+                    view = buildingObject.AddComponent<DwarfMainBaseView>();
+                    break;
+                case BuildingType.Refinery:
+                    view = buildingObject.AddComponent<DwarfRefineryView>();
+                    break;
+                default:
+                    view = buildingObject.AddComponent<DwarfBarracksView>();
+                    break;
+            }
+
             view.BuildingId = buildingId;
+            view.Kind = type;
+            view._ownerPlayer = ownerPlayer;
             view._baseScale = scale;
+
+            GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            ring.name = "Selection Ring";
+            ring.transform.SetParent(buildingObject.transform, false);
+            ring.transform.localPosition = new Vector3(0f, -0.49f, 0f);
+            ring.transform.localScale = new Vector3(
+                1.04f,
+                0.02f / scale.y,
+                1.04f);
+
+            Collider ringCollider = ring.GetComponent<Collider>();
+            if (ringCollider != null)
+            {
+                Object.Destroy(ringCollider);
+            }
+
+            MeshRenderer ringRenderer = ring.GetComponent<MeshRenderer>();
+            if (ringRenderer != null && selectionMaterial != null)
+            {
+                ringRenderer.sharedMaterial = selectionMaterial;
+            }
+
+            ring.SetActive(false);
+            view._selectionRing = ring;
             return view;
         }
 
@@ -69,6 +123,14 @@ namespace PvpRts.Game.Terrain
                 ? 1f
                 : building.ConstructionProgress;
             transform.localScale = _baseScale * Mathf.Lerp(0.35f, 1f, progress);
+        }
+
+        public override void SetSelected(bool selected)
+        {
+            if (_selectionRing != null)
+            {
+                _selectionRing.SetActive(selected);
+            }
         }
     }
 }

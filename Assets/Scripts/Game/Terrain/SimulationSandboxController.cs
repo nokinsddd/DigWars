@@ -53,9 +53,9 @@ namespace PvpRts.Game.Terrain
         private readonly int[] _lastGold = new int[4];
         private readonly int[] _lastMetal = new int[4];
         private readonly List<Material> _buildingMaterials = new List<Material>();
-        private readonly List<UnitView> _selectedViews = new List<UnitView>();
-        private readonly List<UnitView> _selectionCandidates = new List<UnitView>();
-        private readonly List<UnitView> _selectionBuffer = new List<UnitView>();
+        private readonly List<EntityView> _selectionCandidates = new List<EntityView>();
+        private readonly List<EntityView> _selectedViews = new List<EntityView>();
+        private readonly List<EntityView> _selectionBuffer = new List<EntityView>();
         private readonly List<EntityId> _builders = new List<EntityId>(2);
         private readonly List<UnitActivity> _lastActivities = new List<UnitActivity>();
         private readonly List<Material> _teamMaterials = new List<Material>();
@@ -98,7 +98,7 @@ namespace PvpRts.Game.Terrain
         private TerrainDigOverlay _digPreviewOverlay;
         private TerrainDigOverlay _cancelPreviewOverlay;
         private int _lastDesignationVersion = -1;
-        private UnitView _primaryView;
+        private EntityView _primaryView;
         private int _activeOwnerPlayer;
         private bool _initialized;
 
@@ -122,7 +122,7 @@ namespace PvpRts.Game.Terrain
             get { return _bootstrap != null ? _bootstrap.Commands : null; }
         }
 
-        public UnitView SelectedView
+        public EntityView SelectedView
         {
             get { return _primaryView; }
         }
@@ -130,6 +130,11 @@ namespace PvpRts.Game.Terrain
         public int SelectedCount
         {
             get { return _selectedViews.Count; }
+        }
+
+        public int ActiveOwnerPlayer
+        {
+            get { return _activeOwnerPlayer; }
         }
 
         public float MapSize
@@ -255,7 +260,7 @@ namespace PvpRts.Game.Terrain
             }
         }
 
-        public void SelectUnit(UnitView view)
+        public void SelectEntity(EntityView view)
         {
             if (view == null)
             {
@@ -268,7 +273,7 @@ namespace PvpRts.Game.Terrain
             ApplySelection(_selectionBuffer, view.OwnerPlayer);
         }
 
-        public void SelectUnitsInRect(Vector2 screenStart, Vector2 screenEnd)
+        public void SelectEntitiesInRect(Vector2 screenStart, Vector2 screenEnd)
         {
             if (_camera == null)
             {
@@ -304,10 +309,31 @@ namespace PvpRts.Game.Terrain
                 _selectionCandidates.Add(view);
             }
 
+            for (int i = 0; i < _buildingViews.Count; i++)
+            {
+                BuildingView view = _buildingViews[i];
+                if (!World.TryGetBuilding(view.BuildingId, out BuildingState building))
+                {
+                    continue;
+                }
+
+                Vector3 screen = _camera.WorldToScreenPoint(view.transform.position);
+                if (screen.z <= 0f
+                    || screen.x < rect.xMin
+                    || screen.x > rect.xMax
+                    || screen.y < rect.yMin
+                    || screen.y > rect.yMax)
+                {
+                    continue;
+                }
+
+                _selectionCandidates.Add(view);
+            }
+
             if (_selectionCandidates.Count == 0)
             {
                 ClearSelection();
-                SimulationDebug.Log("Selection box: no units");
+                SimulationDebug.Log("Selection box: no entities");
                 return;
             }
 
@@ -318,7 +344,7 @@ namespace PvpRts.Game.Terrain
             _selectionBuffer.Clear();
             for (int i = 0; i < _selectionCandidates.Count; i++)
             {
-                UnitView view = _selectionCandidates[i];
+                EntityView view = _selectionCandidates[i];
                 if (view.OwnerPlayer == ownerPlayer)
                 {
                     _selectionBuffer.Add(view);
@@ -330,7 +356,7 @@ namespace PvpRts.Game.Terrain
                 ownerPlayer = _selectionCandidates[0].OwnerPlayer;
                 for (int i = 0; i < _selectionCandidates.Count; i++)
                 {
-                    UnitView view = _selectionCandidates[i];
+                    EntityView view = _selectionCandidates[i];
                     if (view.OwnerPlayer == ownerPlayer)
                     {
                         _selectionBuffer.Add(view);
@@ -362,7 +388,9 @@ namespace PvpRts.Game.Terrain
             UpdatePathLine();
         }
 
-        private void ApplySelection(List<UnitView> units, int ownerPlayer)
+        private void ApplySelection(
+            IReadOnlyList<EntityView> entities,
+            int ownerPlayer)
         {
             for (int i = 0; i < _selectedViews.Count; i++)
             {
@@ -376,9 +404,9 @@ namespace PvpRts.Game.Terrain
             _primaryView = null;
             _activeOwnerPlayer = ownerPlayer;
 
-            for (int i = 0; i < units.Count; i++)
+            for (int i = 0; i < entities.Count; i++)
             {
-                UnitView view = units[i];
+                EntityView view = entities[i];
                 if (view == null)
                 {
                     continue;
@@ -393,7 +421,7 @@ namespace PvpRts.Game.Terrain
             }
 
             SimulationDebug.Log(
-                $"Selected {_selectedViews.Count} unit(s) P{ownerPlayer + 1}");
+                $"Selected {_selectedViews.Count} entity(ies) P{ownerPlayer + 1}");
             UpdatePathLine();
         }
 
@@ -412,18 +440,23 @@ namespace PvpRts.Game.Terrain
                 return false;
             }
 
+            int moved = 0;
             for (int i = 0; i < _selectedViews.Count; i++)
             {
-                UnitView view = _selectedViews[i];
+                if (!(_selectedViews[i] is UnitView view))
+                {
+                    continue;
+                }
+
                 int targetX = cellX;
                 int targetY = cellY;
 
-                if (i > 0)
+                if (moved > 0)
                 {
                     Grid.GetNeighbor(
                         cellX,
                         cellY,
-                        (i - 1) % TerrainHex.NeighborCount,
+                        (moved - 1) % TerrainHex.NeighborCount,
                         out int neighborX,
                         out int neighborY);
                     if (Grid.IsWalkable(neighborX, neighborY))
@@ -438,10 +471,17 @@ namespace PvpRts.Game.Terrain
                     view.OwnerPlayer,
                     targetX,
                     targetY));
+                moved++;
+            }
+
+            if (moved == 0)
+            {
+                SimulationDebug.Warn("MOVE ignored: no selected units");
+                return false;
             }
 
             SimulationDebug.Log(
-                $"MOVE {_selectedViews.Count} unit(s) -> cell ({cellX}, {cellY})");
+                $"MOVE {moved} unit(s) -> cell ({cellX}, {cellY})");
             return true;
         }
 
@@ -460,18 +500,30 @@ namespace PvpRts.Game.Terrain
                 return false;
             }
 
+            int digging = 0;
             for (int i = 0; i < _selectedViews.Count; i++)
             {
-                UnitView view = _selectedViews[i];
+                if (!(_selectedViews[i] is UnitView view))
+                {
+                    continue;
+                }
+
                 Commands.Enqueue(SimCommand.Dig(
                     view.UnitId,
                     view.OwnerPlayer,
                     cellX,
                     cellY));
+                digging++;
+            }
+
+            if (digging == 0)
+            {
+                SimulationDebug.Warn("DIG ignored: no selected units");
+                return false;
             }
 
             SimulationDebug.Log(
-                $"DIG {_selectedViews.Count} unit(s) -> cell ({cellX}, {cellY})");
+                $"DIG {digging} unit(s) -> cell ({cellX}, {cellY})");
             return true;
         }
 
@@ -482,14 +534,20 @@ namespace PvpRts.Game.Terrain
                 return false;
             }
 
+            int stopped = 0;
             for (int i = 0; i < _selectedViews.Count; i++)
             {
-                UnitView view = _selectedViews[i];
+                if (!(_selectedViews[i] is UnitView view))
+                {
+                    continue;
+                }
+
                 Commands.Enqueue(SimCommand.Stop(view.UnitId, view.OwnerPlayer));
+                stopped++;
             }
 
-            SimulationDebug.Log($"STOP {_selectedViews.Count} unit(s)");
-            return true;
+            SimulationDebug.Log($"STOP {stopped} unit(s)");
+            return stopped > 0;
         }
 
         public bool TryGetCell(Vector3 worldPoint, out int cellX, out int cellY)
@@ -504,6 +562,18 @@ namespace PvpRts.Game.Terrain
 
             grid.WorldToCell(worldPoint.x, worldPoint.z, out cellX, out cellY);
             return grid.InBounds(cellX, cellY);
+        }
+
+        public UnitDefinition GetUnitDefinition(EntityId unitId)
+        {
+            if (_catalog == null
+                || !World.TryGetUnit(unitId, out UnitState unit)
+                || !unit.IsAlive)
+            {
+                return null;
+            }
+
+            return _catalog.Get(unit.DefinitionIndex);
         }
 
         public bool TryQueueWorker()
@@ -722,8 +792,7 @@ namespace PvpRts.Game.Terrain
             int attackers = 0;
             for (int i = 0; i < _selectedViews.Count; i++)
             {
-                UnitView view = _selectedViews[i];
-                if (view == null
+                if (!(_selectedViews[i] is UnitView view)
                     || !World.TryGetUnit(view.UnitId, out UnitState unit)
                     || !unit.IsAlive
                     || unit.OwnerPlayer == targetOwner)
@@ -754,6 +823,44 @@ namespace PvpRts.Game.Terrain
 
             SimulationDebug.Log(
                 $"ATTACK {attackers} unit(s) -> entity {targetId.Index} at ({targetX}, {targetY})");
+            return true;
+        }
+
+        public bool TryAssignBuildingAtPoint(Vector3 worldPoint)
+        {
+            if (_selectedViews.Count == 0
+                || !TryGetCell(worldPoint, out int cellX, out int cellY))
+            {
+                return false;
+            }
+
+            for (int i = 0; i < World.BuildingCount; i++)
+            {
+                BuildingState building = World.GetBuildingAt(i);
+                if (building.IsAlive
+                    && building.OwnerPlayer == _activeOwnerPlayer
+                    && building.CellX == cellX
+                    && building.CellY == cellY)
+                {
+                    return TryAssignBuildingToSelectedWorkers(building.Id);
+                }
+            }
+
+            return false;
+        }
+
+        public bool TryAssignBuildingToSelectedWorkers(EntityId buildingId)
+        {
+            if (!World.TryGetBuilding(buildingId, out BuildingState building)
+                || !building.IsAlive
+                || building.IsConstructed)
+            {
+                return false;
+            }
+
+            int assigned = AssignSelectedWorkersToBuild(building);
+            SimulationDebug.Log(
+                $"BUILD task {building.Id.Index}: {assigned} selected worker(s) assigned");
             return true;
         }
 
@@ -810,8 +917,7 @@ namespace PvpRts.Game.Terrain
             int assigned = 0;
             for (int i = 0; i < _selectedViews.Count; i++)
             {
-                UnitView view = _selectedViews[i];
-                if (view == null
+                if (!(_selectedViews[i] is UnitView view)
                     || view.OwnerPlayer != building.OwnerPlayer
                     || !World.TryGetUnit(view.UnitId, out UnitState unit)
                     || !unit.IsAlive
@@ -851,8 +957,7 @@ namespace PvpRts.Game.Terrain
             int assigned = 0;
             for (int i = 0; i < _selectedViews.Count; i++)
             {
-                UnitView view = _selectedViews[i];
-                if (view == null
+                if (!(_selectedViews[i] is UnitView view)
                     || !World.TryGetUnit(view.UnitId, out UnitState unit)
                     || !unit.IsAlive
                     || unit.Type != UnitType.Worker)
@@ -1011,8 +1116,11 @@ namespace PvpRts.Game.Terrain
 
             for (int i = 0; i < _selectedViews.Count && _builders.Count < 4; i++)
             {
-                UnitView view = _selectedViews[i];
-                if (view != null && view.OwnerPlayer == player)
+                if (_selectedViews[i] is UnitView view
+                    && view.OwnerPlayer == player
+                    && World.TryGetUnit(view.UnitId, out UnitState unit)
+                    && unit.IsAlive
+                    && unit.Type == UnitType.Worker)
                 {
                     _builders.Add(view.UnitId);
                 }
@@ -1025,6 +1133,7 @@ namespace PvpRts.Game.Terrain
                     UnitState unit = World.GetUnitAt(i);
                     if (unit.OwnerPlayer != player
                         || !unit.IsAlive
+                        || unit.Type != UnitType.Worker
                         || unit.Order.HasOrder
                         || unit.CargoAmount > 0)
                     {
@@ -1123,6 +1232,39 @@ namespace PvpRts.Game.Terrain
             SimulationDebug.Log(
                 $"Dig designation P{ownerPlayer + 1}: +{added} cell ({cellX}, {cellY}), {_designationSystem.DesignationCount} total");
             return added;
+        }
+
+        public int CancelDigCell(Vector3 worldPoint)
+        {
+            TerrainGrid grid = Grid;
+            if (grid == null
+                || !TryGetCell(worldPoint, out int cellX, out int cellY))
+            {
+                SimulationDebug.Warn("DIG cancel ignored: no cell under cursor");
+                return 0;
+            }
+
+            int cell = grid.IndexOf(cellX, cellY);
+            if (!_designationSystem.IsDesignated(cellX, cellY))
+            {
+                return 0;
+            }
+
+            _areaBuffer.Clear();
+            _areaBuffer.Add(cell);
+            int removed = _designationSystem.CancelCells(World, _areaBuffer);
+            _lastDesignationVersion = -1;
+            RefreshDigOverlayIfNeeded();
+
+            SimulationDebug.Log(
+                $"Dig cancellation: -{removed} cell ({cellX}, {cellY}), {_designationSystem.DesignationCount} total");
+            return removed;
+        }
+
+        public bool IsDigDesignated(int cellX, int cellY)
+        {
+            return _designationSystem != null
+                && _designationSystem.IsDesignated(cellX, cellY);
         }
 
         public int CancelDigArea(Vector2 screenStart, Vector2 screenEnd)
@@ -1463,7 +1605,7 @@ namespace PvpRts.Game.Terrain
 
             if (_unitViews.Count > 0)
             {
-                SelectUnit(_unitViews[0]);
+                SelectEntity(_unitViews[0]);
             }
 
             _initialized = true;
@@ -1552,7 +1694,13 @@ namespace PvpRts.Game.Terrain
             Material material = CreateColoredMaterial(color);
             _buildingMaterials.Add(material);
 
-            BuildingView view = BuildingView.Create(transform, id, type, material);
+            BuildingView view = BuildingView.Create(
+                transform,
+                id,
+                type,
+                ownerPlayer,
+                material,
+                _selectionMaterial);
             view.transform.position = new Vector3(
                 _map.Grid.CellToWorldX(cellX, cellY),
                 GetBuildingHeight(type),
@@ -1580,8 +1728,8 @@ namespace PvpRts.Game.Terrain
 
             var text = labelObject.AddComponent<TextMesh>();
             text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = 64;
-            text.characterSize = 1f;
+            text.fontSize = 48;
+            text.characterSize = 0.45f;
             text.anchor = TextAnchor.MiddleCenter;
             text.alignment = TextAlignment.Center;
             text.color = Color.Lerp(
@@ -1799,6 +1947,17 @@ namespace PvpRts.Game.Terrain
                 BuildingView view = _buildingViews[i];
                 if (!World.TryGetBuilding(view.BuildingId, out BuildingState building))
                 {
+                    if (_selectedViews.Remove(view))
+                    {
+                        view.SetSelected(false);
+                        if (_primaryView == view)
+                        {
+                            _primaryView = _selectedViews.Count > 0
+                                ? _selectedViews[0]
+                                : null;
+                        }
+                    }
+
                     _buildingViews.RemoveAt(i);
                     _lastConstructed.RemoveAt(i);
                     Destroy(view.gameObject);
@@ -1915,7 +2074,8 @@ namespace PvpRts.Game.Terrain
                 return;
             }
 
-            if (!World.TryGetUnit(_primaryView.UnitId, out UnitState unit))
+            if (!(_primaryView is UnitView primaryUnit)
+                || !World.TryGetUnit(primaryUnit.UnitId, out UnitState unit))
             {
                 _pathLine.enabled = false;
                 return;

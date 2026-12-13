@@ -5,9 +5,10 @@ using EntityId = PvpRts.Core.Sim.EntityId;
 namespace PvpRts.Game.Terrain
 {
     /// <summary>
-    /// Визуальный юнит новой симуляции: капсула и командный цвет.
+    /// Визуальный юнит: общая капсула, командный цвет и кольцо выделения.
+    /// Конкретный класс выбирается фабрикой по типу юнита.
     /// </summary>
-    public sealed class UnitView : MonoBehaviour
+    public abstract class UnitView : EntityView
     {
         private const float WorkerBodyHeight = 2.6f;
         private const float InfantryBodyHeight = 2.0f;
@@ -15,9 +16,25 @@ namespace PvpRts.Game.Terrain
         private Vector3 _baseScale;
         private GameObject _selectionRing;
         private float _bodyHeight;
+        private int _ownerPlayer;
 
         public EntityId UnitId { get; private set; }
-        public int OwnerPlayer { get; private set; }
+        public UnitType Kind { get; private set; }
+
+        public override EntityId Id
+        {
+            get { return UnitId; }
+        }
+
+        public override int OwnerPlayer
+        {
+            get { return _ownerPlayer; }
+        }
+
+        public override bool IsBuilding
+        {
+            get { return false; }
+        }
 
         public static UnitView Create(
             Transform parent,
@@ -42,9 +59,12 @@ namespace PvpRts.Game.Terrain
                 renderer.sharedMaterial = material;
             }
 
-            var view = unitObject.AddComponent<UnitView>();
+            UnitView view = isInfantry
+                ? unitObject.AddComponent<DwarfInfantryView>()
+                : (UnitView)unitObject.AddComponent<DwarfMinerView>();
             view.UnitId = unitId;
-            view.OwnerPlayer = ownerPlayer;
+            view.Kind = type;
+            view._ownerPlayer = ownerPlayer;
             view._baseScale = unitObject.transform.localScale;
             view._bodyHeight = bodyHeight;
 
@@ -82,7 +102,7 @@ namespace PvpRts.Game.Terrain
             transform.position = new Vector3(unit.WorldX, _bodyHeight, unit.WorldZ);
         }
 
-        public void SetSelected(bool selected)
+        public override void SetSelected(bool selected)
         {
             transform.localScale = selected
                 ? new Vector3(_baseScale.x * 1.25f, _baseScale.y, _baseScale.z * 1.25f)

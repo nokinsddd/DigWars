@@ -24,13 +24,12 @@ namespace PvpRts.Game.Terrain
         private bool _cancelMode;
         private bool _buildMode;
         private int _selectedBuildIndex = -1;
-        private bool _draggingDig;
-        private Vector2 _digStartScreen;
-        private Vector2 _digEndScreen;
-        private Vector3 _digStartWorldPoint;
-        private bool _draggingCancel;
-        private Vector2 _cancelStartScreen;
-        private Vector2 _cancelEndScreen;
+        private bool _brushingDig;
+        private int _digBrushCellX = -1;
+        private int _digBrushCellY = -1;
+        private bool _brushingCancel;
+        private int _cancelBrushCellX = -1;
+        private int _cancelBrushCellY = -1;
         private bool _draggingSelection;
         private Vector2 _selectionStartScreen;
         private Vector2 _selectionEndScreen;
@@ -95,12 +94,12 @@ namespace PvpRts.Game.Terrain
                     _buildMode = false;
                     _selectedBuildIndex = -1;
                     _controller.HideBuildPreview();
-                    CancelCancelDrag();
+                    StopCancelBrush();
                     CancelSelectionDrag();
                 }
                 else
                 {
-                    CancelDigDrag();
+                    StopDigBrush();
                 }
 
                 SimulationDebug.Log(_digMode ? "Dig mode ON" : "Dig mode OFF");
@@ -115,12 +114,12 @@ namespace PvpRts.Game.Terrain
                     _buildMode = false;
                     _selectedBuildIndex = -1;
                     _controller.HideBuildPreview();
-                    CancelDigDrag();
+                    StopDigBrush();
                     CancelSelectionDrag();
                 }
                 else
                 {
-                    CancelCancelDrag();
+                    StopCancelBrush();
                 }
 
                 SimulationDebug.Log(_cancelMode ? "Cancel mode ON" : "Cancel mode OFF");
@@ -162,8 +161,8 @@ namespace PvpRts.Game.Terrain
                 _buildMode = false;
                 _selectedBuildIndex = -1;
                 _controller.HideBuildPreview();
-                CancelDigDrag();
-                CancelCancelDrag();
+                StopDigBrush();
+                StopCancelBrush();
                 CancelSelectionDrag();
                 _controller.CancelAllDig();
             }
@@ -180,19 +179,19 @@ namespace PvpRts.Game.Terrain
                 _buildMode = false;
                 _selectedBuildIndex = -1;
                 _controller.HideBuildPreview();
-                CancelDigDrag();
-                CancelCancelDrag();
+                StopDigBrush();
+                StopCancelBrush();
                 CancelSelectionDrag();
                 _controller.ClearSelection();
             }
 
             if (_digMode)
             {
-                HandleDigDrag(mouse);
+                HandleDigBrush(mouse);
             }
             else if (_cancelMode)
             {
-                HandleCancelDrag(mouse);
+                HandleCancelBrush(mouse);
             }
             else if (_buildMode)
             {
@@ -202,14 +201,14 @@ namespace PvpRts.Game.Terrain
             {
                 HandleSelectionDrag(mouse);
 
-                if (_draggingDig)
+                if (_brushingDig)
                 {
-                    CancelDigDrag();
+                    StopDigBrush();
                 }
 
-                if (_draggingCancel)
+                if (_brushingCancel)
                 {
-                    CancelCancelDrag();
+                    StopCancelBrush();
                 }
             }
 
@@ -225,8 +224,8 @@ namespace PvpRts.Game.Terrain
             _digMode = false;
             _cancelMode = false;
             _selectedBuildIndex = -1;
-            CancelDigDrag();
-            CancelCancelDrag();
+            StopDigBrush();
+            StopCancelBrush();
             CancelSelectionDrag();
             _controller.HideBuildPreview();
 
@@ -334,7 +333,7 @@ namespace PvpRts.Game.Terrain
                 }
                 else
                 {
-                    _controller.SelectUnitsInRect(
+                    _controller.SelectEntitiesInRect(
                         _selectionStartScreen,
                         _selectionEndScreen);
                     SimulationDebug.Log("Selection box finished");
@@ -354,149 +353,136 @@ namespace PvpRts.Game.Terrain
             SimulationDebug.Log("Selection box cancelled");
         }
 
-        private void HandleDigDrag(Mouse mouse)
+        private void HandleDigBrush(Mouse mouse)
         {
             if (mouse.leftButton.wasPressedThisFrame)
             {
-                BeginDigDrag(mouse);
+                _brushingDig = true;
+                _digBrushCellX = -1;
+                _digBrushCellY = -1;
+                PaintDigCell(mouse);
             }
-            else if (_draggingDig && mouse.leftButton.isPressed)
+            else if (_brushingDig && mouse.leftButton.isPressed)
             {
-                UpdateDigDrag(mouse);
+                PaintDigCell(mouse);
             }
 
-            if (_draggingDig && mouse.leftButton.wasReleasedThisFrame)
+            if (_brushingDig && mouse.leftButton.wasReleasedThisFrame)
             {
-                _digEndScreen = mouse.position.ReadValue();
-                EndDigDrag();
+                _brushingDig = false;
+                _digBrushCellX = -1;
+                _digBrushCellY = -1;
+                SimulationDebug.Log("Dig brush finished");
             }
         }
 
-        private void BeginDigDrag(Mouse mouse)
+        private void PaintDigCell(Mouse mouse)
         {
-            if (!TryGetGroundPoint(mouse, out _digStartWorldPoint))
-            {
-                SimulationDebug.Warn("Dig drag: no terrain cell under cursor");
-                return;
-            }
-
-            _draggingDig = true;
-            _digStartScreen = mouse.position.ReadValue();
-            _digEndScreen = _digStartScreen;
-            _controller.ShowDigDrag(_digStartScreen, _digEndScreen);
-            SimulationDebug.Log("Dig drag started");
-        }
-
-        private void UpdateDigDrag(Mouse mouse)
-        {
-            _digEndScreen = mouse.position.ReadValue();
-            _controller.ShowDigDrag(_digStartScreen, _digEndScreen);
-        }
-
-        private void EndDigDrag()
-        {
-            if (!_draggingDig)
+            if (!TryGetGroundPoint(mouse, out Vector3 point)
+                || !_controller.TryGetCell(point, out int cellX, out int cellY))
             {
                 return;
             }
 
-            bool isClick = (_digEndScreen - _digStartScreen).sqrMagnitude
-                < ClickThresholdSqr;
-            _draggingDig = false;
+            if (cellX == _digBrushCellX && cellY == _digBrushCellY)
+            {
+                return;
+            }
+
+            _digBrushCellX = cellX;
+            _digBrushCellY = cellY;
+
+            if (_controller.Grid == null
+                || !_controller.Grid.IsDiggable(cellX, cellY)
+                || _controller.IsDigDesignated(cellX, cellY))
+            {
+                return;
+            }
+
+            _controller.DesignateDigCell(point);
+        }
+
+        private void StopDigBrush()
+        {
+            if (!_brushingDig)
+            {
+                return;
+            }
+
+            _brushingDig = false;
+            _digBrushCellX = -1;
+            _digBrushCellY = -1;
             _controller.HideDigDrag();
-
-            if (isClick)
-            {
-                int added = _controller.DesignateDigCell(_digStartWorldPoint);
-                SimulationDebug.Log($"Dig click finished: +{added} cell");
-                return;
-            }
-
-            _controller.DesignateDigArea(_digStartScreen, _digEndScreen);
-            SimulationDebug.Log("Dig drag finished");
+            SimulationDebug.Log("Dig brush cancelled");
         }
 
-        private void CancelDigDrag()
-        {
-            if (!_draggingDig)
-            {
-                return;
-            }
-
-            _draggingDig = false;
-            _controller.HideDigDrag();
-            SimulationDebug.Log("Dig drag cancelled");
-        }
-
-        private void HandleCancelDrag(Mouse mouse)
+        private void HandleCancelBrush(Mouse mouse)
         {
             if (mouse.leftButton.wasPressedThisFrame)
             {
-                BeginCancelDrag(mouse);
+                _brushingCancel = true;
+                _cancelBrushCellX = -1;
+                _cancelBrushCellY = -1;
+                PaintCancelCell(mouse);
             }
-            else if (_draggingCancel && mouse.leftButton.isPressed)
+            else if (_brushingCancel && mouse.leftButton.isPressed)
             {
-                UpdateCancelDrag(mouse);
+                PaintCancelCell(mouse);
             }
 
-            if (_draggingCancel && mouse.leftButton.wasReleasedThisFrame)
+            if (_brushingCancel && mouse.leftButton.wasReleasedThisFrame)
             {
-                EndCancelDrag();
+                _brushingCancel = false;
+                _cancelBrushCellX = -1;
+                _cancelBrushCellY = -1;
+                SimulationDebug.Log("Cancel brush finished");
             }
         }
 
-        private void BeginCancelDrag(Mouse mouse)
+        private void PaintCancelCell(Mouse mouse)
         {
-            if (!TryGetGroundPoint(mouse, out _))
-            {
-                SimulationDebug.Warn("Cancel drag: no terrain cell under cursor");
-                return;
-            }
-
-            _draggingCancel = true;
-            _cancelStartScreen = mouse.position.ReadValue();
-            _cancelEndScreen = _cancelStartScreen;
-            _controller.ShowCancelDrag(_cancelStartScreen, _cancelEndScreen);
-            SimulationDebug.Log("Cancel drag started");
-        }
-
-        private void UpdateCancelDrag(Mouse mouse)
-        {
-            _cancelEndScreen = mouse.position.ReadValue();
-            _controller.ShowCancelDrag(_cancelStartScreen, _cancelEndScreen);
-        }
-
-        private void EndCancelDrag()
-        {
-            if (!_draggingCancel)
+            if (!TryGetGroundPoint(mouse, out Vector3 point)
+                || !_controller.TryGetCell(point, out int cellX, out int cellY))
             {
                 return;
             }
 
-            _draggingCancel = false;
-            _controller.CancelDigArea(_cancelStartScreen, _cancelEndScreen);
+            if (cellX == _cancelBrushCellX && cellY == _cancelBrushCellY)
+            {
+                return;
+            }
+
+            _cancelBrushCellX = cellX;
+            _cancelBrushCellY = cellY;
+
+            if (!_controller.IsDigDesignated(cellX, cellY))
+            {
+                return;
+            }
+
+            _controller.CancelDigCell(point);
+        }
+
+        private void StopCancelBrush()
+        {
+            if (!_brushingCancel)
+            {
+                return;
+            }
+
+            _brushingCancel = false;
+            _cancelBrushCellX = -1;
+            _cancelBrushCellY = -1;
             _controller.HideCancelDrag();
-            SimulationDebug.Log("Cancel drag finished");
-        }
-
-        private void CancelCancelDrag()
-        {
-            if (!_draggingCancel)
-            {
-                return;
-            }
-
-            _draggingCancel = false;
-            _controller.HideCancelDrag();
-            SimulationDebug.Log("Cancel drag cancelled");
+            SimulationDebug.Log("Cancel brush cancelled");
         }
 
         private void HandleLeftClick(Mouse mouse)
         {
-            UnitView nearest = FindUnitUnderCursor(mouse);
+            EntityView nearest = FindEntityUnderCursor(mouse);
             if (nearest != null)
             {
-                _controller.SelectUnit(nearest);
+                _controller.SelectEntity(nearest);
             }
             else
             {
@@ -512,15 +498,36 @@ namespace PvpRts.Game.Terrain
                 return;
             }
 
-            UnitView targetUnit = FindUnitUnderCursor(mouse);
-            if (targetUnit != null
+            EntityView target = FindEntityUnderCursor(mouse);
+            if (target is UnitView targetUnit
                 && _controller.IssueAttack(targetUnit.UnitId))
             {
                 return;
             }
 
+            if (target is BuildingView targetBuilding)
+            {
+                if (targetBuilding.OwnerPlayer != _controller.ActiveOwnerPlayer)
+                {
+                    if (_controller.IssueAttack(targetBuilding.BuildingId))
+                    {
+                        return;
+                    }
+                }
+                else if (_controller.TryAssignBuildingToSelectedWorkers(
+                             targetBuilding.BuildingId))
+                {
+                    return;
+                }
+            }
+
             if (TryGetGroundPoint(mouse, out Vector3 point))
             {
+                if (_controller.TryAssignBuildingAtPoint(point))
+                {
+                    return;
+                }
+
                 if (_controller.TryIssueAttackOnBuilding(point))
                 {
                     return;
@@ -539,16 +546,16 @@ namespace PvpRts.Game.Terrain
             }
         }
 
-        private UnitView FindUnitUnderCursor(Mouse mouse)
+        private EntityView FindEntityUnderCursor(Mouse mouse)
         {
             Ray ray = _camera.ScreenPointToRay(mouse.position.ReadValue());
             RaycastHit[] hits = Physics.RaycastAll(ray, 5000f);
-            UnitView nearest = null;
+            EntityView nearest = null;
             float nearestDistance = float.MaxValue;
 
             for (int i = 0; i < hits.Length; i++)
             {
-                UnitView view = hits[i].collider.GetComponentInParent<UnitView>();
+                EntityView view = hits[i].collider.GetComponentInParent<EntityView>();
                 if (view != null && hits[i].distance < nearestDistance)
                 {
                     nearest = view;

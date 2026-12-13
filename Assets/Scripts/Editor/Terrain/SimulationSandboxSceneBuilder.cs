@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 
 namespace PvpRts.Editor.Terrain
 {
@@ -30,6 +31,10 @@ namespace PvpRts.Editor.Terrain
             "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfBarracks.asset";
         private const string EconomySettingsPath =
             "Assets/Data/Economy/SO_Economy.asset";
+        private const string RuntimeThemePath =
+            "Assets/UI/UnityDefaultRuntimeTheme.tss";
+        private const string PanelSettingsPath =
+            "Assets/UI/SO_SimulationPanelSettings.asset";
 
         [MenuItem("Tools/PvpRts/Rebuild Simulation Sandbox Scene")]
         public static void RebuildFromMenu()
@@ -76,6 +81,12 @@ namespace PvpRts.Editor.Terrain
                 EnsureBarracksDefinition(),
                 EnsureEconomySettings());
 
+            var hudObject = new GameObject("Simulation HUD");
+            var document = hudObject.AddComponent<UIDocument>();
+            document.panelSettings = EnsurePanelSettings();
+            var hud = hudObject.AddComponent<SimulationHud>();
+            hud.Configure(controller);
+
             Vector3 focus = controller.GetFirstSpawnWorldPosition();
             float size = 35f;
             Vector3 cameraPosition = focus + new Vector3(35f, 55f, -35f);
@@ -114,6 +125,34 @@ namespace PvpRts.Editor.Terrain
                 view.orthographic = true;
                 view.Repaint();
             }
+        }
+
+        private static PanelSettings EnsurePanelSettings()
+        {
+            PanelSettings settings =
+                AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath);
+            if (settings == null)
+            {
+                settings = ScriptableObject.CreateInstance<PanelSettings>();
+                EnsureFolder("Assets/UI");
+                AssetDatabase.CreateAsset(settings, PanelSettingsPath);
+            }
+
+            ThemeStyleSheet theme =
+                AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(RuntimeThemePath);
+            if (theme == null)
+            {
+                Debug.LogError($"Runtime theme '{RuntimeThemePath}' not found.");
+            }
+
+            settings.themeStyleSheet = theme;
+            settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            settings.referenceResolution = new Vector2Int(1920, 1080);
+            settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            settings.match = 0.5f;
+            EditorUtility.SetDirty(settings);
+            AssetDatabase.SaveAssets();
+            return settings;
         }
 
         private static Material EnsureMaterial()

@@ -1,0 +1,530 @@
+using System;
+using PvpRts.Core.Economy;
+using PvpRts.Core.Sim;
+using PvpRts.Core.Terrain;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace PvpRts.Game.Terrain
+{
+    /// <summary>
+    /// Основной HUD песочницы: ресурсы, таймер, миникарта и панель выбранной сущности.
+    /// </summary>
+    [RequireComponent(typeof(UIDocument))]
+    public sealed class SimulationHud : MonoBehaviour
+    {
+        [SerializeField] private SimulationSandboxController _controller;
+
+        private Label _goldLabel;
+        private Label _metalLabel;
+        private Label _unitsLabel;
+        private Label _timerLabel;
+        private VisualElement _minimap;
+        private VisualElement _detailsPanel;
+        private Label _detailsTitle;
+        private Label _detailsRole;
+        private Label _detailsHp;
+        private Label _detailsExtra;
+        private VisualElement _hpFill;
+
+        private Texture2D _minimapTexture;
+        private Color32[] _minimapPixels;
+        private float _minimapTimer;
+        private float _detailsTimer;
+        private EntityView _lastSelection;
+        private int _lastGold = -1;
+        private int _lastMetal = -1;
+        private int _lastUnits = -1;
+        private int _lastCap = -1;
+        private int _lastSecond = -1;
+        private Font _font;
+
+        public void Configure(SimulationSandboxController controller)
+        {
+            _controller = controller;
+        }
+
+        private void Start()
+        {
+            if (_controller == null)
+            {
+                return;
+            }
+
+            BuildUi();
+            InitializeMinimap();
+            UpdateResources();
+            UpdateTimer();
+        }
+
+        private void OnDestroy()
+        {
+            if (_minimapTexture != null)
+            {
+                Destroy(_minimapTexture);
+            }
+        }
+
+        private void Update()
+        {
+            if (_controller == null || _controller.World == null)
+            {
+                return;
+            }
+
+            UpdateResources();
+            UpdateTimer();
+
+            _minimapTimer -= Time.deltaTime;
+            if (_minimapTimer <= 0f)
+            {
+                _minimapTimer = 0.2f;
+                UpdateMinimap();
+            }
+
+            _detailsTimer -= Time.deltaTime;
+            if (_detailsTimer <= 0f
+                || _lastSelection != _controller.SelectedView)
+            {
+                _detailsTimer = 0.1f;
+                UpdateDetails();
+            }
+        }
+
+        private void BuildUi()
+        {
+            VisualElement root = GetComponent<UIDocument>().rootVisualElement;
+            root.Clear();
+            root.style.flexGrow = 1f;
+            root.pickingMode = PickingMode.Ignore;
+
+            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (_font != null)
+            {
+                root.style.unityFont = _font;
+            }
+
+            var topBar = new VisualElement();
+            topBar.pickingMode = PickingMode.Ignore;
+            topBar.style.position = Position.Absolute;
+            topBar.style.left = 0f;
+            topBar.style.right = 0f;
+            topBar.style.top = 0f;
+            topBar.style.height = 48f;
+            topBar.style.flexDirection = FlexDirection.Row;
+            topBar.style.alignItems = Align.Center;
+            topBar.style.paddingLeft = 16f;
+            topBar.style.paddingRight = 16f;
+            topBar.style.backgroundColor = new Color(0.09f, 0.086f, 0.078f, 0.92f);
+            topBar.style.borderBottomWidth = 1f;
+            topBar.style.borderBottomColor = new Color(0.35f, 0.3f, 0.22f, 1f);
+            root.Add(topBar);
+
+            _goldLabel = CreateTopLabel(topBar, "Gold: 0", new Color32(232, 198, 95, 255));
+            _metalLabel = CreateTopLabel(topBar, "Metal: 0", new Color32(178, 195, 205, 255));
+            _unitsLabel = CreateTopLabel(topBar, "Units: 0/100", new Color32(225, 210, 180, 255));
+
+            var spacer = new VisualElement();
+            spacer.pickingMode = PickingMode.Ignore;
+            spacer.style.flexGrow = 1f;
+            topBar.Add(spacer);
+
+            _timerLabel = new Label("00:00");
+            _timerLabel.pickingMode = PickingMode.Ignore;
+            _timerLabel.style.fontSize = 22f;
+            _timerLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
+            _timerLabel.style.color = new StyleColor(new Color32(235, 225, 205, 255));
+            _timerLabel.style.unityFont = _font;
+            topBar.Add(_timerLabel);
+
+            _minimap = new VisualElement();
+            _minimap.pickingMode = PickingMode.Ignore;
+            _minimap.style.position = Position.Absolute;
+            _minimap.style.left = 16f;
+            _minimap.style.bottom = 16f;
+            _minimap.style.width = 220f;
+            _minimap.style.height = 220f;
+            _minimap.style.backgroundColor = new Color(0.05f, 0.05f, 0.06f, 0.95f);
+            _minimap.style.borderLeftWidth = 2f;
+            _minimap.style.borderRightWidth = 2f;
+            _minimap.style.borderTopWidth = 2f;
+            _minimap.style.borderBottomWidth = 2f;
+            _minimap.style.borderLeftColor = new StyleColor(new Color32(176, 141, 87, 255));
+            _minimap.style.borderRightColor = new StyleColor(new Color32(176, 141, 87, 255));
+            _minimap.style.borderTopColor = new StyleColor(new Color32(176, 141, 87, 255));
+            _minimap.style.borderBottomColor = new StyleColor(new Color32(176, 141, 87, 255));
+            root.Add(_minimap);
+
+            _detailsPanel = new VisualElement();
+            _detailsPanel.pickingMode = PickingMode.Ignore;
+            _detailsPanel.style.position = Position.Absolute;
+            _detailsPanel.style.right = 16f;
+            _detailsPanel.style.bottom = 16f;
+            _detailsPanel.style.width = 380f;
+            _detailsPanel.style.minHeight = 280f;
+            _detailsPanel.style.paddingLeft = 14f;
+            _detailsPanel.style.paddingRight = 14f;
+            _detailsPanel.style.paddingTop = 12f;
+            _detailsPanel.style.paddingBottom = 12f;
+            _detailsPanel.style.backgroundColor = new Color(0.09f, 0.086f, 0.078f, 0.95f);
+            _detailsPanel.style.borderLeftWidth = 2f;
+            _detailsPanel.style.borderRightWidth = 2f;
+            _detailsPanel.style.borderTopWidth = 2f;
+            _detailsPanel.style.borderBottomWidth = 2f;
+            _detailsPanel.style.borderLeftColor = new StyleColor(new Color32(176, 141, 87, 255));
+            _detailsPanel.style.borderRightColor = new StyleColor(new Color32(176, 141, 87, 255));
+            _detailsPanel.style.borderTopColor = new StyleColor(new Color32(176, 141, 87, 255));
+            _detailsPanel.style.borderBottomColor = new StyleColor(new Color32(176, 141, 87, 255));
+            _detailsPanel.style.display = DisplayStyle.None;
+            root.Add(_detailsPanel);
+
+            _detailsTitle = new Label();
+            _detailsTitle.pickingMode = PickingMode.Ignore;
+            _detailsTitle.style.fontSize = 21f;
+            _detailsTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
+            _detailsTitle.style.color = new StyleColor(new Color32(235, 220, 190, 255));
+            _detailsTitle.style.unityFont = _font;
+            _detailsPanel.Add(_detailsTitle);
+
+            _detailsRole = new Label();
+            _detailsRole.pickingMode = PickingMode.Ignore;
+            _detailsRole.style.fontSize = 13f;
+            _detailsRole.style.color = new StyleColor(new Color32(176, 141, 87, 255));
+            _detailsRole.style.unityFont = _font;
+            _detailsRole.style.marginBottom = 8f;
+            _detailsPanel.Add(_detailsRole);
+
+            _detailsHp = new Label();
+            _detailsHp.pickingMode = PickingMode.Ignore;
+            _detailsHp.style.fontSize = 13f;
+            _detailsHp.style.color = new StyleColor(new Color32(220, 220, 220, 255));
+            _detailsHp.style.unityFont = _font;
+            _detailsPanel.Add(_detailsHp);
+
+            var hpBackground = new VisualElement();
+            hpBackground.pickingMode = PickingMode.Ignore;
+            hpBackground.style.height = 10f;
+            hpBackground.style.marginTop = 4f;
+            hpBackground.style.marginBottom = 10f;
+            hpBackground.style.backgroundColor = new Color(0.18f, 0.17f, 0.15f, 1f);
+            _detailsPanel.Add(hpBackground);
+
+            _hpFill = new VisualElement();
+            _hpFill.pickingMode = PickingMode.Ignore;
+            _hpFill.style.height = 10f;
+            _hpFill.style.width = Length.Percent(100f);
+            _hpFill.style.backgroundColor = new StyleColor(new Color32(90, 190, 90, 255));
+            hpBackground.Add(_hpFill);
+
+            _detailsExtra = new Label();
+            _detailsExtra.pickingMode = PickingMode.Ignore;
+            _detailsExtra.style.fontSize = 13f;
+            _detailsExtra.style.whiteSpace = WhiteSpace.Normal;
+            _detailsExtra.style.color = new StyleColor(new Color32(205, 205, 205, 255));
+            _detailsExtra.style.unityFont = _font;
+            _detailsPanel.Add(_detailsExtra);
+        }
+
+        private Label CreateTopLabel(
+            VisualElement parent,
+            string text,
+            Color32 color)
+        {
+            var label = new Label(text);
+            label.pickingMode = PickingMode.Ignore;
+            label.style.fontSize = 18f;
+            label.style.unityFontStyleAndWeight = FontStyle.Bold;
+            label.style.color = new StyleColor(color);
+            label.style.unityFont = _font;
+            label.style.marginRight = 24f;
+            parent.Add(label);
+            return label;
+        }
+
+        private void InitializeMinimap()
+        {
+            TerrainGrid grid = _controller.Grid;
+            if (grid == null)
+            {
+                return;
+            }
+
+            _minimapTexture = new Texture2D(
+                grid.Width,
+                grid.Height,
+                TextureFormat.RGBA32,
+                false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.DontSave
+            };
+            _minimapPixels = new Color32[grid.Width * grid.Height];
+            _minimap.style.backgroundImage = new StyleBackground(_minimapTexture);
+            UpdateMinimap();
+        }
+
+        private void UpdateResources()
+        {
+            World world = _controller.World;
+            if (world == null)
+            {
+                return;
+            }
+
+            int gold = world.GetResource(_controller.ActiveOwnerPlayer, ResourceType.Gold);
+            int metal = world.GetResource(_controller.ActiveOwnerPlayer, ResourceType.Metal);
+            int units = world.CountUnits(_controller.ActiveOwnerPlayer);
+            int cap = 100;
+
+            if (gold != _lastGold)
+            {
+                _lastGold = gold;
+                _goldLabel.text = $"Gold: {gold}";
+            }
+
+            if (metal != _lastMetal)
+            {
+                _lastMetal = metal;
+                _metalLabel.text = $"Metal: {metal}";
+            }
+
+            if (units != _lastUnits || cap != _lastCap)
+            {
+                _lastUnits = units;
+                _lastCap = cap;
+                _unitsLabel.text = $"Units: {units}/{cap}";
+            }
+        }
+
+        private void UpdateTimer()
+        {
+            World world = _controller.World;
+            if (world == null)
+            {
+                return;
+            }
+
+            int second = Mathf.FloorToInt(world.Tick * SimulationTime.TickSeconds);
+            if (second == _lastSecond)
+            {
+                return;
+            }
+
+            _lastSecond = second;
+            int minutes = second / 60;
+            int seconds = second % 60;
+            _timerLabel.text = $"{minutes:00}:{seconds:00}";
+        }
+
+        private void UpdateMinimap()
+        {
+            TerrainGrid grid = _controller.Grid;
+            World world = _controller.World;
+            if (grid == null
+                || world == null
+                || _minimapTexture == null
+                || _minimapPixels == null)
+            {
+                return;
+            }
+
+            for (int y = 0; y < grid.Height; y++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    _minimapPixels[y * grid.Width + x] =
+                        GetTerrainColor(grid.GetCell(x, y));
+                }
+            }
+
+            ReadOnlySpan<BuildingState> buildings = world.Buildings;
+            for (int i = 0; i < buildings.Length; i++)
+            {
+                BuildingState building = buildings[i];
+                if (!building.IsAlive)
+                {
+                    continue;
+                }
+
+                Color32 color = GetOwnerColor(building.OwnerPlayer);
+                DrawMinimapRect(
+                    grid,
+                    building.CellX - 1,
+                    building.CellY - 1,
+                    3,
+                    3,
+                    color);
+            }
+
+            ReadOnlySpan<UnitState> units = world.Units;
+            for (int i = 0; i < units.Length; i++)
+            {
+                UnitState unit = units[i];
+                if (!unit.IsAlive)
+                {
+                    continue;
+                }
+
+                DrawMinimapRect(
+                    grid,
+                    unit.CellX,
+                    unit.CellY,
+                    2,
+                    2,
+                    GetOwnerColor(unit.OwnerPlayer));
+            }
+
+            _minimapTexture.SetPixels32(_minimapPixels);
+            _minimapTexture.Apply(false);
+        }
+
+        private void DrawMinimapRect(
+            TerrainGrid grid,
+            int cellX,
+            int cellY,
+            int width,
+            int height,
+            Color32 color)
+        {
+            for (int y = 0; y < height; y++)
+            {
+                int py = cellY + y;
+                if (py < 0 || py >= grid.Height)
+                {
+                    continue;
+                }
+
+                for (int x = 0; x < width; x++)
+                {
+                    int px = cellX + x;
+                    if (px < 0 || px >= grid.Width)
+                    {
+                        continue;
+                    }
+
+                    _minimapPixels[py * grid.Width + px] = color;
+                }
+            }
+        }
+
+        private static Color32 GetOwnerColor(int player)
+        {
+            Color color = TerrainPreviewPalette.GetSpawnColor(player);
+            return color;
+        }
+
+        private static Color32 GetTerrainColor(TerrainCellType type)
+        {
+            switch (type)
+            {
+                case TerrainCellType.Earth:
+                    return new Color32(82, 65, 48, 255);
+                case TerrainCellType.GoldVein:
+                    return new Color32(201, 162, 39, 255);
+                case TerrainCellType.MetalVein:
+                    return new Color32(138, 153, 165, 255);
+                case TerrainCellType.Bedrock:
+                    return new Color32(23, 22, 20, 255);
+                default:
+                    return new Color32(45, 43, 39, 255);
+            }
+        }
+
+        private void UpdateDetails()
+        {
+            EntityView view = _controller.SelectedView;
+            _lastSelection = view;
+            if (view == null)
+            {
+                _detailsPanel.style.display = DisplayStyle.None;
+                return;
+            }
+
+            _detailsPanel.style.display = DisplayStyle.Flex;
+            _detailsTitle.text = view.DisplayName;
+            _detailsRole.text = view.RoleLabel;
+
+            if (view is UnitView unitView)
+            {
+                UpdateUnitDetails(unitView);
+            }
+            else if (view is BuildingView buildingView)
+            {
+                UpdateBuildingDetails(buildingView);
+            }
+        }
+
+        private void UpdateUnitDetails(UnitView view)
+        {
+            if (!_controller.World.TryGetUnit(view.UnitId, out UnitState unit))
+            {
+                _detailsPanel.style.display = DisplayStyle.None;
+                return;
+            }
+
+            SetHealth(unit.Health, unit.MaxHealth);
+            UnitDefinition definition = _controller.GetUnitDefinition(view.UnitId);
+            string extra;
+            if (view is WorkerUnitView)
+            {
+                extra =
+                    $"Activity: {unit.Activity}\n"
+                    + $"Cargo: {unit.CargoAmount}/{definition.CargoCapacity} {unit.CargoType}";
+            }
+            else
+            {
+                extra =
+                    $"Damage: {definition.AttackDamage}  Range: {definition.AttackRangeCells}\n"
+                    + $"Cooldown: {definition.AttackCooldownSeconds:0.0}s";
+            }
+
+            _detailsExtra.text = extra;
+        }
+
+        private void UpdateBuildingDetails(BuildingView view)
+        {
+            if (!_controller.World.TryGetBuilding(
+                    view.BuildingId,
+                    out BuildingState building))
+            {
+                _detailsPanel.style.display = DisplayStyle.None;
+                return;
+            }
+
+            SetHealth(building.Health, building.MaxHealth);
+            string extra = building.IsConstructed
+                ? "Constructed"
+                : $"Building: {building.ConstructionProgress * 100f:0}%";
+
+            if (building.ProductionUnitDefinitionIndex >= 0)
+            {
+                extra +=
+                    $"\nProduction: {building.ProductionProgress * 100f:0}%"
+                    + $" ({building.ProductionQueued} queued)";
+            }
+
+            if (building.Type == BuildingType.Refinery)
+            {
+                extra +=
+                    $"\nBuffer: {building.BufferGold} gold, {building.BufferMetal} metal";
+            }
+
+            _detailsExtra.text = extra;
+        }
+
+        private void SetHealth(float health, float maxHealth)
+        {
+            float ratio = maxHealth > 0f
+                ? Mathf.Clamp01(health / maxHealth)
+                : 0f;
+            _detailsHp.text = $"HP: {health:0}/{maxHealth:0}";
+            _hpFill.style.width = Length.Percent(ratio * 100f);
+            _hpFill.style.backgroundColor = ratio > 0.6f
+                ? new StyleColor(new Color32(90, 190, 90, 255))
+                : ratio > 0.3f
+                    ? new StyleColor(new Color32(220, 180, 70, 255))
+                    : new StyleColor(new Color32(200, 70, 60, 255));
+        }
+    }
+}
