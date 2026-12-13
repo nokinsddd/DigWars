@@ -281,6 +281,17 @@ namespace PvpRts.Game.Terrain
             _minimap.style.borderBottomColor = new StyleColor(new Color32(176, 141, 87, 255));
             root.Add(_minimap);
 
+            var mapTitle = new Label("TACTICAL MAP");
+            mapTitle.pickingMode = PickingMode.Ignore;
+            mapTitle.style.position = Position.Absolute;
+            mapTitle.style.left = 6f;
+            mapTitle.style.top = 2f;
+            mapTitle.style.fontSize = 10f;
+            mapTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
+            mapTitle.style.color = new StyleColor(new Color32(176, 141, 87, 220));
+            ApplyFont(mapTitle);
+            _minimap.Add(mapTitle);
+
             _detailsPanel = new VisualElement();
             _detailsPanel.pickingMode = PickingMode.Position;
             _detailsPanel.style.position = Position.Absolute;
@@ -690,11 +701,13 @@ namespace PvpRts.Game.Terrain
 
             _matchHint = new Label();
             _matchHint.pickingMode = PickingMode.Ignore;
-            _matchHint.style.fontSize = 14f;
+            _matchHint.style.fontSize = 13f;
+            _matchHint.style.whiteSpace = WhiteSpace.Normal;
             _matchHint.style.color = new StyleColor(new Color32(160, 154, 142, 255));
             _matchHint.style.unityTextAlign = TextAnchor.MiddleCenter;
             _matchHint.style.marginTop = 16f;
-            _matchHint.text = "Destroy the enemy main base. Mine, build and tunnel with X.";
+            _matchHint.text =
+                "Destroy the enemy base. LMB select · RMB order · X dig · B build · P pipes · 1-6 produce.";
             ApplyFont(_matchHint);
             box.Add(_matchHint);
         }
@@ -1451,7 +1464,7 @@ namespace PvpRts.Game.Terrain
             if (building.Type == BuildingType.MainBase)
             {
                 _actionBuildingType = BuildingType.MainBase;
-                _trainButton.text = "Train Worker (50g)";
+                _trainButton.text = "Train Worker (50g) [1]";
                 _trainButton.style.display = DisplayStyle.Flex;
             }
             else if (building.Type == BuildingType.Barracks)
