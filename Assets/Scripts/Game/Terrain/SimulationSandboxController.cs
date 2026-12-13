@@ -615,6 +615,108 @@ namespace PvpRts.Game.Terrain
             return true;
         }
 
+        public bool TryAssignSelectedToTask(Vector3 worldPoint)
+        {
+            if (_selectedViews.Count == 0
+                || !TryGetCell(worldPoint, out int cellX, out int cellY))
+            {
+                return false;
+            }
+
+            if (TryGetFoundationAtCell(cellX, cellY, out BuildingState building))
+            {
+                int assigned = AssignSelectedWorkersToBuild(building);
+                SimulationDebug.Log(
+                    $"BUILD task {building.Id.Index}: {assigned} selected worker(s) assigned");
+                return true;
+            }
+
+            if (_designationSystem.IsDesignated(cellX, cellY))
+            {
+                int assigned = AssignSelectedWorkersToDig(cellX, cellY);
+                SimulationDebug.Log(
+                    $"DIG task ({cellX}, {cellY}): {assigned} selected worker(s) assigned");
+                return true;
+            }
+
+            return false;
+        }
+
+        private bool TryGetFoundationAtCell(
+            int cellX,
+            int cellY,
+            out BuildingState building)
+        {
+            for (int i = 0; i < World.BuildingCount; i++)
+            {
+                BuildingState candidate = World.GetBuildingAt(i);
+                if (candidate.CellX == cellX
+                    && candidate.CellY == cellY
+                    && !candidate.IsConstructed)
+                {
+                    building = candidate;
+                    return true;
+                }
+            }
+
+            building = default;
+            return false;
+        }
+
+        private int AssignSelectedWorkersToBuild(BuildingState building)
+        {
+            int assigned = 0;
+            for (int i = 0; i < _selectedViews.Count; i++)
+            {
+                UnitView view = _selectedViews[i];
+                if (view == null
+                    || view.OwnerPlayer != building.OwnerPlayer
+                    || !World.TryGetUnit(view.UnitId, out UnitState unit)
+                    || !unit.IsAlive
+                    || unit.Type != UnitType.Worker)
+                {
+                    continue;
+                }
+
+                ref UnitState unitRef = ref World.GetUnitRef(view.UnitId);
+                unitRef.Order = new UnitOrder(
+                    UnitOrderType.Build,
+                    building.CellX,
+                    building.CellY,
+                    building.Id);
+                unitRef.IsHauling = false;
+                unitRef.TargetCellX = building.CellX;
+                unitRef.TargetCellY = building.CellY;
+                assigned++;
+            }
+
+            return assigned;
+        }
+
+        private int AssignSelectedWorkersToDig(int cellX, int cellY)
+        {
+            int assigned = 0;
+            for (int i = 0; i < _selectedViews.Count; i++)
+            {
+                UnitView view = _selectedViews[i];
+                if (view == null)
+                {
+                    continue;
+                }
+
+                if (_designationSystem.TryAssignUnit(
+                        World,
+                        view.UnitId,
+                        cellX,
+                        cellY))
+                {
+                    assigned++;
+                }
+            }
+
+            return assigned;
+        }
+
         private BuildingDefinitionAsset GetBuildableDefinition(BuildingType type)
         {
             return type == BuildingType.Barracks ? _barracksDefinition : null;

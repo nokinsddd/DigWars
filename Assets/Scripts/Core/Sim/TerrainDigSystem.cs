@@ -16,6 +16,7 @@ namespace PvpRts.Core.Sim
         private readonly UnitDefinitionCatalog _catalog;
         private readonly ResourceYield _yield;
         private readonly UnitPathStore _paths;
+        private readonly float[] _digProgressByCell;
 
         public UnitPathStore Paths
         {
@@ -51,6 +52,7 @@ namespace PvpRts.Core.Sim
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _yield = resourceYield ?? throw new ArgumentNullException(nameof(resourceYield));
             _paths = paths ?? new UnitPathStore();
+            _digProgressByCell = new float[grid.CellCount];
         }
 
         public void Tick(World world)
@@ -97,7 +99,7 @@ namespace PvpRts.Core.Sim
 
                 if (world.GetUnitRef(snapshot.Id).Activity == UnitActivity.Digging)
                 {
-                    AdvanceDigging(world, snapshot.Id, path);
+                    AdvanceDigging(world, snapshot.Id);
                 }
             }
         }
@@ -187,7 +189,7 @@ namespace PvpRts.Core.Sim
             UnitPathHelper.UpdateWorldPosition(ref unit, _grid, path);
         }
 
-        private void AdvanceDigging(World world, EntityId id, List<TerrainPathStep> path)
+        private void AdvanceDigging(World world, EntityId id)
         {
             ref UnitState unit = ref world.GetUnitRef(id);
             UnitDefinition definition = _catalog.Get(unit.DefinitionIndex);
@@ -200,7 +202,7 @@ namespace PvpRts.Core.Sim
 
             int digX = unit.DigCellX;
             int digY = unit.DigCellY;
-            if (!_grid.InBounds(digX, digY))
+            if (!_grid.InBounds(digX, digY) || !_grid.IsDiggable(digX, digY))
             {
                 Reset(ref unit, id);
                 return;
@@ -219,15 +221,18 @@ namespace PvpRts.Core.Sim
                 }
             }
 
-            unit.DigProgress += SimulationTime.TickSeconds / definition.DigSeconds;
-            if (unit.DigProgress < 1f)
+            int cell = _grid.IndexOf(digX, digY);
+            float progress = _digProgressByCell[cell]
+                + SimulationTime.TickSeconds / definition.DigSeconds;
+            unit.DigProgress = progress;
+            if (progress < 1f)
             {
+                _digProgressByCell[cell] = progress;
                 return;
             }
 
+            _digProgressByCell[cell] = 0f;
             unit.DigProgress = 0f;
-            bool wasTunneling = unit.IsTunneling;
-            unit.IsTunneling = false;
 
             if (_grid.TryDig(digX, digY, out TerrainCellType dugCell))
             {
@@ -241,21 +246,46 @@ namespace PvpRts.Core.Sim
                 world.Events.Publish(SimEvent.CellDug(unit.Id, digX, digY, dugCell));
             }
 
-            if (wasTunneling && unit.PathIndex + 1 < path.Count)
-            {
-                unit.PathIndex++;
-                TerrainPathStep step = path[unit.PathIndex];
-                unit.CellX = step.X;
-                unit.CellY = step.Y;
-                unit.MoveProgress = 0f;
-                unit.Activity = UnitActivity.MovingToDig;
-                unit.DigCellX = -1;
-                unit.DigCellY = -1;
-                UnitPathHelper.UpdateWorldPosition(ref unit, _grid, path);
-                return;
-            }
+            CompleteDiggers(world, digX, digY);
+        }
 
-            Reset(ref unit, id);
+        private void CompleteDiggers(World world, int cellX, int cellY)
+        {
+            ReadOnlySpan<UnitState> units = world.Units;
+            for (int i = 0; i < units.Length; i++)
+            {
+                UnitState unit = units[i];
+                if (!unit.IsAlive
+                    || unit.Order.Type != UnitOrderType.Dig
+                    || unit.DigCellX != cellX
+                    || unit.DigCellY != cellY)
+                {
+                    continue;
+                }
+
+                ref UnitState unitRef = ref world.GetUnitRef(unit.Id);
+                if (unit.IsTunneling)
+                {
+                    List<TerrainPathStep> path = _paths.GetPath(unit.Id);
+                    if (unit.PathIndex + 1 < path.Count)
+                    {
+                        unitRef.PathIndex++;
+                        TerrainPathStep step = path[unitRef.PathIndex];
+                        unitRef.CellX = step.X;
+                        unitRef.CellY = step.Y;
+                        unitRef.MoveProgress = 0f;
+                        unitRef.Activity = UnitActivity.MovingToDig;
+                        unitRef.DigProgress = 0f;
+                        unitRef.IsTunneling = false;
+                        unitRef.DigCellX = -1;
+                        unitRef.DigCellY = -1;
+                        UnitPathHelper.UpdateWorldPosition(ref unitRef, _grid, path);
+                        continue;
+                    }
+                }
+
+                Reset(ref unitRef, unit.Id);
+            }
         }
 
         private void Reset(ref UnitState unit, EntityId id)

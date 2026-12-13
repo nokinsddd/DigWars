@@ -122,6 +122,54 @@ namespace PvpRts.Tests.EditMode.Sim
                 out _));
         }
         [Test]
+        public void WorkerBuildSystem_TwoWorkersBuildFaster()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var catalog = SimTestData.BuildingCatalog();
+            var factory = new BuildingFactory(catalog);
+            var construction = new ConstructionSystem(grid, catalog, factory);
+            world.AddResource(0, ResourceType.Gold, 200);
+            world.AddResource(0, ResourceType.Metal, 100);
+
+            EntityId first = world.CreateUnit(SimTestData.WorkerState(cellX: 4, cellY: 5));
+            EntityId second = world.CreateUnit(SimTestData.WorkerState(cellX: 6, cellY: 5));
+            Assert.IsTrue(construction.TryPlaceBuilding(
+                world,
+                SimTestData.BarracksId,
+                0,
+                5,
+                5,
+                out EntityId buildingId));
+
+            world.GetUnitRef(first).Order = new UnitOrder(
+                UnitOrderType.Build,
+                5,
+                5,
+                buildingId);
+            world.GetUnitRef(second).Order = new UnitOrder(
+                UnitOrderType.Build,
+                5,
+                5,
+                buildingId);
+
+            var buildSystem = new WorkerBuildSystem(
+                grid,
+                new TerrainPathfinder(grid),
+                SimTestData.WorkerCatalog(),
+                catalog);
+
+            for (int i = 0; i < 160; i++)
+            {
+                buildSystem.Tick(world);
+            }
+
+            Assert.IsTrue(world.GetBuildingRef(buildingId).IsConstructed);
+            Assert.IsFalse(world.GetUnitRef(first).Order.HasOrder);
+            Assert.IsFalse(world.GetUnitRef(second).Order.HasOrder);
+        }
+
+        [Test]
         public void CanPlaceBuilding_ValidCell_DoesNotSpendResources()
         {
             var grid = new TerrainGrid(16, 16, 4f, 8);

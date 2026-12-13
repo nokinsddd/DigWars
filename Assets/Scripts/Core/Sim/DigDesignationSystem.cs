@@ -20,11 +20,10 @@ namespace PvpRts.Core.Sim
         private readonly bool[] _designated;
         private readonly int[] _ownerByCell;
         private readonly int[] _listIndexByCell;
+        private readonly int[] _diggerCountByCell;
         private readonly List<int> _designatedCells = new List<int>();
-        private readonly EntityId[] _unitByCell;
         private readonly List<int> _attemptedCells = new List<int>(MaxAssignAttempts);
         private readonly List<TerrainPathStep> _scratchPath = new List<TerrainPathStep>(64);
-        private int[] _cellByEntity;
         private int _version;
 
         public int DesignationCount
@@ -35,6 +34,73 @@ namespace PvpRts.Core.Sim
         public int Version
         {
             get { return _version; }
+        }
+
+        public bool IsDesignated(int cellX, int cellY)
+        {
+            if (!_grid.InBounds(cellX, cellY))
+            {
+                return false;
+            }
+
+            return _designated[_grid.IndexOf(cellX, cellY)];
+        }
+
+        public int GetDiggerCount(int cellX, int cellY)
+        {
+            if (!_grid.InBounds(cellX, cellY))
+            {
+                return 0;
+            }
+
+            return _diggerCountByCell[_grid.IndexOf(cellX, cellY)];
+        }
+
+        public bool TryAssignUnit(
+            World world,
+            EntityId unitId,
+            int cellX,
+            int cellY)
+        {
+            if (world == null)
+            {
+                throw new ArgumentNullException(nameof(world));
+            }
+
+            if (!world.TryGetUnit(unitId, out UnitState unit)
+                || !unit.IsAlive
+                || unit.Type != UnitType.Worker
+                || !_grid.InBounds(cellX, cellY))
+            {
+                return false;
+            }
+
+            int cell = _grid.IndexOf(cellX, cellY);
+            if (!_designated[cell] || _ownerByCell[cell] != unit.OwnerPlayer)
+            {
+                return false;
+            }
+
+            if (unit.Order.Type == UnitOrderType.Dig
+                && unit.Order.CellX == cellX
+                && unit.Order.CellY == cellY)
+            {
+                return true;
+            }
+
+            ref UnitState unitRef = ref world.GetUnitRef(unitId);
+            unitRef.Order = new UnitOrder(UnitOrderType.Dig, cellX, cellY);
+            unitRef.Activity = UnitActivity.Idle;
+            unitRef.TargetCellX = cellX;
+            unitRef.TargetCellY = cellY;
+            unitRef.PathIndex = 0;
+            unitRef.MoveProgress = 0f;
+            unitRef.DigProgress = 0f;
+            unitRef.IsTunneling = false;
+            unitRef.DigCellX = -1;
+            unitRef.DigCellY = -1;
+            unitRef.IsHauling = false;
+            return true;
         }
 
         public DigDesignationSystem(
@@ -51,23 +117,12 @@ namespace PvpRts.Core.Sim
             _designated = new bool[grid.CellCount];
             _ownerByCell = new int[grid.CellCount];
             _listIndexByCell = new int[grid.CellCount];
-            _unitByCell = new EntityId[grid.CellCount];
-            _cellByEntity = new int[256];
+            _diggerCountByCell = new int[grid.CellCount];
 
             for (int i = 0; i < _ownerByCell.Length; i++)
             {
                 _ownerByCell[i] = -1;
                 _listIndexByCell[i] = -1;
-            }
-
-            for (int i = 0; i < _unitByCell.Length; i++)
-            {
-                _unitByCell[i] = EntityId.Invalid;
-            }
-
-            for (int i = 0; i < _cellByEntity.Length; i++)
-            {
-                _cellByEntity[i] = -1;
             }
         }
 
@@ -258,7 +313,8 @@ namespace PvpRts.Core.Sim
             for (int i = 0; i < _designatedCells.Count; i++)
             {
                 int cell = _designatedCells[i];
-                if (_ownerByCell[cell] != unit.OwnerPlayer || _unitByCell[cell].IsValid)
+                if (_ownerByCell[cell] != unit.OwnerPlayer
+                    || _diggerCountByCell[cell] > 0)
                 {
                     continue;
                 }
@@ -277,7 +333,6 @@ namespace PvpRts.Core.Sim
 
         public void Tick(World world)
         {
-            EnsureEntityCapacity(world);
             CleanupAssignments(world);
 
             ReadOnlySpan<UnitState> units = world.Units;
@@ -286,8 +341,7 @@ namespace PvpRts.Core.Sim
                 UnitState unit = units[i];
                 if (!unit.IsAlive
                     || unit.Order.HasOrder
-                    || unit.Type != UnitType.Worker
-                    || IsAssigned(unit.Id))
+                    || unit.Type != UnitType.Worker)
                 {
                     continue;
                 }
@@ -307,21 +361,29 @@ namespace PvpRts.Core.Sim
                 if (!_grid.IsDiggable(x, y))
                 {
                     RemoveDesignationAt(world, i);
-                    continue;
                 }
+            }
 
-                EntityId assigned = _unitByCell[cell];
-                if (!assigned.IsValid)
-                {
-                    continue;
-                }
+            for (int i = 0; i < _designatedCells.Count; i++)
+            {
+                _diggerCountByCell[_designatedCells[i]] = 0;
+            }
 
-                if (!world.TryGetUnit(assigned, out UnitState unit)
+            ReadOnlySpan<UnitState> units = world.Units;
+            for (int i = 0; i < units.Length; i++)
+            {
+                UnitState unit = units[i];
+                if (!unit.IsAlive
                     || unit.Order.Type != UnitOrderType.Dig
-                    || unit.Order.CellX != x
-                    || unit.Order.CellY != y)
+                    || !_grid.InBounds(unit.Order.CellX, unit.Order.CellY))
                 {
-                    ClearAssignment(world, cell);
+                    continue;
+                }
+
+                int cell = _grid.IndexOf(unit.Order.CellX, unit.Order.CellY);
+                if (_designated[cell] && _ownerByCell[cell] == unit.OwnerPlayer)
+                {
+                    _diggerCountByCell[cell]++;
                 }
             }
         }
@@ -345,7 +407,7 @@ namespace PvpRts.Core.Sim
                 for (int i = 0; i < _designatedCells.Count; i++)
                 {
                     int cell = _designatedCells[i];
-                    if (_unitByCell[cell].IsValid
+                    if (_diggerCountByCell[cell] > 0
                         || _ownerByCell[cell] != unit.OwnerPlayer
                         || _attemptedCells.Contains(cell))
                     {
@@ -383,10 +445,12 @@ namespace PvpRts.Core.Sim
                     continue;
                 }
 
-                ref UnitState unitRef = ref world.GetUnitRef(unit.Id);
-                unitRef.Order = new UnitOrder(UnitOrderType.Dig, targetX, targetY);
-                _unitByCell[bestCell] = unit.Id;
-                _cellByEntity[unit.Id.Index] = bestCell;
+                if (!TryAssignUnit(world, unit.Id, targetX, targetY))
+                {
+                    continue;
+                }
+
+                _diggerCountByCell[bestCell]++;
                 return true;
             }
 
@@ -413,20 +477,6 @@ namespace PvpRts.Core.Sim
             return unit.CargoAmount + _yield.GetAmount(target) <= definition.CargoCapacity;
         }
 
-        private bool IsAssigned(EntityId id)
-        {
-            if (id.Index < 0 || id.Index >= _cellByEntity.Length)
-            {
-                return false;
-            }
-
-            int cell = _cellByEntity[id.Index];
-            return cell >= 0
-                && cell < _designated.Length
-                && _designated[cell]
-                && _unitByCell[cell] == id;
-        }
-
         private void AddDesignation(int ownerPlayer, int cell)
         {
             _designated[cell] = true;
@@ -438,7 +488,9 @@ namespace PvpRts.Core.Sim
         private void RemoveDesignationAt(World world, int listIndex)
         {
             int cell = _designatedCells[listIndex];
-            ClearAssignment(world, cell);
+            int cellX = cell % _grid.Width;
+            int cellY = cell / _grid.Width;
+            ClearAssignmentsForCell(world, cellX, cellY);
             _designated[cell] = false;
             _ownerByCell[cell] = -1;
             _listIndexByCell[cell] = -1;
@@ -455,51 +507,22 @@ namespace PvpRts.Core.Sim
             _version++;
         }
 
-        private void ClearAssignment(World world, int cell)
+        private static void ClearAssignmentsForCell(World world, int cellX, int cellY)
         {
-            EntityId assigned = _unitByCell[cell];
-            if (!assigned.IsValid)
+            ReadOnlySpan<UnitState> units = world.Units;
+            for (int i = 0; i < units.Length; i++)
             {
-                return;
-            }
-
-            _unitByCell[cell] = EntityId.Invalid;
-            if (assigned.Index >= 0 && assigned.Index < _cellByEntity.Length)
-            {
-                _cellByEntity[assigned.Index] = -1;
-            }
-
-            if (world.TryGetUnit(assigned, out UnitState unit)
-                && unit.Order.Type == UnitOrderType.Dig)
-            {
-                int x = cell % _grid.Width;
-                int y = cell / _grid.Width;
-                if (unit.Order.CellX == x && unit.Order.CellY == y)
+                UnitState unit = units[i];
+                if (!unit.IsAlive
+                    || unit.Order.Type != UnitOrderType.Dig
+                    || unit.Order.CellX != cellX
+                    || unit.Order.CellY != cellY)
                 {
-                    ref UnitState unitRef = ref world.GetUnitRef(assigned);
-                    unitRef.Order = UnitOrder.None;
+                    continue;
                 }
-            }
-        }
 
-        private void EnsureEntityCapacity(World world)
-        {
-            if (world.EntityCapacity <= _cellByEntity.Length)
-            {
-                return;
-            }
-
-            int capacity = _cellByEntity.Length;
-            while (capacity < world.EntityCapacity)
-            {
-                capacity *= 2;
-            }
-
-            int previous = _cellByEntity.Length;
-            Array.Resize(ref _cellByEntity, capacity);
-            for (int i = previous; i < capacity; i++)
-            {
-                _cellByEntity[i] = -1;
+                ref UnitState unitRef = ref world.GetUnitRef(unit.Id);
+                unitRef.Order = UnitOrder.None;
             }
         }
 

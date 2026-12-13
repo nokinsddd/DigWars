@@ -167,6 +167,33 @@ namespace PvpRts.Tests.EditMode.Sim
         }
 
         [Test]
+        public void Tick_TwoWorkersOnSameCell_DigFaster()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            grid.SetCell(3, 2, TerrainCellType.Earth);
+            var world = new World(8, 8);
+            EntityId first = world.CreateUnit(SimTestData.WorkerState(cellX: 2, cellY: 2));
+            EntityId second = world.CreateUnit(SimTestData.WorkerState(cellX: 4, cellY: 2));
+            var system = new TerrainDigSystem(
+                grid,
+                new TerrainPathfinder(grid),
+                SimTestData.WorkerCatalog(),
+                SimTestData.ResourceYield());
+
+            world.GetUnitRef(first).Order = new UnitOrder(UnitOrderType.Dig, 3, 2);
+            world.GetUnitRef(second).Order = new UnitOrder(UnitOrderType.Dig, 3, 2);
+
+            for (int i = 0; i < 13; i++)
+            {
+                system.Tick(world);
+            }
+
+            Assert.AreEqual(TerrainCellType.Empty, grid.GetCell(3, 2));
+            Assert.IsFalse(world.GetUnitRef(first).Order.HasOrder);
+            Assert.IsFalse(world.GetUnitRef(second).Order.HasOrder);
+        }
+
+        [Test]
         public void Tick_NonDigOrder_DoesNotDig()
         {
             var grid = new TerrainGrid(16, 16, 4f, 8);

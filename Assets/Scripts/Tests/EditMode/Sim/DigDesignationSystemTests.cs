@@ -130,6 +130,32 @@ namespace PvpRts.Tests.EditMode.Sim
         }
 
         [Test]
+        public void TryAssignUnit_SameCell_AcceptsMultipleWorkers()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            grid.SetCell(3, 2, TerrainCellType.Earth);
+            var world = new World(8, 8);
+            EntityId first = world.CreateUnit(SimTestData.WorkerState(cellX: 2, cellY: 2));
+            EntityId second = world.CreateUnit(SimTestData.WorkerState(cellX: 4, cellY: 2));
+            EntityId foreign = world.CreateUnit(
+                SimTestData.WorkerState(ownerPlayer: 1, cellX: 5, cellY: 2));
+            var system = CreateSystem(grid);
+            system.DesignateArea(0, 3, 2, 3, 2);
+
+            Assert.IsTrue(system.TryAssignUnit(world, first, 3, 2));
+            Assert.IsTrue(system.TryAssignUnit(world, second, 3, 2));
+            Assert.IsFalse(system.TryAssignUnit(world, foreign, 3, 2));
+
+            system.Tick(world);
+
+            Assert.AreEqual(UnitOrderType.Dig, world.GetUnitRef(first).Order.Type);
+            Assert.AreEqual(UnitOrderType.Dig, world.GetUnitRef(second).Order.Type);
+            Assert.AreEqual(3, world.GetUnitRef(first).Order.CellX);
+            Assert.AreEqual(3, world.GetUnitRef(second).Order.CellX);
+            Assert.AreEqual(2, system.GetDiggerCount(3, 2));
+        }
+
+        [Test]
         public void CancelArea_ClearsAssignmentAndOrder()
         {
             var grid = new TerrainGrid(16, 16, 4f, 8);
@@ -145,6 +171,26 @@ namespace PvpRts.Tests.EditMode.Sim
             Assert.AreEqual(1, removed);
             Assert.AreEqual(0, system.DesignationCount);
             Assert.IsFalse(world.GetUnitRef(id).Order.HasOrder);
+        }
+
+        [Test]
+        public void CancelArea_ClearsAllAssignedWorkers()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            grid.SetCell(3, 2, TerrainCellType.Earth);
+            var world = new World(8, 8);
+            EntityId first = world.CreateUnit(SimTestData.WorkerState(cellX: 2, cellY: 2));
+            EntityId second = world.CreateUnit(SimTestData.WorkerState(cellX: 4, cellY: 2));
+            var system = CreateSystem(grid);
+            system.DesignateArea(0, 3, 2, 3, 2);
+            Assert.IsTrue(system.TryAssignUnit(world, first, 3, 2));
+            Assert.IsTrue(system.TryAssignUnit(world, second, 3, 2));
+
+            int removed = system.CancelArea(world, 3, 2, 3, 2);
+
+            Assert.AreEqual(1, removed);
+            Assert.IsFalse(world.GetUnitRef(first).Order.HasOrder);
+            Assert.IsFalse(world.GetUnitRef(second).Order.HasOrder);
         }
 
         [Test]

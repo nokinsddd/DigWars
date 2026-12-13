@@ -523,6 +523,11 @@ namespace PvpRts.Game.Terrain
 
             if (TryGetGroundPoint(mouse, out Vector3 point))
             {
+                if (_controller.TryAssignSelectedToTask(point))
+                {
+                    return;
+                }
+
                 _controller.IssueMove(point);
             }
             else
