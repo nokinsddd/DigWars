@@ -1,3 +1,4 @@
+using System;
 using NUnit.Framework;
 using PvpRts.Core.Sim;
 using PvpRts.Core.Terrain;
@@ -79,6 +80,43 @@ namespace PvpRts.Tests.EditMode.Sim
         }
 
         [Test]
+        public void Tick_RedirectMidSegment_DoesNotSnapToCellCenter()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(8, 8);
+            EntityId id = world.CreateUnit(SimTestData.WorkerState(cellX: 2, cellY: 2));
+            var system = new WorkerMovementSystem(
+                grid,
+                new TerrainPathfinder(grid),
+                SimTestData.WorkerCatalog());
+
+            world.GetUnitRef(id).Order = new UnitOrder(UnitOrderType.Move, 6, 2);
+
+            for (int i = 0; i < 4; i++)
+            {
+                system.Tick(world);
+            }
+
+            UnitState before = world.GetUnitRef(id);
+            float centerX = grid.CellToWorldX(2, 2);
+            float centerZ = grid.CellToWorldZ(2, 2);
+            Assert.Greater(
+                Distance(before.WorldX, before.WorldZ, centerX, centerZ),
+                0.5f);
+
+            world.GetUnitRef(id).Order = new UnitOrder(UnitOrderType.Move, 2, 5);
+            system.Tick(world);
+
+            UnitState after = world.GetUnitRef(id);
+            Assert.Less(
+                Distance(after.WorldX, after.WorldZ, before.WorldX, before.WorldZ),
+                1.5f);
+            Assert.Greater(
+                Distance(after.WorldX, after.WorldZ, centerX, centerZ),
+                0.5f);
+        }
+
+        [Test]
         public void Tick_NewMoveOrder_ReplacesPath()
         {
             var grid = new TerrainGrid(16, 16, 4f, 8);
@@ -102,6 +140,13 @@ namespace PvpRts.Tests.EditMode.Sim
             Assert.AreEqual(2, unit.CellX);
             Assert.AreEqual(5, unit.CellY);
             Assert.AreEqual(UnitActivity.Idle, unit.Activity);
+        }
+
+        private static float Distance(float ax, float az, float bx, float bz)
+        {
+            float dx = ax - bx;
+            float dz = az - bz;
+            return (float)Math.Sqrt(dx * dx + dz * dz);
         }
 
         [Test]

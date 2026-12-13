@@ -79,13 +79,12 @@ namespace PvpRts.Core.Sim
             List<TerrainPathStep> path)
         {
             ref UnitState unit = ref world.GetUnitRef(id);
+            bool keepWorldPosition = unit.Activity != UnitActivity.Idle;
             path.Clear();
             unit.TargetCellX = targetX;
             unit.TargetCellY = targetY;
             unit.DigCellX = -1;
             unit.DigCellY = -1;
-            unit.PathIndex = 0;
-            unit.MoveProgress = 0f;
             unit.DigProgress = 0f;
             unit.IsTunneling = false;
 
@@ -104,7 +103,11 @@ namespace PvpRts.Core.Sim
             }
 
             unit.Activity = UnitActivity.Moving;
-            UnitPathHelper.UpdateWorldPosition(ref unit, _grid, path);
+            UnitPathHelper.BeginPath(
+                ref unit,
+                _grid,
+                path,
+                keepWorldPosition);
             return true;
         }
 
@@ -131,25 +134,14 @@ namespace PvpRts.Core.Sim
             }
 
             UnitDefinition definition = _catalog.Get(unit.DefinitionIndex);
-            unit.MoveProgress += definition.MoveSpeedCellsPerSecond
-                * SimulationTime.TickSeconds;
-
-            while (unit.MoveProgress >= 1f && unit.PathIndex < path.Count - 1)
-            {
-                unit.MoveProgress -= 1f;
-                unit.PathIndex++;
-                TerrainPathStep step = path[unit.PathIndex];
-                unit.CellX = step.X;
-                unit.CellY = step.Y;
-            }
-
-            if (unit.PathIndex >= path.Count - 1)
+            if (UnitPathHelper.AdvanceAlongPath(
+                    ref unit,
+                    _grid,
+                    path,
+                    definition.MoveSpeedCellsPerSecond))
             {
                 Reset(ref unit, id);
-                return;
             }
-
-            UnitPathHelper.UpdateWorldPosition(ref unit, _grid, path);
         }
 
         private void Cancel(ref UnitState unit, EntityId id)

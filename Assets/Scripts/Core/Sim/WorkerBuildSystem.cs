@@ -109,6 +109,7 @@ namespace PvpRts.Core.Sim
             List<TerrainPathStep> path)
         {
             ref UnitState unit = ref world.GetUnitRef(id);
+            bool keepWorldPosition = unit.Activity != UnitActivity.Idle;
             path.Clear();
 
             int bestLength = int.MaxValue;
@@ -152,12 +153,14 @@ namespace PvpRts.Core.Sim
 
             unit.TargetCellX = building.CellX;
             unit.TargetCellY = building.CellY;
-            unit.PathIndex = 0;
-            unit.MoveProgress = 0f;
             unit.Activity = path.Count <= 1
                 ? UnitActivity.Building
                 : UnitActivity.MovingToBuild;
-            UnitPathHelper.UpdateWorldPosition(ref unit, _grid, path);
+            UnitPathHelper.BeginPath(
+                ref unit,
+                _grid,
+                path,
+                keepWorldPosition);
             return true;
         }
 
@@ -179,28 +182,19 @@ namespace PvpRts.Core.Sim
             }
 
             UnitDefinition definition = _units.Get(unit.DefinitionIndex);
-            unit.MoveProgress += definition.MoveSpeedCellsPerSecond
-                * SimulationTime.TickSeconds;
-
-            while (unit.MoveProgress >= 1f && unit.PathIndex < path.Count - 1)
+            if (!UnitPathHelper.AdvanceAlongPath(
+                    ref unit,
+                    _grid,
+                    path,
+                    definition.MoveSpeedCellsPerSecond))
             {
-                unit.MoveProgress -= 1f;
-                unit.PathIndex++;
-                TerrainPathStep step = path[unit.PathIndex];
-                unit.CellX = step.X;
-                unit.CellY = step.Y;
-            }
-
-            if (unit.PathIndex >= path.Count - 1)
-            {
-                unit.MoveProgress = 0f;
-                unit.Activity = UnitActivity.Building;
-                _paths.Clear(id);
-                AddProgress(world, ref unit, building);
                 return;
             }
 
-            UnitPathHelper.UpdateWorldPosition(ref unit, _grid, path);
+            unit.MoveProgress = 0f;
+            unit.Activity = UnitActivity.Building;
+            _paths.Clear(id);
+            AddProgress(world, ref unit, building);
         }
 
         private void AddProgress(

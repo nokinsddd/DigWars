@@ -135,7 +135,6 @@ namespace PvpRts.Core.Sim
                 attacker.TargetCellY = target.CellY;
                 attacker.MoveProgress = 0f;
                 _paths.Clear(unit.Id);
-                UnitPathHelper.UpdateWorldPosition(ref attacker, _grid, _paths.ReadOnlyPath(unit.Id));
 
                 if (unit.AttackCooldown <= 0f)
                 {
@@ -176,6 +175,7 @@ namespace PvpRts.Core.Sim
             List<TerrainPathStep> path)
         {
             ref UnitState unit = ref world.GetUnitRef(id);
+            bool keepWorldPosition = unit.Activity != UnitActivity.Idle;
             path.Clear();
 
             int bestLength = int.MaxValue;
@@ -229,10 +229,12 @@ namespace PvpRts.Core.Sim
 
             unit.TargetCellX = targetX;
             unit.TargetCellY = targetY;
-            unit.PathIndex = 0;
-            unit.MoveProgress = 0f;
             unit.Activity = UnitActivity.MovingToAttack;
-            UnitPathHelper.UpdateWorldPosition(ref unit, _grid, path);
+            UnitPathHelper.BeginPath(
+                ref unit,
+                _grid,
+                path,
+                keepWorldPosition);
             return true;
         }
 
@@ -252,39 +254,29 @@ namespace PvpRts.Core.Sim
                 return;
             }
 
-            unit.MoveProgress += definition.MoveSpeedCellsPerSecond
-                * SimulationTime.TickSeconds;
+            bool arrived = UnitPathHelper.AdvanceAlongPath(
+                ref unit,
+                _grid,
+                path,
+                definition.MoveSpeedCellsPerSecond);
 
-            while (unit.MoveProgress >= 1f && unit.PathIndex < path.Count - 1)
+            int distance = TerrainHex.Distance(
+                unit.CellX,
+                unit.CellY,
+                targetX,
+                targetY);
+            if (distance <= definition.AttackRangeCells)
             {
-                unit.MoveProgress -= 1f;
-                unit.PathIndex++;
-                TerrainPathStep step = path[unit.PathIndex];
-                unit.CellX = step.X;
-                unit.CellY = step.Y;
-
-                int distance = TerrainHex.Distance(
-                    unit.CellX,
-                    unit.CellY,
-                    targetX,
-                    targetY);
-                if (distance <= definition.AttackRangeCells)
-                {
-                    unit.Activity = UnitActivity.Attacking;
-                    unit.MoveProgress = 0f;
-                    _paths.Clear(id);
-                    UnitPathHelper.UpdateWorldPosition(ref unit, _grid, _paths.ReadOnlyPath(id));
-                    return;
-                }
-            }
-
-            if (unit.PathIndex >= path.Count - 1)
-            {
-                ClearAttackOrder(world, id);
+                unit.Activity = UnitActivity.Attacking;
+                unit.MoveProgress = 0f;
+                _paths.Clear(id);
                 return;
             }
 
-            UnitPathHelper.UpdateWorldPosition(ref unit, _grid, path);
+            if (arrived)
+            {
+                ClearAttackOrder(world, id);
+            }
         }
 
         private void TryAutoAttack(

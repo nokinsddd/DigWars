@@ -112,6 +112,7 @@ namespace PvpRts.Core.Sim
             List<TerrainPathStep> path)
         {
             ref UnitState unit = ref world.GetUnitRef(id);
+            bool keepWorldPosition = unit.Activity != UnitActivity.Idle;
 
             if (!_planner.TryPlan(unit, targetX, targetY, path))
             {
@@ -124,14 +125,16 @@ namespace PvpRts.Core.Sim
             unit.DigCellX = targetX;
             unit.DigCellY = targetY;
             unit.DigTargetType = _grid.GetCell(targetX, targetY);
-            unit.PathIndex = 0;
-            unit.MoveProgress = 0f;
             unit.DigProgress = 0f;
             unit.IsTunneling = false;
             unit.Activity = path.Count <= 1
                 ? UnitActivity.Digging
                 : UnitActivity.MovingToDig;
-            UnitPathHelper.UpdateWorldPosition(ref unit, _grid, path);
+            UnitPathHelper.BeginPath(
+                ref unit,
+                _grid,
+                path,
+                keepWorldPosition);
             return true;
         }
 
@@ -166,28 +169,20 @@ namespace PvpRts.Core.Sim
             }
 
             UnitDefinition definition = _catalog.Get(unit.DefinitionIndex);
-            unit.MoveProgress += definition.MoveSpeedCellsPerSecond
-                * SimulationTime.TickSeconds;
-
-            while (unit.MoveProgress >= 1f && unit.PathIndex < path.Count - 1)
+            if (!UnitPathHelper.AdvanceAlongPath(
+                    ref unit,
+                    _grid,
+                    path,
+                    definition.MoveSpeedCellsPerSecond))
             {
-                unit.MoveProgress -= 1f;
-                unit.PathIndex++;
-                TerrainPathStep step = path[unit.PathIndex];
-                unit.CellX = step.X;
-                unit.CellY = step.Y;
+                return;
             }
 
-            if (unit.PathIndex >= path.Count - 1)
-            {
-                unit.MoveProgress = 0f;
-                unit.Activity = UnitActivity.Digging;
-                unit.DigProgress = 0f;
-                unit.DigCellX = unit.TargetCellX;
-                unit.DigCellY = unit.TargetCellY;
-            }
-
-            UnitPathHelper.UpdateWorldPosition(ref unit, _grid, path);
+            unit.MoveProgress = 0f;
+            unit.Activity = UnitActivity.Digging;
+            unit.DigProgress = 0f;
+            unit.DigCellX = unit.TargetCellX;
+            unit.DigCellY = unit.TargetCellY;
         }
 
         private void AdvanceDigging(World world, EntityId id)
@@ -342,7 +337,12 @@ namespace PvpRts.Core.Sim
                         unitRef.IsTunneling = false;
                         unitRef.DigCellX = -1;
                         unitRef.DigCellY = -1;
-                        UnitPathHelper.UpdateWorldPosition(ref unitRef, _grid, path);
+                        UnitPathHelper.BeginPath(
+                            ref unitRef,
+                            _grid,
+                            path,
+                            keepWorldPosition: true,
+                            resetIndex: false);
                         continue;
                     }
                 }

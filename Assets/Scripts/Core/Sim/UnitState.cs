@@ -27,6 +27,9 @@ namespace PvpRts.Core.Sim
         public TerrainCellType DigTargetType;
         public int PathIndex;
         public float MoveProgress;
+        public float MoveSegmentStartX;
+        public float MoveSegmentStartZ;
+        public float MoveSegmentLengthCells;
         public float DigProgress;
         public float AttackCooldown;
         public float WorldX;
