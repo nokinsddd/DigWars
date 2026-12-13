@@ -200,6 +200,12 @@ namespace PvpRts.Editor.Terrain
             }
 
             var serialized = new SerializedObject(definition);
+            SerializedProperty canDig = serialized.FindProperty("_canDig");
+            if (canDig != null)
+            {
+                canDig.boolValue = true;
+            }
+
             SerializedProperty goldCost = serialized.FindProperty("_goldCost");
             if (goldCost != null)
             {
@@ -270,7 +276,7 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 2.2f;
             serialized.FindProperty("_radiusCells").floatValue = 0.5f;
             serialized.FindProperty("_cargoCapacity").intValue = 0;
-            serialized.FindProperty("_digSeconds").floatValue = 0f;
+            serialized.FindProperty("_canDig").boolValue = false;
             serialized.FindProperty("_goldCost").intValue = 35;
             serialized.FindProperty("_metalCost").intValue = 25;
             serialized.FindProperty("_productionSeconds").floatValue = 8f;

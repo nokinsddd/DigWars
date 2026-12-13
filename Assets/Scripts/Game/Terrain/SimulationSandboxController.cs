@@ -69,7 +69,7 @@ namespace PvpRts.Game.Terrain
         private UnitFactory _factory;
         private BuildingDefinitionCatalog _buildingCatalog;
         private BuildingFactory _buildingFactory;
-        private ResourceYield _resourceYield;
+        private MiningRates _miningRates;
         private TerrainPathfinder _pathfinderShared;
         private TerrainDigPlanner _digPlanner;
         private UnitPathStore _movementPaths;
@@ -362,18 +362,19 @@ namespace PvpRts.Game.Terrain
         {
             get
             {
-                return HasSelectedCell && _resourceYield != null
-                    ? _resourceYield.GetResource(SelectedCellType)
+                return HasSelectedCell && _miningRates != null
+                    ? _miningRates.GetResource(SelectedCellType)
                     : ResourceType.None;
             }
         }
 
-        public int SelectedCellYield
+        public int SelectedCellResourceAmount
         {
             get
             {
-                return HasSelectedCell && _resourceYield != null
-                    ? _resourceYield.GetAmount(SelectedCellResource)
+                return HasSelectedCell
+                    && SelectedCellResource != ResourceType.None
+                    ? Grid.GetCellHealth(_selectedCellX, _selectedCellY)
                     : 0;
             }
         }
@@ -1758,7 +1759,7 @@ namespace PvpRts.Game.Terrain
                 _generatorDefinition.ToDefinition()
             });
             _buildingFactory = new BuildingFactory(_buildingCatalog);
-            _resourceYield = _economySettings.ToResourceYield();
+            _miningRates = _economySettings.ToMiningRates();
             _movementPaths = new UnitPathStore(grid.CellCount);
             _digPaths = new UnitPathStore(grid.CellCount);
             _buildPaths = new UnitPathStore(grid.CellCount);
@@ -1774,13 +1775,13 @@ namespace PvpRts.Game.Terrain
                 grid,
                 _digPlanner,
                 _catalog,
-                _resourceYield,
+                _miningRates,
                 _digPaths);
             _designationSystem = new DigDesignationSystem(
                 grid,
                 _digPlanner,
                 _catalog,
-                _resourceYield);
+                _miningRates);
             _haulSystem = new WorkerHaulSystem(
                 grid,
                 _pathfinderShared,

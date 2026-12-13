@@ -17,7 +17,7 @@ namespace PvpRts.Tests.EditMode.Sim
                 moveSpeedCellsPerSecond: 2.5f,
                 radiusCells: 0.4f,
                 cargoCapacity: 30,
-                digSeconds: 1.2f);
+                canDig: true);
 
             Assert.AreEqual("unit.test_worker", definition.Id);
             Assert.AreEqual(UnitType.Worker, definition.Type);
@@ -25,7 +25,7 @@ namespace PvpRts.Tests.EditMode.Sim
             Assert.AreEqual(2.5f, definition.MoveSpeedCellsPerSecond);
             Assert.AreEqual(0.4f, definition.RadiusCells);
             Assert.AreEqual(30, definition.CargoCapacity);
-            Assert.AreEqual(1.2f, definition.DigSeconds);
+            Assert.IsTrue(definition.CanDig);
         }
 
         [Test]
@@ -80,13 +80,6 @@ namespace PvpRts.Tests.EditMode.Sim
         {
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => new UnitDefinition("unit.test", UnitType.Worker, 100f, 2f, 0.5f, -1));
-        }
-
-        [Test]
-        public void Constructor_NegativeDigSeconds_Throws()
-        {
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => new UnitDefinition("unit.test", UnitType.Worker, 100f, 2f, 0.5f, 0, -0.1f));
         }
     }
 }

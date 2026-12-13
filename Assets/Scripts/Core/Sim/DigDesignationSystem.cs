@@ -16,7 +16,7 @@ namespace PvpRts.Core.Sim
         private readonly TerrainGrid _grid;
         private readonly TerrainDigPlanner _planner;
         private readonly UnitDefinitionCatalog _catalog;
-        private readonly ResourceYield _yield;
+        private readonly MiningRates _miningRates;
         private readonly bool[] _designated;
         private readonly int[] _ownerByCell;
         private readonly int[] _listIndexByCell;
@@ -71,8 +71,13 @@ namespace PvpRts.Core.Sim
 
             if (!world.TryGetUnit(unitId, out UnitState unit)
                 || !unit.IsAlive
-                || unit.Type != UnitType.Worker
                 || !_grid.InBounds(cellX, cellY))
+            {
+                return false;
+            }
+
+            UnitDefinition definition = _catalog.Get(unit.DefinitionIndex);
+            if (!definition.CanDig)
             {
                 return false;
             }
@@ -110,12 +115,12 @@ namespace PvpRts.Core.Sim
             TerrainGrid grid,
             TerrainDigPlanner planner,
             UnitDefinitionCatalog catalog,
-            ResourceYield resourceYield)
+            MiningRates miningRates)
         {
             _grid = grid ?? throw new ArgumentNullException(nameof(grid));
             _planner = planner ?? throw new ArgumentNullException(nameof(planner));
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
-            _yield = resourceYield ?? throw new ArgumentNullException(nameof(resourceYield));
+            _miningRates = miningRates ?? throw new ArgumentNullException(nameof(miningRates));
 
             _designated = new bool[grid.CellCount];
             _ownerByCell = new int[grid.CellCount];
@@ -309,7 +314,8 @@ namespace PvpRts.Core.Sim
         public bool HasCompatibleDesignation(UnitState unit)
         {
             UnitDefinition definition = _catalog.Get(unit.DefinitionIndex);
-            if (unit.CargoAmount >= definition.CargoCapacity)
+            if (!definition.CanDig
+                || unit.CargoAmount >= definition.CargoCapacity)
             {
                 return false;
             }
@@ -325,7 +331,7 @@ namespace PvpRts.Core.Sim
 
                 int x = cell % _grid.Width;
                 int y = cell / _grid.Width;
-                if (IsCargoCompatible(unit, definition, x, y)
+                if (IsCargoCompatible(unit, x, y)
                     && _planner.TryPlan(unit, x, y, _scratchPath))
                 {
                     return true;
@@ -346,7 +352,7 @@ namespace PvpRts.Core.Sim
                 UnitState unit = units[i];
                 if (!unit.IsAlive
                     || unit.Order.HasOrder
-                    || unit.Type != UnitType.Worker)
+                    || !_catalog.Get(unit.DefinitionIndex).CanDig)
                 {
                     continue;
                 }
@@ -540,7 +546,7 @@ namespace PvpRts.Core.Sim
 
                     int x = cell % _grid.Width;
                     int y = cell / _grid.Width;
-                    if (!IsCargoCompatible(unit, definition, x, y))
+                    if (!IsCargoCompatible(unit, x, y))
                     {
                         continue;
                     }
@@ -584,7 +590,6 @@ namespace PvpRts.Core.Sim
 
         private bool IsCargoCompatible(
             UnitState unit,
-            UnitDefinition definition,
             int cellX,
             int cellY)
         {
@@ -593,13 +598,9 @@ namespace PvpRts.Core.Sim
                 return true;
             }
 
-            ResourceType target = _yield.GetResource(_grid.GetCell(cellX, cellY));
-            if (target != ResourceType.None && target != unit.CargoType)
-            {
-                return false;
-            }
-
-            return unit.CargoAmount + _yield.GetAmount(target) <= definition.CargoCapacity;
+            ResourceType target = _miningRates.GetResource(
+                _grid.GetCell(cellX, cellY));
+            return target == ResourceType.None || target == unit.CargoType;
         }
 
         private void AddDesignation(int ownerPlayer, int cell)

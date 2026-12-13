@@ -1,7 +1,8 @@
 namespace PvpRts.Core.Terrain
 {
     /// <summary>
-    /// Прочность породы. Руда прочнее грунта; Bedrock не копается.
+    /// Прочность породы. У жилы HP — это запас ресурса: 1500 HP = 1500 руды.
+    /// Bedrock не копается.
     /// </summary>
     public static class TerrainCellHealth
     {

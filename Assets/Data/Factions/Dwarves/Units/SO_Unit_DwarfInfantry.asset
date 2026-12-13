@@ -18,7 +18,7 @@ MonoBehaviour:
   _moveSpeedCellsPerSecond: 2.2
   _radiusCells: 0.5
   _cargoCapacity: 0
-  _digSeconds: 0
+  _canDig: 0
   _goldCost: 35
   _metalCost: 25
   _productionSeconds: 8

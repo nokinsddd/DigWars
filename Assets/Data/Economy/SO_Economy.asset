@@ -12,5 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1ce6db494871c0f4cb597b505a846dde, type: 3}
   m_Name: SO_Economy
   m_EditorClassIdentifier: PvpRts.Game::PvpRts.Game.Data.EconomySettingsAsset
-  _goldPerVeinCell: 10
-  _metalPerVeinCell: 10
+  _goldPerSecond: 5
+  _metalPerSecond: 10
+  _earthDamagePerSecond: 100

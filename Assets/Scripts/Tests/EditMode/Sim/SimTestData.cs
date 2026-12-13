@@ -21,7 +21,7 @@ namespace PvpRts.Tests.EditMode.Sim
                 moveSpeedCellsPerSecond: 2f,
                 radiusCells: 0.5f,
                 cargoCapacity: 10,
-                digSeconds: 1.2f,
+                canDig: true,
                 goldCost: 50,
                 metalCost: 0,
                 productionSeconds: 6f,
@@ -58,9 +58,9 @@ namespace PvpRts.Tests.EditMode.Sim
             });
         }
 
-        public static ResourceYield ResourceYield()
+        public static MiningRates MiningRates()
         {
-            return new ResourceYield(10, 10);
+            return new MiningRates(5f, 10f, 100f);
         }
 
         public static BuildingDefinitionCatalog BuildingCatalog(

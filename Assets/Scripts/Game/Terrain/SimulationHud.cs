@@ -768,7 +768,7 @@ namespace PvpRts.Game.Terrain
             ResourceType resource = _controller.SelectedCellResource;
             string resourceText = resource == ResourceType.None
                 ? "Resource: none"
-                : $"Resource: {resource} x{_controller.SelectedCellYield}";
+                : $"Resource: {resource} {_controller.SelectedCellResourceAmount}/{maxHealth}";
             _detailsExtra.text =
                 $"{resourceText}\nDiggable: {(_controller.SelectedCellIsDiggable ? "yes" : "no")}";
         }

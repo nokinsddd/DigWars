@@ -14,9 +14,9 @@ namespace PvpRts.Core.Sim
         private readonly TerrainGrid _grid;
         private readonly TerrainDigPlanner _planner;
         private readonly UnitDefinitionCatalog _catalog;
-        private readonly ResourceYield _yield;
+        private readonly MiningRates _miningRates;
         private readonly UnitPathStore _paths;
-        private readonly float[] _digProgressByCell;
+        private readonly float[] _extractionRemainderByCell;
 
         public UnitPathStore Paths
         {
@@ -27,7 +27,7 @@ namespace PvpRts.Core.Sim
             TerrainGrid grid,
             TerrainPathfinder pathfinder,
             UnitDefinitionCatalog catalog,
-            ResourceYield resourceYield,
+            MiningRates miningRates,
             UnitPathStore paths = null)
             : this(
                 grid,
@@ -35,7 +35,7 @@ namespace PvpRts.Core.Sim
                     grid ?? throw new ArgumentNullException(nameof(grid)),
                     pathfinder ?? throw new ArgumentNullException(nameof(pathfinder))),
                 catalog,
-                resourceYield,
+                miningRates,
                 paths)
         {
         }
@@ -44,15 +44,15 @@ namespace PvpRts.Core.Sim
             TerrainGrid grid,
             TerrainDigPlanner planner,
             UnitDefinitionCatalog catalog,
-            ResourceYield resourceYield,
+            MiningRates miningRates,
             UnitPathStore paths = null)
         {
             _grid = grid ?? throw new ArgumentNullException(nameof(grid));
             _planner = planner ?? throw new ArgumentNullException(nameof(planner));
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
-            _yield = resourceYield ?? throw new ArgumentNullException(nameof(resourceYield));
+            _miningRates = miningRates ?? throw new ArgumentNullException(nameof(miningRates));
             _paths = paths ?? new UnitPathStore();
-            _digProgressByCell = new float[grid.CellCount];
+            _extractionRemainderByCell = new float[grid.CellCount];
         }
 
         public void Tick(World world)
@@ -195,7 +195,7 @@ namespace PvpRts.Core.Sim
             ref UnitState unit = ref world.GetUnitRef(id);
             UnitDefinition definition = _catalog.Get(unit.DefinitionIndex);
 
-            if (definition.DigSeconds <= 0f)
+            if (!definition.CanDig)
             {
                 Reset(ref unit, id);
                 return;
@@ -209,53 +209,107 @@ namespace PvpRts.Core.Sim
                 return;
             }
 
-            TerrainCellType targetType = _grid.GetCell(digX, digY);
-            ResourceType targetResource = _yield.GetResource(targetType);
-            if (targetResource != ResourceType.None)
+            if (unit.CargoAmount >= definition.CargoCapacity)
             {
-                int yield = _yield.GetAmount(targetResource);
-                if ((unit.CargoAmount > 0 && unit.CargoType != targetResource)
-                    || unit.CargoAmount + yield > definition.CargoCapacity)
-                {
-                    Reset(ref unit, id);
-                    return;
-                }
-            }
-
-            int cell = _grid.IndexOf(digX, digY);
-            int maxHealth = _grid.GetCellMaxHealth(digX, digY);
-            float healthScale = maxHealth > 0
-                ? TerrainCellHealth.Earth / (float)maxHealth
-                : 1f;
-            float progress = _digProgressByCell[cell]
-                + SimulationTime.TickSeconds / definition.DigSeconds
-                    * healthScale;
-            unit.DigProgress = progress;
-            int remainingHealth = (int)(maxHealth * (1f - progress) + 0.5f);
-            _grid.SetCellHealth(digX, digY, remainingHealth);
-            if (progress < 1f)
-            {
-                _digProgressByCell[cell] = progress;
+                Reset(ref unit, id);
                 return;
             }
 
-            _digProgressByCell[cell] = 0f;
-            unit.DigProgress = 0f;
-            _grid.SetCellHealth(digX, digY, 0);
-
-            if (_grid.TryDig(digX, digY, out TerrainCellType dugCell))
+            TerrainCellType targetType = _grid.GetCell(digX, digY);
+            ResourceType targetResource = _miningRates.GetResource(targetType);
+            if (targetResource != ResourceType.None
+                && unit.CargoAmount > 0
+                && unit.CargoType != targetResource)
             {
-                ResourceType mined = _yield.GetResource(dugCell);
-                if (mined != ResourceType.None)
-                {
-                    unit.CargoType = mined;
-                    unit.CargoAmount += _yield.GetAmount(mined);
-                }
-
-                world.Events.Publish(SimEvent.CellDug(unit.Id, digX, digY, dugCell));
+                Reset(ref unit, id);
+                return;
             }
 
-            CompleteDiggers(world, digX, digY);
+            int cellIndex = _grid.IndexOf(digX, digY);
+            int health = _grid.GetCellHealth(digX, digY);
+            if (health <= 0)
+            {
+                DestroyCell(world, unit.Id, digX, digY);
+                return;
+            }
+
+            float damagePerSecond = _miningRates.GetCellDamagePerSecond(targetType);
+            if (damagePerSecond <= 0f)
+            {
+                Reset(ref unit, id);
+                return;
+            }
+
+            float accumulated = _extractionRemainderByCell[cellIndex]
+                + damagePerSecond * SimulationTime.TickSeconds;
+            int wholeUnits = (int)accumulated;
+            if (wholeUnits <= 0)
+            {
+                _extractionRemainderByCell[cellIndex] = accumulated;
+                unit.DigProgress = 1f
+                    - health / (float)_grid.GetCellMaxHealth(digX, digY);
+                return;
+            }
+
+            float remainder = accumulated - wholeUnits;
+            int capacityLeft = definition.CargoCapacity - unit.CargoAmount;
+            int applied = targetResource == ResourceType.None
+                ? Math.Min(wholeUnits, health)
+                : Math.Min(Math.Min(wholeUnits, health), capacityLeft);
+
+            if (applied <= 0)
+            {
+                _extractionRemainderByCell[cellIndex] = remainder;
+                Reset(ref unit, id);
+                return;
+            }
+
+            if (applied < wholeUnits)
+            {
+                remainder += wholeUnits - applied;
+            }
+
+            int newHealth = health - applied;
+            _grid.SetCellHealth(digX, digY, newHealth);
+            if (targetResource != ResourceType.None)
+            {
+                unit.CargoType = targetResource;
+                unit.CargoAmount += applied;
+            }
+
+            int maxHealth = _grid.GetCellMaxHealth(digX, digY);
+            unit.DigProgress = maxHealth > 0
+                ? 1f - newHealth / (float)maxHealth
+                : 1f;
+
+            if (newHealth <= 0)
+            {
+                _extractionRemainderByCell[cellIndex] = 0f;
+                DestroyCell(world, unit.Id, digX, digY);
+                return;
+            }
+
+            _extractionRemainderByCell[cellIndex] = remainder;
+
+            if (targetResource != ResourceType.None
+                && unit.CargoAmount >= definition.CargoCapacity)
+            {
+                Reset(ref unit, id);
+            }
+        }
+
+        private void DestroyCell(World world, EntityId digger, int cellX, int cellY)
+        {
+            int cell = _grid.IndexOf(cellX, cellY);
+            _extractionRemainderByCell[cell] = 0f;
+
+            if (!_grid.TryDig(cellX, cellY, out TerrainCellType dugCell))
+            {
+                return;
+            }
+
+            world.Events.Publish(SimEvent.CellDug(digger, cellX, cellY, dugCell));
+            CompleteDiggers(world, cellX, cellY);
         }
 
         private void CompleteDiggers(World world, int cellX, int cellY)

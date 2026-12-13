@@ -311,12 +311,12 @@ namespace PvpRts.Tests.EditMode.Sim
                 grid,
                 planner,
                 SimTestData.WorkerCatalog(),
-                SimTestData.ResourceYield());
+                SimTestData.MiningRates());
             var dig = new TerrainDigSystem(
                 grid,
                 planner,
                 SimTestData.WorkerCatalog(),
-                SimTestData.ResourceYield());
+                SimTestData.MiningRates());
 
             designation.DesignateArea(0, 3, 2, 4, 2);
 
@@ -338,7 +338,7 @@ namespace PvpRts.Tests.EditMode.Sim
                 grid,
                 planner,
                 SimTestData.WorkerCatalog(),
-                SimTestData.ResourceYield());
+                SimTestData.MiningRates());
         }
     }
 }

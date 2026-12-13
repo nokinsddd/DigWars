@@ -14,8 +14,11 @@ namespace PvpRts.Tests.EditMode.Economy
         {
             var grid = new TerrainGrid(16, 16, 4f, 8);
             grid.SetCell(3, 2, TerrainCellType.GoldVein);
+            grid.SetCellHealth(3, 2, 4);
             grid.SetCell(3, 3, TerrainCellType.GoldVein);
+            grid.SetCellHealth(3, 3, 3);
             grid.SetCell(2, 3, TerrainCellType.GoldVein);
+            grid.SetCellHealth(2, 3, 3);
 
             var world = new World(16, 16);
             EntityId worker = world.CreateUnit(SimTestData.WorkerState(cellX: 2, cellY: 2));
@@ -32,14 +35,14 @@ namespace PvpRts.Tests.EditMode.Economy
                 2);
 
             var unitCatalog = SimTestData.WorkerCatalog();
-            var resourceYield = SimTestData.ResourceYield();
+            var miningRates = SimTestData.MiningRates();
             var pathfinder = new TerrainPathfinder(grid);
             var planner = new TerrainDigPlanner(grid, pathfinder);
             var designation = new DigDesignationSystem(
                 grid,
                 planner,
                 unitCatalog,
-                resourceYield);
+                miningRates);
             var movement = new WorkerMovementSystem(
                 grid,
                 pathfinder,
@@ -48,7 +51,7 @@ namespace PvpRts.Tests.EditMode.Economy
                 grid,
                 planner,
                 unitCatalog,
-                resourceYield);
+                miningRates);
             var hauling = new WorkerHaulSystem(
                 grid,
                 pathfinder,
@@ -75,7 +78,7 @@ namespace PvpRts.Tests.EditMode.Economy
             Assert.AreEqual(TerrainCellType.Empty, grid.GetCell(3, 3));
             Assert.AreEqual(TerrainCellType.Empty, grid.GetCell(2, 3));
             Assert.AreEqual(0, designation.DesignationCount);
-            Assert.AreEqual(30, balance + buffer + cargo);
+            Assert.AreEqual(10, balance + buffer + cargo);
         }
     }
 }

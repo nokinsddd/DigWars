@@ -14,7 +14,7 @@ namespace PvpRts.Core.Sim
         public float MoveSpeedCellsPerSecond { get; }
         public float RadiusCells { get; }
         public int CargoCapacity { get; }
-        public float DigSeconds { get; }
+        public bool CanDig { get; }
         public int GoldCost { get; }
         public int MetalCost { get; }
         public float ProductionSeconds { get; }
@@ -31,7 +31,6 @@ namespace PvpRts.Core.Sim
             float moveSpeedCellsPerSecond,
             float radiusCells,
             int cargoCapacity = 0,
-            float digSeconds = 0f,
             int goldCost = 0,
             int metalCost = 0,
             float productionSeconds = 0f,
@@ -39,7 +38,8 @@ namespace PvpRts.Core.Sim
             int attackDamage = 0,
             int attackRangeCells = 0,
             float attackCooldownSeconds = 0f,
-            float sightRadiusCells = 4f)
+            float sightRadiusCells = 4f,
+            bool canDig = false)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -69,13 +69,6 @@ namespace PvpRts.Core.Sim
             if (cargoCapacity < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(cargoCapacity));
-            }
-
-            if (digSeconds < 0f
-                || float.IsNaN(digSeconds)
-                || float.IsInfinity(digSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(digSeconds));
             }
 
             if (goldCost < 0)
@@ -139,7 +132,7 @@ namespace PvpRts.Core.Sim
             MoveSpeedCellsPerSecond = moveSpeedCellsPerSecond;
             RadiusCells = radiusCells;
             CargoCapacity = cargoCapacity;
-            DigSeconds = digSeconds;
+            CanDig = canDig;
             GoldCost = goldCost;
             MetalCost = metalCost;
             ProductionSeconds = productionSeconds;

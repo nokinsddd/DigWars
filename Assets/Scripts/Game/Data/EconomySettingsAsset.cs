@@ -9,12 +9,16 @@ namespace PvpRts.Game.Data
     [CreateAssetMenu(menuName = "PvpRts/Economy Settings", fileName = "SO_Economy")]
     public sealed class EconomySettingsAsset : ScriptableObject
     {
-        [SerializeField] private int _goldPerVeinCell = 10;
-        [SerializeField] private int _metalPerVeinCell = 10;
+        [SerializeField] private float _goldPerSecond = 5f;
+        [SerializeField] private float _metalPerSecond = 10f;
+        [SerializeField] private float _earthDamagePerSecond = 100f;
 
-        public ResourceYield ToResourceYield()
+        public MiningRates ToMiningRates()
         {
-            return new ResourceYield(_goldPerVeinCell, _metalPerVeinCell);
+            return new MiningRates(
+                _goldPerSecond,
+                _metalPerSecond,
+                _earthDamagePerSecond);
         }
     }
 }
