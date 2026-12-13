@@ -102,6 +102,7 @@ namespace PvpRts.Game.Terrain
             InitializeMinimap();
             UpdateResources();
             UpdateTimer();
+            UpdateHudVisibility();
         }
 
         private void OnDestroy()
@@ -133,6 +134,7 @@ namespace PvpRts.Game.Terrain
             UpdateTimer();
             UpdateMatchUi();
             UpdateCommandBar();
+            UpdateHudVisibility();
 
             _minimapTimer -= Time.deltaTime;
             if (_minimapTimer <= 0f)
@@ -754,6 +756,31 @@ namespace PvpRts.Game.Terrain
             _matchStarted = true;
             _controller.StartMatch();
             _matchPanel.style.display = DisplayStyle.None;
+            UpdateHudVisibility();
+            UpdateDetails();
+        }
+
+        private void UpdateHudVisibility()
+        {
+            bool show = _matchStarted;
+            if (_commandBar != null)
+            {
+                _commandBar.style.display = show
+                    ? DisplayStyle.Flex
+                    : DisplayStyle.None;
+            }
+
+            if (_minimap != null)
+            {
+                _minimap.style.display = show
+                    ? DisplayStyle.Flex
+                    : DisplayStyle.None;
+            }
+
+            if (!show && _detailsPanel != null)
+            {
+                _detailsPanel.style.display = DisplayStyle.None;
+            }
         }
 
         private void OnRestartClicked()
