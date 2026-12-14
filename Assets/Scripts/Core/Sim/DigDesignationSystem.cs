@@ -327,6 +327,31 @@ namespace PvpRts.Core.Sim
             buffer.AddRange(_designatedCells);
         }
 
+        /// Назначает свободному рабочему ближайшую доступную задачу.
+        public bool TryAssignNearestTask(World world, EntityId unitId)
+        {
+            if (world == null)
+            {
+                throw new ArgumentNullException(nameof(world));
+            }
+
+            if (!world.TryGetUnit(unitId, out UnitState unit)
+                || !unit.IsAlive
+                || unit.Order.HasOrder
+                || unit.CargoAmount > 0)
+            {
+                return false;
+            }
+
+            UnitDefinition definition = _catalog.Get(unit.DefinitionIndex);
+            if (!definition.CanDig)
+            {
+                return false;
+            }
+
+            return TryAssignNearest(world, unit);
+        }
+
         public bool HasCompatibleDesignation(World world, UnitState unit)
         {
             UnitDefinition definition = _catalog.Get(unit.DefinitionIndex);

@@ -7,6 +7,7 @@ using PvpRts.Core.Terrain;
 using PvpRts.Core.Visibility;
 using UnityEngine;
 using UnityEngine.UIElements;
+using EntityId = PvpRts.Core.Sim.EntityId;
 
 namespace PvpRts.Game.Terrain
 {
@@ -56,9 +57,15 @@ namespace PvpRts.Game.Terrain
         private Label _matchHint;
         private Button _startButton;
         private Button _restartButton;
+        private VisualElement _alertBanner;
+        private Label _alertLabel;
+        private float _alertTimer;
+        private EntityId _trackedBaseId;
+        private float _lastBaseHealth;
         private bool _matchStarted;
         private bool _resultShown;
         private bool _restarting;
+        private bool _lastBuildMode;
         private VisualElement _commandBar;
         private readonly List<Button> _buildButtons = new List<Button>();
         private Button _pipeButton;
@@ -137,9 +144,20 @@ namespace PvpRts.Game.Terrain
 
             UpdateResources();
             UpdateTimer();
+            UpdateAlert();
             UpdateMatchUi();
             UpdateCommandBar();
             UpdateHudVisibility();
+
+            if (_inputRouter != null)
+            {
+                bool buildMode = _inputRouter.IsBuildMode;
+                if (buildMode != _lastBuildMode)
+                {
+                    _lastBuildMode = buildMode;
+                    UpdateDetails();
+                }
+            }
 
             _minimapTimer -= Time.deltaTime;
             if (_minimapTimer <= 0f)
@@ -173,6 +191,7 @@ namespace PvpRts.Game.Terrain
             ApplyFont(root);
 
             BuildTopBar(root);
+            BuildAlert(root);
             BuildModePanel(root);
             BuildMinimap(root);
             BuildDetailsPanel(root);
@@ -250,6 +269,114 @@ namespace PvpRts.Game.Terrain
             timerBlock.Add(_timerLabel);
 
             _topBar.Add(timerBlock);
+        }
+
+        private void BuildAlert(VisualElement root)
+        {
+            _alertBanner = new VisualElement();
+            _alertBanner.pickingMode = PickingMode.Ignore;
+            _alertBanner.style.position = Position.Absolute;
+            _alertBanner.style.top = 92f;
+            _alertBanner.style.left = 0f;
+            _alertBanner.style.right = 0f;
+            _alertBanner.style.alignItems = Align.Center;
+            _alertBanner.style.display = DisplayStyle.None;
+
+            _alertLabel = new Label("MAIN BASE UNDER ATTACK!");
+            _alertLabel.pickingMode = PickingMode.Ignore;
+            _alertLabel.style.fontSize = 22f;
+            _alertLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
+            _alertLabel.style.color = new StyleColor(new Color32(255, 228, 210, 255));
+            _alertLabel.style.backgroundColor = new Color(0.46f, 0.12f, 0.1f, 0.94f);
+            _alertLabel.style.paddingLeft = 20f;
+            _alertLabel.style.paddingRight = 20f;
+            _alertLabel.style.paddingTop = 9f;
+            _alertLabel.style.paddingBottom = 9f;
+            _alertLabel.style.borderLeftWidth = 2f;
+            _alertLabel.style.borderRightWidth = 2f;
+            _alertLabel.style.borderTopWidth = 2f;
+            _alertLabel.style.borderBottomWidth = 2f;
+            _alertLabel.style.borderLeftColor = new StyleColor(new Color32(255, 140, 110, 255));
+            _alertLabel.style.borderRightColor = new StyleColor(new Color32(255, 140, 110, 255));
+            _alertLabel.style.borderTopColor = new StyleColor(new Color32(255, 140, 110, 255));
+            _alertLabel.style.borderBottomColor = new StyleColor(new Color32(255, 140, 110, 255));
+            ApplyFont(_alertLabel);
+            _alertBanner.Add(_alertLabel);
+            root.Add(_alertBanner);
+        }
+
+        private void ShowAlert(string message)
+        {
+            if (_alertBanner == null || _alertLabel == null)
+            {
+                return;
+            }
+
+            _alertLabel.text = message;
+            _alertBanner.style.display = DisplayStyle.Flex;
+            _alertTimer = 3.5f;
+        }
+
+        private void UpdateAlert()
+        {
+            if (_alertBanner == null || _alertLabel == null)
+            {
+                return;
+            }
+
+            if (_alertTimer > 0f)
+            {
+                _alertTimer -= Time.deltaTime;
+                if (_alertTimer <= 0f)
+                {
+                    _alertBanner.style.display = DisplayStyle.None;
+                }
+            }
+
+            if (!_matchStarted
+                || _controller == null
+                || _controller.World == null)
+            {
+                return;
+            }
+
+            World world = _controller.World;
+            int player = _controller.ActiveOwnerPlayer;
+            bool found = false;
+            BuildingState mainBase = default;
+            for (int i = 0; i < world.BuildingCount; i++)
+            {
+                BuildingState building = world.GetBuildingAt(i);
+                if (building.IsAlive
+                    && building.OwnerPlayer == player
+                    && building.Type == BuildingType.MainBase)
+                {
+                    mainBase = building;
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found)
+            {
+                _trackedBaseId = EntityId.Invalid;
+                _lastBaseHealth = 0f;
+                return;
+            }
+
+            if (_trackedBaseId != mainBase.Id)
+            {
+                _trackedBaseId = mainBase.Id;
+                _lastBaseHealth = mainBase.Health;
+                return;
+            }
+
+            if (mainBase.Health < _lastBaseHealth - 0.5f)
+            {
+                ShowAlert("MAIN BASE UNDER ATTACK!");
+            }
+
+            _lastBaseHealth = mainBase.Health;
         }
 
         private Label CreateResourceCluster(
@@ -448,13 +575,19 @@ namespace PvpRts.Game.Terrain
                 return;
             }
 
+            var wrap = new VisualElement();
+            wrap.pickingMode = PickingMode.Ignore;
+            wrap.AddToClassList("build-palette-wrap");
+            root.Add(wrap);
+
             _commandBar = new VisualElement();
             _commandBar.pickingMode = PickingMode.Position;
             _commandBar.AddToClassList("command-bar");
-            root.Add(_commandBar);
+            _commandBar.style.display = DisplayStyle.None;
+            wrap.Add(_commandBar);
 
             var rows = new List<VisualElement>();
-            for (int rowIndex = 0; rowIndex < 4; rowIndex++)
+            for (int rowIndex = 0; rowIndex < 3; rowIndex++)
             {
                 var row = new VisualElement();
                 row.AddToClassList("command-row");
@@ -469,47 +602,52 @@ namespace PvpRts.Game.Terrain
                 Button button = CreateCommandButton(
                     () => OnBuildPaletteClicked(index),
                     _controller.GetBuildableShortName(i),
+                    GetBuildableCostText(i),
                     (i + 1).ToString(),
-                    GetBuildableIconClass(_controller.GetBuildableType(i)),
+                    GetBuildablePreviewClass(_controller.GetBuildableType(i)),
                     _controller.GetBuildableDescription(i),
                     null);
-                rows[i / 3].Add(button);
+                rows[i / 4].Add(button);
                 _buildButtons.Add(button);
             }
 
             _pipeButton = CreateCommandButton(
                 OnPipePaletteClicked,
                 "Pipes",
+                $"{_controller.PipeCostGold}g / tile",
                 "P",
-                "command-icon--pipes",
+                "build-preview--pipes",
                 $"Lay pipe from the base or refinery. {_controller.PipeCostGold}g per segment.",
-                "command-button--pipe");
-            rows[3].Add(_pipeButton);
+                null);
+            rows[2].Add(_pipeButton);
 
             _flareButton = CreateCommandButton(
                 OnFlarePaletteClicked,
                 "Flare",
+                $"{SimulationSandboxController.SignalFlareCostGold}g",
                 "F",
-                "command-icon--flare",
+                "build-preview--flare",
                 "Signal flare reveals an area of fog for a short time.",
-                "command-button--flare");
-            rows[3].Add(_flareButton);
+                null);
+            rows[2].Add(_flareButton);
 
             _collapseButton = CreateCommandButton(
                 OnCollapsePaletteClicked,
                 "Collapse",
+                $"{SimulationSandboxController.CollapseCostGold}g",
                 "C",
-                "command-icon--collapse",
+                "build-preview--collapse",
                 "Collapse an empty tunnel cell back into earth.",
-                "command-button--collapse");
-            rows[3].Add(_collapseButton);
+                null);
+            rows[2].Add(_collapseButton);
         }
 
         private Button CreateCommandButton(
             System.Action onClick,
             string label,
+            string cost,
             string hotkey,
-            string iconClass,
+            string previewClass,
             string tooltip,
             string modifierClass)
         {
@@ -523,17 +661,29 @@ namespace PvpRts.Game.Terrain
                 button.AddToClassList(modifierClass);
             }
 
-            var icon = new VisualElement();
-            icon.pickingMode = PickingMode.Ignore;
-            icon.AddToClassList("command-icon");
-            icon.AddToClassList(iconClass);
-            button.Add(icon);
+            var preview = new VisualElement();
+            preview.pickingMode = PickingMode.Ignore;
+            preview.AddToClassList("build-preview");
+            preview.AddToClassList(previewClass);
+            button.Add(preview);
+
+            var text = new VisualElement();
+            text.pickingMode = PickingMode.Ignore;
+            text.AddToClassList("command-text");
 
             var nameLabel = new Label(label);
             nameLabel.pickingMode = PickingMode.Ignore;
             nameLabel.AddToClassList("command-label");
             ApplyFont(nameLabel);
-            button.Add(nameLabel);
+            text.Add(nameLabel);
+
+            var costLabel = new Label(cost);
+            costLabel.pickingMode = PickingMode.Ignore;
+            costLabel.AddToClassList("command-cost");
+            ApplyFont(costLabel);
+            text.Add(costLabel);
+
+            button.Add(text);
 
             var keyLabel = new Label(hotkey);
             keyLabel.pickingMode = PickingMode.Ignore;
@@ -545,30 +695,46 @@ namespace PvpRts.Game.Terrain
             return button;
         }
 
-        private static string GetBuildableIconClass(BuildingType type)
+        private string GetBuildableCostText(int index)
+        {
+            string description = _controller.GetBuildableDescription(index);
+            int dash = description.IndexOf(" — ", StringComparison.Ordinal);
+            string cost = dash >= 0
+                ? description.Substring(dash + 3)
+                : description;
+            int suffix = cost.IndexOf(" (", StringComparison.Ordinal);
+            if (suffix >= 0)
+            {
+                cost = cost.Substring(0, suffix);
+            }
+
+            return cost;
+        }
+
+        private static string GetBuildablePreviewClass(BuildingType type)
         {
             switch (type)
             {
                 case BuildingType.Barracks:
-                    return "command-icon--barracks";
+                    return "build-preview--barracks";
                 case BuildingType.Generator:
-                    return "command-icon--generator";
+                    return "build-preview--generator";
                 case BuildingType.ScienceCenter:
-                    return "command-icon--science";
+                    return "build-preview--science";
                 case BuildingType.Hangar:
-                    return "command-icon--hangar";
+                    return "build-preview--hangar";
                 case BuildingType.Refinery:
-                    return "command-icon--refinery";
+                    return "build-preview--refinery";
                 case BuildingType.Barricade:
-                    return "command-icon--barricade";
+                    return "build-preview--barricade";
                 case BuildingType.ListeningPost:
-                    return "command-icon--listening";
+                    return "build-preview--listening";
                 case BuildingType.SupplyDepot:
-                    return "command-icon--depot";
+                    return "build-preview--depot";
                 case BuildingType.PumpStation:
-                    return "command-icon--pump";
+                    return "build-preview--pump";
                 default:
-                    return "command-icon--barracks";
+                    return "build-preview--barracks";
             }
         }
 
@@ -614,6 +780,9 @@ namespace PvpRts.Game.Terrain
             }
 
             bool building = _inputRouter.IsBuildMode;
+            _commandBar.style.display = (_matchStarted && building)
+                ? DisplayStyle.Flex
+                : DisplayStyle.None;
             int selected = _inputRouter.SelectedBuildIndex;
             for (int i = 0; i < _buildButtons.Count; i++)
             {
@@ -747,12 +916,17 @@ namespace PvpRts.Game.Terrain
             _matchTitle.EnableInClassList("is-victory", victory);
             _matchTitle.EnableInClassList("is-defeat", !victory);
             _matchSubtitle.text = victory
-                ? "The enemy main base is destroyed."
-                : "Your main base has fallen.";
+                ? "Enemy Main Base destroyed."
+                : "Your Main Base was destroyed by the enemy.";
             int seconds = Mathf.FloorToInt(
                 _controller.World.Tick * SimulationTime.TickSeconds);
-            _matchHint.text =
-                $"Match time {seconds / 60:00}:{seconds % 60:00}";
+            _matchHint.text = victory
+                ? $"Match time {seconds / 60:00}:{seconds % 60:00}"
+                : $"Defeat reason: Main Base destroyed · Match time {seconds / 60:00}:{seconds % 60:00}";
+            if (_alertBanner != null)
+            {
+                _alertBanner.style.display = DisplayStyle.None;
+            }
             _startButton.style.display = DisplayStyle.None;
             _restartButton.style.display = DisplayStyle.Flex;
             _matchPanel.style.display = DisplayStyle.Flex;
@@ -766,6 +940,14 @@ namespace PvpRts.Game.Terrain
             }
 
             _matchStarted = true;
+            _trackedBaseId = EntityId.Invalid;
+            _lastBaseHealth = 0f;
+            _alertTimer = 0f;
+            if (_alertBanner != null)
+            {
+                _alertBanner.style.display = DisplayStyle.None;
+            }
+
             _controller.StartMatch();
             _matchPanel.style.display = DisplayStyle.None;
             UpdateHudVisibility();
@@ -775,9 +957,9 @@ namespace PvpRts.Game.Terrain
         private void UpdateHudVisibility()
         {
             bool show = _matchStarted;
-            if (_commandBar != null)
+            if (_topBar != null)
             {
-                _commandBar.style.display = show
+                _topBar.style.display = show
                     ? DisplayStyle.Flex
                     : DisplayStyle.None;
             }
@@ -789,9 +971,17 @@ namespace PvpRts.Game.Terrain
                     : DisplayStyle.None;
             }
 
-            if (!show && _detailsPanel != null)
+            if (!show)
             {
-                _detailsPanel.style.display = DisplayStyle.None;
+                if (_commandBar != null)
+                {
+                    _commandBar.style.display = DisplayStyle.None;
+                }
+
+                if (_detailsPanel != null)
+                {
+                    _detailsPanel.style.display = DisplayStyle.None;
+                }
             }
         }
 
@@ -1021,7 +1211,7 @@ namespace PvpRts.Game.Terrain
             {
                 int rows = (visibleTechs + 1) / 2;
                 _techScroll.style.height =
-                    Mathf.Min(158f, rows * 48f + 4f);
+                    Mathf.Min(124f, rows * 40f + 4f);
             }
 
             for (int i = 0; i < _techBranchButtons.Count; i++)
@@ -1090,23 +1280,12 @@ namespace PvpRts.Game.Terrain
             if (mode == 1)
             {
                 _modeTitle.text = "BUILD MODE";
-                string options = "";
-                for (int i = 0; i < _controller.BuildableCount; i++)
-                {
-                    if (i > 0)
-                    {
-                        options += "\n";
-                    }
-
-                    options += (i == buildIndex ? "▶ " : "   ")
-                        + (i + 1) + ". "
-                        + _controller.GetBuildableDescription(i);
-                }
-
-                _modeOptions.text = options;
+                _modeOptions.text = buildIndex >= 0
+                    ? _controller.GetBuildableDescription(buildIndex)
+                    : $"Choose a building in the palette (1-{_controller.BuildableCount})";
                 _modeHint.text = buildIndex < 0
-                    ? $"Choose a building type: 1-{_controller.BuildableCount}."
-                    : "LMB place · B/Esc cancel";
+                    ? "Click a card or press 1-9 · B/Esc cancel"
+                    : "LMB place · click another card to swap · B/Esc cancel";
             }
             else if (mode == 3)
             {
@@ -1433,21 +1612,26 @@ namespace PvpRts.Game.Terrain
                 _trainButton5.style.display = DisplayStyle.None;
             }
 
+            if (!_matchStarted
+                || (_inputRouter != null && _inputRouter.IsBuildMode))
+            {
+                HideDetailsPanel();
+                return;
+            }
+
+            _detailsPanel.EnableInClassList("is-compact", false);
+
             if (view == null)
             {
-                if (_controller.HasSelectedCell)
+                if (_controller.HasSelectedCell
+                    && _controller.SelectedCellType != TerrainCellType.Empty
+                    && _controller.SelectedCellType != TerrainCellType.Bedrock)
                 {
                     UpdateCellDetails();
                 }
                 else
                 {
-                    _detailsPanel.style.display = DisplayStyle.None;
-                    _trainButton.style.display = DisplayStyle.None;
-                    _trainButton2.style.display = DisplayStyle.None;
-                    _trainButton3.style.display = DisplayStyle.None;
-                    _trainButton4.style.display = DisplayStyle.None;
-                    _trainButton5.style.display = DisplayStyle.None;
-                    _techContainer.style.display = DisplayStyle.None;
+                    HideDetailsPanel();
                 }
 
                 return;
@@ -1460,6 +1644,7 @@ namespace PvpRts.Game.Terrain
 
             if (view is UnitView unitView)
             {
+                _detailsPanel.AddToClassList("is-compact");
                 UpdateUnitDetails(unitView);
             }
             else if (view is BuildingView buildingView)
@@ -1468,10 +1653,27 @@ namespace PvpRts.Game.Terrain
             }
         }
 
+        private void HideDetailsPanel()
+        {
+            if (_detailsPanel != null)
+            {
+                _detailsPanel.style.display = DisplayStyle.None;
+                _detailsPanel.EnableInClassList("is-compact", false);
+            }
+
+            if (_trainButton != null) _trainButton.style.display = DisplayStyle.None;
+            if (_trainButton2 != null) _trainButton2.style.display = DisplayStyle.None;
+            if (_trainButton3 != null) _trainButton3.style.display = DisplayStyle.None;
+            if (_trainButton4 != null) _trainButton4.style.display = DisplayStyle.None;
+            if (_trainButton5 != null) _trainButton5.style.display = DisplayStyle.None;
+            if (_techContainer != null) _techContainer.style.display = DisplayStyle.None;
+        }
+
         private void UpdateCellDetails()
         {
             TerrainCellType type = _controller.SelectedCellType;
             _detailsPanel.style.display = DisplayStyle.Flex;
+            _detailsPanel.AddToClassList("is-compact");
             _trainButton.style.display = DisplayStyle.None;
             _detailsTitle.text = GetCellName(type);
             _detailsRole.text = "TERRAIN";
@@ -1536,15 +1738,18 @@ namespace PvpRts.Game.Terrain
             {
                 extra =
                     $"Activity: {unit.Activity}\n"
-                    + $"Cargo: {unit.CargoAmount}/{definition.CargoCapacity} {unit.CargoType}\n"
-                    + $"Size: {definition.Size}  Queue: {queued}";
+                    + $"Cargo: {unit.CargoAmount}/{definition.CargoCapacity} {unit.CargoType}";
             }
             else
             {
                 extra =
                     $"Damage: {definition.AttackDamage}  Range: {definition.AttackRangeCells}\n"
-                    + $"Cooldown: {definition.AttackCooldownSeconds:0.0}s  Size: {definition.Size}\n"
-                    + $"Queue: {queued}";
+                    + $"Cooldown: {definition.AttackCooldownSeconds:0.0}s";
+            }
+
+            if (queued > 0)
+            {
+                extra += $"\nQueue: {queued}";
             }
 
             _detailsExtra.text = extra;
@@ -1559,6 +1764,12 @@ namespace PvpRts.Game.Terrain
                 _detailsPanel.style.display = DisplayStyle.None;
                 return;
             }
+
+            bool interactive = building.Type == BuildingType.MainBase
+                || building.Type == BuildingType.Barracks
+                || building.Type == BuildingType.Hangar
+                || building.Type == BuildingType.ScienceCenter;
+            _detailsPanel.EnableInClassList("is-compact", !interactive);
 
             SetHealth(building.Health, building.MaxHealth);
             string extra = building.IsConstructed

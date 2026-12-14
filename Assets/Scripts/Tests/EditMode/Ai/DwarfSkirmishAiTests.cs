@@ -113,6 +113,14 @@ namespace PvpRts.Tests.EditMode.Ai
                 ownerPlayer: AiPlayer,
                 cellX: 4,
                 cellY: 2));
+            world.CreateUnit(SimTestData.InfantryState(
+                ownerPlayer: AiPlayer,
+                cellX: 4,
+                cellY: 3));
+            world.CreateUnit(SimTestData.InfantryState(
+                ownerPlayer: AiPlayer,
+                cellX: 5,
+                cellY: 2));
             var commands = new SimCommandQueue(32);
 
             var ai = CreateAi(
@@ -121,10 +129,52 @@ namespace PvpRts.Tests.EditMode.Ai
                 units,
                 buildings,
                 buildingFactory,
-                commands);
+                commands,
+                attackUnlockSeconds: 0f);
             TickSeconds(ai, world, 1f);
 
             Assert.Greater(commands.Count, 0);
+        }
+
+        [Test]
+        public void Tick_BeforeAttackUnlock_DoesNotQueueAttackOrders()
+        {
+            var grid = new TerrainGrid(32, 32, 4f, 8);
+            var world = new World(64, 64);
+            var units = SimTestData.FullCatalog();
+            var buildings = SimTestData.BuildingCatalog();
+            var buildingFactory = new BuildingFactory(buildings);
+            buildingFactory.CreateBuilding(
+                world,
+                SimTestData.MainBaseId,
+                AiPlayer,
+                2,
+                2);
+            buildingFactory.CreateBuilding(
+                world,
+                SimTestData.MainBaseId,
+                EnemyPlayer,
+                12,
+                2);
+            for (int i = 0; i < 5; i++)
+            {
+                world.CreateUnit(SimTestData.InfantryState(
+                    ownerPlayer: AiPlayer,
+                    cellX: 3 + i,
+                    cellY: 2));
+            }
+
+            var commands = new SimCommandQueue(32);
+            var ai = CreateAi(
+                grid,
+                world,
+                units,
+                buildings,
+                buildingFactory,
+                commands);
+            TickSeconds(ai, world, 10f);
+
+            Assert.AreEqual(0, commands.Count);
         }
 
         private static DwarfSkirmishAi CreateAi(
@@ -133,7 +183,8 @@ namespace PvpRts.Tests.EditMode.Ai
             UnitDefinitionCatalog units,
             BuildingDefinitionCatalog buildings,
             BuildingFactory buildingFactory,
-            SimCommandQueue commands = null)
+            SimCommandQueue commands = null,
+            float attackUnlockSeconds = 300f)
         {
             var unitFactory = new UnitFactory(units);
             var production = new ProductionSystem(
@@ -157,7 +208,8 @@ namespace PvpRts.Tests.EditMode.Ai
                 SimTestData.InfantryId,
                 SimTestData.BarracksId,
                 AiPlayer,
-                EnemyPlayer);
+                EnemyPlayer,
+                attackUnlockSeconds);
         }
 
         private static void TickSeconds(

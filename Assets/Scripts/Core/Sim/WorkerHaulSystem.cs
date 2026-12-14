@@ -216,6 +216,21 @@ namespace PvpRts.Core.Sim
                 }
 
                 unitRef.IsHauling = false;
+                unitRef.Order = UnitOrder.None;
+                unitRef.PreviousOrder = UnitOrder.None;
+                unitRef.Activity = UnitActivity.Idle;
+                unitRef.TargetCellX = 0;
+                unitRef.TargetCellY = 0;
+                unitRef.PathIndex = 0;
+                unitRef.MoveProgress = 0f;
+                unitRef.IsTunneling = false;
+                unitRef.DigCellX = -1;
+                unitRef.DigCellY = -1;
+                if (unitRef.CargoAmount <= 0 && _designations != null)
+                {
+                    _designations.TryAssignNearestTask(world, unit.Id);
+                }
+
                 return true;
             }
 

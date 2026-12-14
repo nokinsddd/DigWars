@@ -16,9 +16,10 @@ namespace PvpRts.Core.Ai
         private const int EconomyWorkerTarget = 2;
         private const int TunnelWorkerTarget = 2;
         private const int ArmyTarget = 5;
-        private const int AttackArmySize = 3;
+        private const int AttackArmySize = 5;
         private const int VeinSearchRadius = 16;
         private const float TunnelUnlockSeconds = 18f;
+        private const float DefaultAttackUnlockSeconds = 300f;
 
         private readonly TerrainGrid _grid;
         private readonly TerrainPathfinder _pathfinder;
@@ -33,6 +34,7 @@ namespace PvpRts.Core.Ai
         private readonly string _infantryId;
         private readonly string _barracksId;
         private readonly int[] _targetCounts;
+        private readonly float _attackUnlockSeconds;
         private readonly List<TerrainPathStep> _pathBuffer =
             new List<TerrainPathStep>(256);
 
@@ -52,7 +54,8 @@ namespace PvpRts.Core.Ai
             string infantryId,
             string barracksId,
             int aiPlayer = 1,
-            int enemyPlayer = 0)
+            int enemyPlayer = 0,
+            float attackUnlockSeconds = DefaultAttackUnlockSeconds)
         {
             _grid = grid ?? throw new ArgumentNullException(nameof(grid));
             _pathfinder = pathfinder ?? throw new ArgumentNullException(nameof(pathfinder));
@@ -82,6 +85,13 @@ namespace PvpRts.Core.Ai
                 throw new ArgumentException("AI and enemy player must differ.");
             }
 
+            if (attackUnlockSeconds < 0f
+                || float.IsNaN(attackUnlockSeconds)
+                || float.IsInfinity(attackUnlockSeconds))
+            {
+                throw new ArgumentOutOfRangeException(nameof(attackUnlockSeconds));
+            }
+
             if (units.IndexOf(workerId) < 0)
             {
                 throw new ArgumentException(
@@ -108,6 +118,7 @@ namespace PvpRts.Core.Ai
             _workerId = workerId;
             _infantryId = infantryId;
             _barracksId = barracksId;
+            _attackUnlockSeconds = attackUnlockSeconds;
             _targetCounts = new int[grid.CellCount];
         }
 
@@ -612,7 +623,8 @@ namespace PvpRts.Core.Ai
 
         private void TryAttack(World world)
         {
-            if (CountCombatUnits(world) < AttackArmySize)
+            if (_elapsedSeconds < _attackUnlockSeconds
+                || CountCombatUnits(world) < AttackArmySize)
             {
                 return;
             }
