@@ -324,6 +324,7 @@ namespace PvpRts.Core.Ai
                 building.CellY,
                 building.Id);
             builder.PreviousOrder = UnitOrder.None;
+            builder.AssignedDigOrder = UnitOrder.None;
             builder.Activity = UnitActivity.Idle;
             builder.TargetCellX = building.CellX;
             builder.TargetCellY = building.CellY;
@@ -767,6 +768,7 @@ namespace PvpRts.Core.Ai
             ref UnitState unit = ref world.GetUnitRef(unitId);
             unit.Order = new UnitOrder(UnitOrderType.Dig, cellX, cellY);
             unit.PreviousOrder = UnitOrder.None;
+            unit.AssignedDigOrder = unit.Order;
             unit.Activity = UnitActivity.Idle;
             unit.TargetCellX = cellX;
             unit.TargetCellY = cellY;

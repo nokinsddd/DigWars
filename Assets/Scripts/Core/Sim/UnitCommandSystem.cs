@@ -38,6 +38,7 @@ namespace PvpRts.Core.Sim
                 world.Orders.Clear(command.Unit);
                 unitRef.Order = UnitOrder.None;
                 unitRef.PreviousOrder = UnitOrder.None;
+                unitRef.AssignedDigOrder = UnitOrder.None;
                 unitRef.DigTargetType = TerrainCellType.Empty;
                 unitRef.IsHauling = false;
                 return;
@@ -64,6 +65,9 @@ namespace PvpRts.Core.Sim
 
             unitRef.IsHauling = false;
             unitRef.PreviousOrder = UnitOrder.None;
+            unitRef.AssignedDigOrder = order.Type == UnitOrderType.Dig
+                ? order
+                : UnitOrder.None;
             unitRef.DigTargetType = TerrainCellType.Empty;
             unitRef.Order = order;
         }

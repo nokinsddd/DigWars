@@ -77,11 +77,11 @@ namespace PvpRts.Tests.EditMode.Sim
         }
 
         [Test]
-        public void Tick_AfterUnloading_PicksNearestDesignatedTask()
+        public void Tick_AfterUnloading_ReturnsToAssignedGoldCell()
         {
             var grid = new TerrainGrid(24, 24, 4f, 8);
             grid.SetCell(10, 5, TerrainCellType.GoldVein);
-            grid.SetCell(7, 5, TerrainCellType.GoldVein);
+            grid.SetCell(7, 5, TerrainCellType.Earth);
             var world = new World(64, 64);
             var buildings = SimTestData.BuildingCatalog();
             var factory = new BuildingFactory(buildings);
@@ -148,8 +148,83 @@ namespace PvpRts.Tests.EditMode.Sim
 
             Assert.AreEqual(0, world.GetUnitRef(worker).CargoAmount);
             Assert.AreEqual(10, world.GetBuildingAt(0).BufferGold);
-            designations.Tick(world);
             unit = world.GetUnitRef(worker);
+            Assert.AreEqual(UnitOrderType.Dig, unit.Order.Type);
+            Assert.AreEqual(10, unit.Order.CellX);
+            Assert.AreEqual(5, unit.Order.CellY);
+        }
+
+        [Test]
+        public void Tick_AfterUnloading_WhenAssignedTaskCancelled_PicksNearestFreeTask()
+        {
+            var grid = new TerrainGrid(24, 24, 4f, 8);
+            grid.SetCell(10, 5, TerrainCellType.GoldVein);
+            grid.SetCell(7, 5, TerrainCellType.Earth);
+            var world = new World(64, 64);
+            var buildings = SimTestData.BuildingCatalog();
+            var factory = new BuildingFactory(buildings);
+            factory.CreateBuilding(
+                world,
+                SimTestData.RefineryId,
+                0,
+                5,
+                5);
+            var pathfinder = new TerrainPathfinder(grid);
+            var planner = new TerrainDigPlanner(grid, pathfinder);
+            var designations = new DigDesignationSystem(
+                grid,
+                planner,
+                SimTestData.WorkerCatalog(),
+                SimTestData.MiningRates());
+            EntityId worker = world.CreateUnit(
+                SimTestData.WorkerState(cellX: 10, cellY: 4));
+            designations.DesignateCells(
+                0,
+                new List<int>
+                {
+                    grid.IndexOf(10, 5),
+                    grid.IndexOf(7, 5)
+                });
+            var dig = new TerrainDigSystem(
+                grid,
+                planner,
+                SimTestData.WorkerCatalog(),
+                SimTestData.MiningRates());
+            var movement = new WorkerMovementSystem(
+                grid,
+                pathfinder,
+                SimTestData.WorkerCatalog());
+            var haul = new WorkerHaulSystem(
+                grid,
+                pathfinder,
+                buildings,
+                SimTestData.WorkerCatalog(),
+                designations);
+
+            designations.Tick(world);
+            for (int i = 0; i < 80 && world.GetUnitRef(worker).CargoAmount < 10; i++)
+            {
+                designations.Tick(world);
+                dig.Tick(world);
+            }
+
+            designations.CancelCells(
+                world,
+                new List<int> { grid.IndexOf(10, 5) });
+            for (int i = 0; i < 400; i++)
+            {
+                designations.Tick(world);
+                movement.Tick(world);
+                dig.Tick(world);
+                haul.Tick(world);
+                if (world.GetBuildingAt(0).BufferGold >= 10)
+                {
+                    break;
+                }
+            }
+
+            Assert.AreEqual(0, world.GetUnitRef(worker).CargoAmount);
+            UnitState unit = world.GetUnitRef(worker);
             Assert.AreEqual(UnitOrderType.Dig, unit.Order.Type);
             Assert.AreEqual(7, unit.Order.CellX);
             Assert.AreEqual(5, unit.Order.CellY);

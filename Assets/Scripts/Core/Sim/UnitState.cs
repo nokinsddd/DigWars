@@ -17,6 +17,7 @@ namespace PvpRts.Core.Sim
         public int CellY;
         public UnitOrder Order;
         public UnitOrder PreviousOrder;
+        public UnitOrder AssignedDigOrder;
         public UnitActivity Activity;
         public int TargetCellX;
         public int TargetCellY;

@@ -100,11 +100,14 @@ namespace PvpRts.Core.Sim
                 && unit.Order.CellX == cellX
                 && unit.Order.CellY == cellY)
             {
+                ref UnitState sameTask = ref world.GetUnitRef(unitId);
+                sameTask.AssignedDigOrder = unit.Order;
                 return true;
             }
 
             ref UnitState unitRef = ref world.GetUnitRef(unitId);
             unitRef.Order = new UnitOrder(UnitOrderType.Dig, cellX, cellY);
+            unitRef.AssignedDigOrder = unitRef.Order;
             unitRef.Activity = UnitActivity.Idle;
             unitRef.TargetCellX = cellX;
             unitRef.TargetCellY = cellY;
@@ -445,6 +448,7 @@ namespace PvpRts.Core.Sim
             ref UnitState unitRef = ref world.GetUnitRef(unit.Id);
             unitRef.Order = UnitOrder.None;
             unitRef.PreviousOrder = UnitOrder.None;
+            unitRef.AssignedDigOrder = UnitOrder.None;
             unitRef.Activity = UnitActivity.Idle;
             unitRef.DigTargetType = TerrainCellType.Empty;
             unitRef.DigCellX = -1;
@@ -705,16 +709,32 @@ namespace PvpRts.Core.Sim
             for (int i = 0; i < units.Length; i++)
             {
                 UnitState unit = units[i];
-                if (!unit.IsAlive
-                    || unit.Order.Type != UnitOrderType.Dig
-                    || unit.Order.CellX != cellX
-                    || unit.Order.CellY != cellY)
+                if (!unit.IsAlive)
+                {
+                    continue;
+                }
+
+                bool orderMatches = unit.Order.Type == UnitOrderType.Dig
+                    && unit.Order.CellX == cellX
+                    && unit.Order.CellY == cellY;
+                bool assignedMatches = unit.AssignedDigOrder.Type == UnitOrderType.Dig
+                    && unit.AssignedDigOrder.CellX == cellX
+                    && unit.AssignedDigOrder.CellY == cellY;
+                if (!orderMatches && !assignedMatches)
                 {
                     continue;
                 }
 
                 ref UnitState unitRef = ref world.GetUnitRef(unit.Id);
-                unitRef.Order = UnitOrder.None;
+                if (orderMatches)
+                {
+                    unitRef.Order = UnitOrder.None;
+                }
+
+                if (assignedMatches)
+                {
+                    unitRef.AssignedDigOrder = UnitOrder.None;
+                }
             }
         }
 

@@ -216,19 +216,38 @@ namespace PvpRts.Core.Sim
                 }
 
                 unitRef.IsHauling = false;
-                unitRef.Order = UnitOrder.None;
-                unitRef.PreviousOrder = UnitOrder.None;
-                unitRef.Activity = UnitActivity.Idle;
-                unitRef.TargetCellX = 0;
-                unitRef.TargetCellY = 0;
-                unitRef.PathIndex = 0;
-                unitRef.MoveProgress = 0f;
-                unitRef.IsTunneling = false;
-                unitRef.DigCellX = -1;
-                unitRef.DigCellY = -1;
-                if (unitRef.CargoAmount <= 0 && _designations != null)
+                if (unitRef.CargoAmount <= 0)
                 {
-                    _designations.TryAssignNearestTask(world, unit.Id);
+                    unitRef.Order = UnitOrder.None;
+                    unitRef.PreviousOrder = UnitOrder.None;
+                    unitRef.Activity = UnitActivity.Idle;
+                    unitRef.TargetCellX = 0;
+                    unitRef.TargetCellY = 0;
+                    unitRef.PathIndex = 0;
+                    unitRef.MoveProgress = 0f;
+                    unitRef.IsTunneling = false;
+                    unitRef.DigCellX = -1;
+                    unitRef.DigCellY = -1;
+                    if (_designations != null)
+                    {
+                        bool resumed = false;
+                        UnitOrder assigned = unitRef.AssignedDigOrder;
+                        if (assigned.Type == UnitOrderType.Dig)
+                        {
+                            resumed = _designations.TryAssignUnit(
+                                world,
+                                unit.Id,
+                                assigned.CellX,
+                                assigned.CellY);
+                        }
+
+                        if (!resumed)
+                        {
+                            world.GetUnitRef(unit.Id).AssignedDigOrder =
+                                UnitOrder.None;
+                            _designations.TryAssignNearestTask(world, unit.Id);
+                        }
+                    }
                 }
 
                 return true;

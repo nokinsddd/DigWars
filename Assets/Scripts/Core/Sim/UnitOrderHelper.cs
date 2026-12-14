@@ -20,6 +20,9 @@ namespace PvpRts.Core.Sim
 
             unit.Order = order;
             unit.PreviousOrder = UnitOrder.None;
+            unit.AssignedDigOrder = order.Type == UnitOrderType.Dig
+                ? order
+                : UnitOrder.None;
             unit.Activity = GetActivity(order.Type);
             unit.TargetCellX = order.CellX;
             unit.TargetCellY = order.CellY;
@@ -88,6 +91,9 @@ namespace PvpRts.Core.Sim
             ref UnitState unitRef = ref world.GetUnitRef(unitId);
             unitRef.Order = previous;
             unitRef.PreviousOrder = UnitOrder.None;
+            unitRef.AssignedDigOrder = previous.Type == UnitOrderType.Dig
+                ? previous
+                : UnitOrder.None;
             unitRef.Activity = UnitActivity.Idle;
             unitRef.TargetCellX = previous.CellX;
             unitRef.TargetCellY = previous.CellY;

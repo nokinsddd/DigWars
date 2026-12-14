@@ -1740,6 +1740,7 @@ namespace PvpRts.Game.Terrain
                 unitRef.PreviousOrder = previous.HasOrder
                     ? previous
                     : UnitOrder.None;
+                unitRef.AssignedDigOrder = UnitOrder.None;
                 unitRef.IsHauling = false;
                 unitRef.TargetCellX = building.CellX;
                 unitRef.TargetCellY = building.CellY;
@@ -2339,6 +2340,7 @@ namespace PvpRts.Game.Terrain
                     cellX,
                     cellY,
                     buildingId);
+                unitRef.AssignedDigOrder = UnitOrder.None;
                 unitRef.IsHauling = false;
                 unitRef.TargetCellX = cellX;
                 unitRef.TargetCellY = cellY;
