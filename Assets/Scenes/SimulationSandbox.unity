@@ -286,6 +286,8 @@ MonoBehaviour:
   _generatorDefinition: {fileID: 11400000, guid: e6a73127753d53e0aa3aca8f753a01f8, type: 2}
   _scienceCenterDefinition: {fileID: 11400000, guid: 8ef0d2423ff6b8bef8a128d2fd1c8958, type: 2}
   _hangarDefinition: {fileID: 11400000, guid: c42296b90f81235b7bcf456f74df7b55, type: 2}
+  _generatorModelPrefab: {fileID: 1847527880025356297, guid: cf8de5492c842026093f7b8ecccee264, type: 3}
+  _refineryModelPrefab: {fileID: 323803831843709279, guid: d79139cb71432c2e0a549c9191f256d1, type: 3}
   _drillingMachineDefinition: {fileID: 11400000, guid: c19088659ef6ad43da8469d5f1fe6964, type: 2}
   _steamWalkerDefinition: {fileID: 11400000, guid: 2856d912b86bf7cd3b77b2d2c57cab08, type: 2}
   _steamLanceDefinition: {fileID: 11400000, guid: d17ef6c8cb38560b59fb0bce3df87424, type: 2}

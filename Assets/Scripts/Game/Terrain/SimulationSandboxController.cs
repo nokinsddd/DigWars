@@ -44,6 +44,8 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private BuildingDefinitionAsset _generatorDefinition;
         [SerializeField] private BuildingDefinitionAsset _scienceCenterDefinition;
         [SerializeField] private BuildingDefinitionAsset _hangarDefinition;
+        [SerializeField] private GameObject _generatorModelPrefab;
+        [SerializeField] private GameObject _refineryModelPrefab;
         [SerializeField] private UnitDefinitionAsset _drillingMachineDefinition;
         [SerializeField] private UnitDefinitionAsset _steamWalkerDefinition;
         [SerializeField] private UnitDefinitionAsset _steamLanceDefinition;
@@ -260,6 +262,12 @@ namespace PvpRts.Game.Terrain
         public void SetGeneratorDefinition(BuildingDefinitionAsset generator)
         {
             _generatorDefinition = generator;
+        }
+
+        public void SetBuildingModelPrefabs(GameObject generator, GameObject refinery)
+        {
+            _generatorModelPrefab = generator;
+            _refineryModelPrefab = refinery;
         }
 
         public void SetAdvancedDefinitions(
@@ -2716,16 +2724,18 @@ namespace PvpRts.Game.Terrain
             Material material = CreateColoredMaterial(color);
             _buildingMaterials.Add(material);
 
+            GameObject modelPrefab = GetBuildingModelPrefab(type);
             BuildingView view = BuildingView.Create(
                 transform,
                 id,
                 type,
                 ownerPlayer,
                 material,
-                _selectionMaterial);
+                _selectionMaterial,
+                modelPrefab);
             view.transform.position = new Vector3(
                 _map.Grid.CellToWorldX(cellX, cellY),
-                GetBuildingHeight(type),
+                modelPrefab != null ? 0f : GetBuildingHeight(type),
                 _map.Grid.CellToWorldZ(cellX, cellY));
             _buildingViews.Add(view);
             _buildingViewById[id] = view;
@@ -2733,6 +2743,19 @@ namespace PvpRts.Game.Terrain
             bool constructed = !World.TryGetBuilding(id, out BuildingState building)
                 || building.IsConstructed;
             _lastConstructed.Add(constructed);
+        }
+
+        private GameObject GetBuildingModelPrefab(BuildingType type)
+        {
+            switch (type)
+            {
+                case BuildingType.Generator:
+                    return _generatorModelPrefab;
+                case BuildingType.Refinery:
+                    return _refineryModelPrefab;
+                default:
+                    return null;
+            }
         }
 
         private void SpawnUnits(TerrainMap map)
