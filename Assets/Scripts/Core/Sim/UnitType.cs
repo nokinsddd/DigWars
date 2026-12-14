@@ -9,6 +9,8 @@ namespace PvpRts.Core.Sim
         DrillingMachine = 3,
         SteamWalker = 4,
         SteamLance = 5,
-        SteamTank = 6
+        SteamTank = 6,
+        Shieldbearer = 7,
+        SteamBorer = 8
     }
 }

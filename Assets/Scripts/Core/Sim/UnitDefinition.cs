@@ -23,6 +23,7 @@ namespace PvpRts.Core.Sim
         public float SightRadiusCells { get; }
         public UnitSize Size { get; }
         public int FootprintRadiusCells { get; }
+        public float DigSpeedMultiplier { get; }
 
         public UnitDefinition(
             string id,
@@ -41,7 +42,8 @@ namespace PvpRts.Core.Sim
             float sightRadiusCells = 4f,
             bool canDig = false,
             UnitSize size = UnitSize.Small,
-            int footprintRadiusCells = 0)
+            int footprintRadiusCells = 0,
+            float digSpeedMultiplier = 1f)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -140,6 +142,11 @@ namespace PvpRts.Core.Sim
                 throw new ArgumentOutOfRangeException(nameof(footprintRadiusCells));
             }
 
+            if (!IsPositiveFinite(digSpeedMultiplier))
+            {
+                throw new ArgumentOutOfRangeException(nameof(digSpeedMultiplier));
+            }
+
             Id = id;
             Type = type;
             MaxHealth = maxHealth;
@@ -157,6 +164,7 @@ namespace PvpRts.Core.Sim
             SightRadiusCells = sightRadiusCells;
             Size = size;
             FootprintRadiusCells = footprintRadiusCells;
+            DigSpeedMultiplier = digSpeedMultiplier;
         }
 
         private static bool IsPositiveFinite(float value)

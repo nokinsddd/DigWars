@@ -44,12 +44,18 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private BuildingDefinitionAsset _generatorDefinition;
         [SerializeField] private BuildingDefinitionAsset _scienceCenterDefinition;
         [SerializeField] private BuildingDefinitionAsset _hangarDefinition;
+        [SerializeField] private BuildingDefinitionAsset _barricadeDefinition;
+        [SerializeField] private BuildingDefinitionAsset _listeningPostDefinition;
+        [SerializeField] private BuildingDefinitionAsset _supplyDepotDefinition;
+        [SerializeField] private BuildingDefinitionAsset _pumpStationDefinition;
         [SerializeField] private GameObject _generatorModelPrefab;
         [SerializeField] private GameObject _refineryModelPrefab;
         [SerializeField] private UnitDefinitionAsset _drillingMachineDefinition;
         [SerializeField] private UnitDefinitionAsset _steamWalkerDefinition;
         [SerializeField] private UnitDefinitionAsset _steamLanceDefinition;
         [SerializeField] private UnitDefinitionAsset _steamTankDefinition;
+        [SerializeField] private UnitDefinitionAsset _shieldbearerDefinition;
+        [SerializeField] private UnitDefinitionAsset _steamBorerDefinition;
         [SerializeField] private TechTreeAsset _techTree;
         [SerializeField] private EconomySettingsAsset _economySettings;
         [SerializeField] private GameBootstrap _bootstrap;
@@ -119,6 +125,14 @@ namespace PvpRts.Game.Terrain
         private int _steamWalkerTechIndex = -1;
         private int _steamLanceTechIndex = -1;
         private int _steamTankTechIndex = -1;
+        private int _shieldbearerTechIndex = -1;
+        private int _steamBorerTechIndex = -1;
+        private int _barricadesTechIndex = -1;
+        private int _listeningPostTechIndex = -1;
+        private int _collapseChargesTechIndex = -1;
+        private int _pumpStationTechIndex = -1;
+        private int _signalFlaresTechIndex = -1;
+        private int _supplyDepotTechIndex = -1;
         private TerrainDigOverlay _rallyOverlay;
         private RallyPointMarkers _rallyMarkers;
         private PipeView _pipeView;
@@ -268,6 +282,22 @@ namespace PvpRts.Game.Terrain
         {
             _generatorModelPrefab = generator;
             _refineryModelPrefab = refinery;
+        }
+
+        public void SetExpansionDefinitions(
+            BuildingDefinitionAsset barricade,
+            BuildingDefinitionAsset listeningPost,
+            BuildingDefinitionAsset supplyDepot,
+            BuildingDefinitionAsset pumpStation,
+            UnitDefinitionAsset shieldbearer,
+            UnitDefinitionAsset steamBorer)
+        {
+            _barricadeDefinition = barricade;
+            _listeningPostDefinition = listeningPost;
+            _supplyDepotDefinition = supplyDepot;
+            _pumpStationDefinition = pumpStation;
+            _shieldbearerDefinition = shieldbearer;
+            _steamBorerDefinition = steamBorer;
         }
 
         public void SetAdvancedDefinitions(
@@ -1025,6 +1055,35 @@ namespace PvpRts.Game.Terrain
                 "Steam Ironclad");
         }
 
+        public bool TryQueueShieldbearer()
+        {
+            return TryQueueFromBuilding(
+                BuildingType.Barracks,
+                _shieldbearerDefinition.Id,
+                _shieldbearerTechIndex,
+                "Shieldbearer");
+        }
+
+        public bool TryQueueSteamBorer()
+        {
+            return TryQueueFromBuilding(
+                BuildingType.Hangar,
+                _steamBorerDefinition.Id,
+                _steamBorerTechIndex,
+                "Steam Borer");
+        }
+
+        public bool IsTechResearchedByPlayer(int player, string techId)
+        {
+            if (_researchSystem == null || _techCatalog == null)
+            {
+                return false;
+            }
+
+            int index = _techCatalog.IndexOf(techId);
+            return index >= 0 && _researchSystem.IsResearched(player, index);
+        }
+
         private bool TryQueueFromBuilding(
             BuildingType buildingType,
             string unitId,
@@ -1218,7 +1277,7 @@ namespace PvpRts.Game.Terrain
 
         public int BuildableCount
         {
-            get { return 5; }
+            get { return 9; }
         }
 
         public BuildingType GetBuildableType(int index)
@@ -1235,6 +1294,14 @@ namespace PvpRts.Game.Terrain
                     return BuildingType.Hangar;
                 case 4:
                     return BuildingType.Refinery;
+                case 5:
+                    return BuildingType.Barricade;
+                case 6:
+                    return BuildingType.ListeningPost;
+                case 7:
+                    return BuildingType.SupplyDepot;
+                case 8:
+                    return BuildingType.PumpStation;
                 default:
                     return BuildingType.None;
             }
@@ -1254,6 +1321,14 @@ namespace PvpRts.Game.Terrain
                     return "Hangar";
                 case 4:
                     return "Refinery";
+                case 5:
+                    return "Barricade";
+                case 6:
+                    return "Listening Post";
+                case 7:
+                    return "Supply Depot";
+                case 8:
+                    return "Pump Station";
                 default:
                     return "Unknown";
             }
@@ -1265,9 +1340,27 @@ namespace PvpRts.Game.Terrain
             {
                 case 2:
                     return "Science";
+                case 6:
+                    return "Listening";
+                case 7:
+                    return "Depot";
+                case 8:
+                    return "Pump";
                 default:
                     return GetBuildableName(index);
             }
+        }
+
+        public bool IsBuildableUnlocked(int index)
+        {
+            if (index < 0 || index >= BuildableCount)
+            {
+                return false;
+            }
+
+            return IsBuildingUnlocked(
+                GetBuildableType(index),
+                _activeOwnerPlayer);
         }
 
         public string GetBuildableDescription(int index)
@@ -1280,7 +1373,10 @@ namespace PvpRts.Game.Terrain
             }
 
             BuildingDefinition definition = asset.ToDefinition();
-            return $"{GetBuildableName(index)} — {definition.GoldCost}g / {definition.MetalCost}m";
+            string suffix = IsBuildableUnlocked(index)
+                ? string.Empty
+                : " (locked: research)";
+            return $"{GetBuildableName(index)} — {definition.GoldCost}g / {definition.MetalCost}m{suffix}";
         }
 
         public void ShowBuildPreview(BuildingType type, Vector3 worldPoint)
@@ -1296,17 +1392,19 @@ namespace PvpRts.Game.Terrain
             }
 
             EnsureBuildPreview(type);
+            bool hasModel = GetBuildingModelPrefab(type) != null;
             _buildPreview.transform.position = new Vector3(
                 _map.Grid.CellToWorldX(cellX, cellY),
-                GetBuildingHeight(type),
+                hasModel ? 0f : GetBuildingHeight(type),
                 _map.Grid.CellToWorldZ(cellX, cellY));
 
-            bool valid = _constructionSystem.CanPlaceBuilding(
-                World,
-                definition.Id,
-                _activeOwnerPlayer,
-                cellX,
-                cellY);
+            bool valid = IsBuildingUnlocked(type, _activeOwnerPlayer)
+                && _constructionSystem.CanPlaceBuilding(
+                    World,
+                    definition.Id,
+                    _activeOwnerPlayer,
+                    cellX,
+                    cellY);
             SetBuildPreviewColor(_buildPreviewMaterial, valid);
 
             if (!_buildPreview.activeSelf)
@@ -1339,6 +1437,12 @@ namespace PvpRts.Game.Terrain
             }
 
             int player = _activeOwnerPlayer;
+            if (!IsBuildingUnlocked(type, player))
+            {
+                SimulationDebug.Warn($"BUILD rejected: {type} requires research");
+                return false;
+            }
+
             if (!IsExploredCell(player, cellX, cellY))
             {
                 SimulationDebug.Warn(
@@ -1622,6 +1726,221 @@ namespace PvpRts.Game.Terrain
             return assigned;
         }
 
+        private bool IsBuildingUnlocked(BuildingType type, int player)
+        {
+            int techIndex;
+            switch (type)
+            {
+                case BuildingType.Barricade:
+                    techIndex = _barricadesTechIndex;
+                    break;
+                case BuildingType.ListeningPost:
+                    techIndex = _listeningPostTechIndex;
+                    break;
+                case BuildingType.SupplyDepot:
+                    techIndex = _supplyDepotTechIndex;
+                    break;
+                case BuildingType.PumpStation:
+                    techIndex = _pumpStationTechIndex;
+                    break;
+                default:
+                    return true;
+            }
+
+            return _researchSystem != null
+                && techIndex >= 0
+                && _researchSystem.IsResearched(player, techIndex);
+        }
+
+        public const int CollapseCostGold = 15;
+        public const int SignalFlareCostGold = 10;
+        public const float SignalFlareDurationSeconds = 15f;
+        public const float SignalFlareCooldownSeconds = 25f;
+
+        public bool CanUseCollapse
+        {
+            get
+            {
+                return _researchSystem != null
+                    && _collapseChargesTechIndex >= 0
+                    && _researchSystem.IsResearched(
+                        _activeOwnerPlayer,
+                        _collapseChargesTechIndex);
+            }
+        }
+
+        public bool CanUseSignalFlare
+        {
+            get
+            {
+                return _researchSystem != null
+                    && _signalFlaresTechIndex >= 0
+                    && _researchSystem.IsResearched(
+                        _activeOwnerPlayer,
+                        _signalFlaresTechIndex)
+                    && World.Modifiers.GetSignalFlareRadius(_activeOwnerPlayer) > 0;
+            }
+        }
+
+        public float SignalFlareCooldownRemaining
+        {
+            get
+            {
+                return _visionSystem != null
+                    ? _visionSystem.GetFlareCooldownRemaining(_activeOwnerPlayer)
+                    : 0f;
+            }
+        }
+
+        public bool TryCollapseAt(Vector3 worldPoint)
+        {
+            int player = _activeOwnerPlayer;
+            if (!CanUseCollapse)
+            {
+                SimulationDebug.Warn("COLLAPSE ignored: Collapse Charges not researched");
+                return false;
+            }
+
+            if (!TryGetCell(worldPoint, out int cellX, out int cellY)
+                || !Grid.InBounds(cellX, cellY))
+            {
+                SimulationDebug.Warn("COLLAPSE ignored: no cell under cursor");
+                return false;
+            }
+
+            if (Grid.GetCell(cellX, cellY) != TerrainCellType.Empty
+                || !IsExploredCell(player, cellX, cellY))
+            {
+                SimulationDebug.Warn("COLLAPSE ignored: cell must be explored empty tunnel");
+                return false;
+            }
+
+            if (HasBuildingAtCell(cellX, cellY)
+                || HasUnitAtCell(cellX, cellY)
+                || (World.Pipes != null && World.Pipes.HasAnyPipe(cellX, cellY)))
+            {
+                SimulationDebug.Warn("COLLAPSE ignored: cell is occupied");
+                return false;
+            }
+
+            bool workerNear = false;
+            for (int i = 0; i < World.UnitCount; i++)
+            {
+                UnitState unit = World.GetUnitAt(i);
+                if (!unit.IsAlive
+                    || unit.OwnerPlayer != player
+                    || _catalog.Get(unit.DefinitionIndex).Type != UnitType.Worker)
+                {
+                    continue;
+                }
+
+                if (TerrainHex.Distance(unit.CellX, unit.CellY, cellX, cellY) <= 8)
+                {
+                    workerNear = true;
+                    break;
+                }
+            }
+
+            if (!workerNear)
+            {
+                SimulationDebug.Warn("COLLAPSE ignored: no worker within 8 cells");
+                return false;
+            }
+
+            if (World.GetResource(player, ResourceType.Gold) < CollapseCostGold)
+            {
+                SimulationDebug.Warn("COLLAPSE ignored: not enough gold");
+                return false;
+            }
+
+            if (!Grid.TryCollapseToEarth(cellX, cellY))
+            {
+                return false;
+            }
+
+            World.TrySpendResource(player, ResourceType.Gold, CollapseCostGold);
+            SimulationDebug.Log($"COLLAPSE at ({cellX}, {cellY}) for P{player + 1}");
+            return true;
+        }
+
+        public bool TryLaunchSignalFlare(Vector3 worldPoint)
+        {
+            int player = _activeOwnerPlayer;
+            if (!CanUseSignalFlare)
+            {
+                SimulationDebug.Warn("FLARE ignored: Signal Flares not researched");
+                return false;
+            }
+
+            if (!TryGetCell(worldPoint, out int cellX, out int cellY))
+            {
+                SimulationDebug.Warn("FLARE ignored: no cell under cursor");
+                return false;
+            }
+
+            if (SignalFlareCooldownRemaining > 0f)
+            {
+                SimulationDebug.Warn(
+                    $"FLARE ignored: cooldown {SignalFlareCooldownRemaining:0.0}s");
+                return false;
+            }
+
+            if (World.GetResource(player, ResourceType.Gold) < SignalFlareCostGold)
+            {
+                SimulationDebug.Warn("FLARE ignored: not enough gold");
+                return false;
+            }
+
+            int radius = World.Modifiers.GetSignalFlareRadius(player);
+            if (_visionSystem == null
+                || !_visionSystem.TryLaunchFlare(
+                    World,
+                    player,
+                    cellX,
+                    cellY,
+                    radius,
+                    SignalFlareDurationSeconds,
+                    SignalFlareCooldownSeconds))
+            {
+                SimulationDebug.Warn("FLARE ignored: target out of support range");
+                return false;
+            }
+
+            World.TrySpendResource(player, ResourceType.Gold, SignalFlareCostGold);
+            SimulationDebug.Log($"FLARE launched at ({cellX}, {cellY}) for P{player + 1}");
+            return true;
+        }
+
+        private bool HasBuildingAtCell(int cellX, int cellY)
+        {
+            for (int i = 0; i < World.BuildingCount; i++)
+            {
+                BuildingState building = World.GetBuildingAt(i);
+                if (building.IsAlive
+                    && building.CellX == cellX
+                    && building.CellY == cellY)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool HasUnitAtCell(int cellX, int cellY)
+        {
+            for (int i = 0; i < World.UnitCount; i++)
+            {
+                UnitState unit = World.GetUnitAt(i);
+                if (unit.IsAlive && unit.CellX == cellX && unit.CellY == cellY)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private BuildingDefinitionAsset GetBuildableDefinition(BuildingType type)
         {
             switch (type)
@@ -1636,6 +1955,14 @@ namespace PvpRts.Game.Terrain
                     return _hangarDefinition;
                 case BuildingType.Refinery:
                     return _refineryDefinition;
+                case BuildingType.Barricade:
+                    return _barricadeDefinition;
+                case BuildingType.ListeningPost:
+                    return _listeningPostDefinition;
+                case BuildingType.SupplyDepot:
+                    return _supplyDepotDefinition;
+                case BuildingType.PumpStation:
+                    return _pumpStationDefinition;
                 default:
                     return null;
             }
@@ -1658,26 +1985,54 @@ namespace PvpRts.Game.Terrain
                 _buildPreviewMaterial = CreateBuildPreviewMaterial();
             }
 
-            PrimitiveType primitive = type == BuildingType.Refinery
-                ? PrimitiveType.Cylinder
-                : PrimitiveType.Cube;
-            GameObject preview = GameObject.CreatePrimitive(primitive);
-            preview.name = $"Build Preview {type}";
-            preview.transform.SetParent(transform, false);
-            preview.transform.localScale = BuildingView.GetScale(type);
-
-            Collider collider = preview.GetComponent<Collider>();
-            if (collider != null)
+            GameObject modelPrefab = GetBuildingModelPrefab(type);
+            GameObject preview;
+            if (modelPrefab != null)
             {
-                Destroy(collider);
+                preview = Instantiate(modelPrefab, transform);
+                preview.name = $"Build Preview {type}";
+                preview.transform.localPosition = Vector3.zero;
+                preview.transform.localRotation = Quaternion.identity;
+                preview.transform.localScale = Vector3.one;
+
+                Collider[] colliders = preview.GetComponentsInChildren<Collider>(true);
+                for (int i = 0; i < colliders.Length; i++)
+                {
+                    Destroy(colliders[i]);
+                }
+
+                MeshRenderer[] renderers =
+                    preview.GetComponentsInChildren<MeshRenderer>(true);
+                for (int i = 0; i < renderers.Length; i++)
+                {
+                    renderers[i].sharedMaterial = _buildPreviewMaterial;
+                    renderers[i].shadowCastingMode = ShadowCastingMode.Off;
+                    renderers[i].receiveShadows = false;
+                }
             }
-
-            MeshRenderer renderer = preview.GetComponent<MeshRenderer>();
-            if (renderer != null)
+            else
             {
-                renderer.sharedMaterial = _buildPreviewMaterial;
-                renderer.shadowCastingMode = ShadowCastingMode.Off;
-                renderer.receiveShadows = false;
+                PrimitiveType primitive = type == BuildingType.Refinery
+                    ? PrimitiveType.Cylinder
+                    : PrimitiveType.Cube;
+                preview = GameObject.CreatePrimitive(primitive);
+                preview.name = $"Build Preview {type}";
+                preview.transform.SetParent(transform, false);
+                preview.transform.localScale = BuildingView.GetScale(type);
+
+                Collider collider = preview.GetComponent<Collider>();
+                if (collider != null)
+                {
+                    Destroy(collider);
+                }
+
+                MeshRenderer renderer = preview.GetComponent<MeshRenderer>();
+                if (renderer != null)
+                {
+                    renderer.sharedMaterial = _buildPreviewMaterial;
+                    renderer.shadowCastingMode = ShadowCastingMode.Off;
+                    renderer.receiveShadows = false;
+                }
             }
 
             preview.SetActive(false);
@@ -2435,6 +2790,12 @@ namespace PvpRts.Game.Terrain
                 || _steamWalkerDefinition == null
                 || _steamLanceDefinition == null
                 || _steamTankDefinition == null
+                || _barricadeDefinition == null
+                || _listeningPostDefinition == null
+                || _supplyDepotDefinition == null
+                || _pumpStationDefinition == null
+                || _shieldbearerDefinition == null
+                || _steamBorerDefinition == null
                 || _techTree == null
                 || _economySettings == null)
             {
@@ -2462,7 +2823,9 @@ namespace PvpRts.Game.Terrain
                 _drillingMachineDefinition.ToDefinition(),
                 _steamWalkerDefinition.ToDefinition(),
                 _steamLanceDefinition.ToDefinition(),
-                _steamTankDefinition.ToDefinition()
+                _steamTankDefinition.ToDefinition(),
+                _shieldbearerDefinition.ToDefinition(),
+                _steamBorerDefinition.ToDefinition()
             });
             _factory = new UnitFactory(_catalog);
             _buildingCatalog = new BuildingDefinitionCatalog(new[]
@@ -2472,7 +2835,11 @@ namespace PvpRts.Game.Terrain
                 _barracksDefinition.ToDefinition(),
                 _generatorDefinition.ToDefinition(),
                 _scienceCenterDefinition.ToDefinition(),
-                _hangarDefinition.ToDefinition()
+                _hangarDefinition.ToDefinition(),
+                _barricadeDefinition.ToDefinition(),
+                _listeningPostDefinition.ToDefinition(),
+                _supplyDepotDefinition.ToDefinition(),
+                _pumpStationDefinition.ToDefinition()
             });
             _buildingFactory = new BuildingFactory(_buildingCatalog);
             _miningRates = _economySettings.ToMiningRates();
@@ -2483,6 +2850,22 @@ namespace PvpRts.Game.Terrain
                 "tech.dwarf_steam_lance");
             _steamTankTechIndex = _techCatalog.IndexOf(
                 "tech.dwarf_armored_doctrine");
+            _shieldbearerTechIndex = _techCatalog.IndexOf(
+                "tech.dwarf_shieldbearer_doctrine");
+            _steamBorerTechIndex = _techCatalog.IndexOf(
+                "tech.dwarf_steam_borer");
+            _barricadesTechIndex = _techCatalog.IndexOf(
+                "tech.dwarf_barricades");
+            _listeningPostTechIndex = _techCatalog.IndexOf(
+                "tech.dwarf_listening_post");
+            _collapseChargesTechIndex = _techCatalog.IndexOf(
+                "tech.dwarf_collapse_charges");
+            _pumpStationTechIndex = _techCatalog.IndexOf(
+                "tech.dwarf_pump_station");
+            _signalFlaresTechIndex = _techCatalog.IndexOf(
+                "tech.dwarf_signal_flares");
+            _supplyDepotTechIndex = _techCatalog.IndexOf(
+                "tech.dwarf_supply_depot");
             _movementPaths = new UnitPathStore(grid.CellCount);
             _digPaths = new UnitPathStore(grid.CellCount);
             _buildPaths = new UnitPathStore(grid.CellCount);
@@ -2522,7 +2905,8 @@ namespace PvpRts.Game.Terrain
                 grid,
                 _pathfinderShared,
                 _catalog,
-                _combatPaths);
+                _combatPaths,
+                _buildingCatalog);
             _conversionSystem = new RefineryConversionSystem(_buildingCatalog);
             _energySystem = new EnergySystem(_buildingCatalog);
             _productionSystem = new ProductionSystem(
@@ -2542,6 +2926,7 @@ namespace PvpRts.Game.Terrain
             _researchSystem = new ResearchSystem(
                 _techCatalog,
                 _buildingCatalog);
+            _researchSystem.SetSurveyMap(grid, _fog);
             _occupancySystem = new OccupancySystem(grid, _catalog);
             if (_playerCount > 1)
             {
@@ -2575,6 +2960,7 @@ namespace PvpRts.Game.Terrain
             _bootstrap.Pipeline.AddSystem(_movementSystem);
             _bootstrap.Pipeline.AddSystem(_digSystem);
             _bootstrap.Pipeline.AddSystem(_buildSystem);
+            _bootstrap.Pipeline.AddSystem(new WorkerRepairSystem(_catalog));
             _bootstrap.Pipeline.AddSystem(_combatSystem);
             _bootstrap.Pipeline.AddSystem(_haulSystem);
             _bootstrap.Pipeline.AddSystem(_conversionSystem);
@@ -2686,6 +3072,14 @@ namespace PvpRts.Game.Terrain
                     return 2f;
                 case BuildingType.ScienceCenter:
                     return 1.75f;
+                case BuildingType.Barricade:
+                    return 0.9f;
+                case BuildingType.ListeningPost:
+                    return 2.1f;
+                case BuildingType.SupplyDepot:
+                    return 1.2f;
+                case BuildingType.PumpStation:
+                    return 1.4f;
                 default:
                     return 1.5f;
             }
@@ -2716,6 +3110,18 @@ namespace PvpRts.Game.Terrain
                     break;
                 case BuildingType.Hangar:
                     color = new Color(0.62f, 0.44f, 0.28f);
+                    break;
+                case BuildingType.Barricade:
+                    color = new Color(0.44f, 0.37f, 0.29f);
+                    break;
+                case BuildingType.ListeningPost:
+                    color = new Color(0.47f, 0.57f, 0.62f);
+                    break;
+                case BuildingType.SupplyDepot:
+                    color = new Color(0.63f, 0.51f, 0.31f);
+                    break;
+                case BuildingType.PumpStation:
+                    color = new Color(0.34f, 0.5f, 0.55f);
                     break;
                 default:
                     color = new Color(0.52f, 0.58f, 0.45f);

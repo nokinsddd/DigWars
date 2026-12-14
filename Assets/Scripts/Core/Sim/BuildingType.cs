@@ -9,6 +9,10 @@ namespace PvpRts.Core.Sim
         Barracks = 3,
         Generator = 4,
         ScienceCenter = 5,
-        Hangar = 6
+        Hangar = 6,
+        Barricade = 7,
+        ListeningPost = 8,
+        SupplyDepot = 9,
+        PumpStation = 10
     }
 }

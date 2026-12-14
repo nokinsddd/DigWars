@@ -194,11 +194,13 @@ namespace PvpRts.Core.Sim
             return (buildingType == BuildingType.MainBase && unitType == UnitType.Worker)
                 || (buildingType == BuildingType.Barracks
                     && (unitType == UnitType.Infantry
-                        || unitType == UnitType.SteamLance))
+                        || unitType == UnitType.SteamLance
+                        || unitType == UnitType.Shieldbearer))
                 || (buildingType == BuildingType.Hangar
                     && (unitType == UnitType.DrillingMachine
                         || unitType == UnitType.SteamWalker
-                        || unitType == UnitType.SteamTank));
+                        || unitType == UnitType.SteamTank
+                        || unitType == UnitType.SteamBorer));
         }
 
         private int CountPendingUnits(World world, int player)

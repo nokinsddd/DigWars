@@ -21,6 +21,8 @@ namespace PvpRts.Game.Terrain
         private bool _digMode;
         private bool _buildMode;
         private bool _pipeMode;
+        private bool _collapseMode;
+        private bool _flareMode;
         private int _selectedBuildIndex = -1;
         private int _pipeLastCellX = -1;
         private int _pipeLastCellY = -1;
@@ -56,6 +58,16 @@ namespace PvpRts.Game.Terrain
             get { return _pipeMode; }
         }
 
+        public bool IsCollapseMode
+        {
+            get { return _collapseMode; }
+        }
+
+        public bool IsFlareMode
+        {
+            get { return _flareMode; }
+        }
+
         public void BeginBuildMode(BuildingType type)
         {
             if (_controller == null)
@@ -68,6 +80,13 @@ namespace PvpRts.Game.Terrain
                 if (_controller.GetBuildableType(i) != type)
                 {
                     continue;
+                }
+
+                if (!_controller.IsBuildableUnlocked(i))
+                {
+                    SimulationDebug.Warn(
+                        $"BUILD: {_controller.GetBuildableName(i)} is locked by research");
+                    return;
                 }
 
                 ExitPipeMode();
@@ -91,6 +110,8 @@ namespace PvpRts.Game.Terrain
             _pipeMode = true;
             _digMode = false;
             _buildMode = false;
+            _collapseMode = false;
+            _flareMode = false;
             _selectedBuildIndex = -1;
             StopDigBrush();
             CancelSelectionDrag();
@@ -119,10 +140,86 @@ namespace PvpRts.Game.Terrain
             _controller.HidePipePreview();
         }
 
+        public void BeginCollapseMode()
+        {
+            if (_controller == null)
+            {
+                return;
+            }
+
+            if (!_controller.CanUseCollapse)
+            {
+                SimulationDebug.Warn("COLLAPSE mode unavailable: research Collapse Charges");
+                return;
+            }
+
+            _collapseMode = true;
+            _digMode = false;
+            _buildMode = false;
+            _pipeMode = false;
+            _flareMode = false;
+            _selectedBuildIndex = -1;
+            StopDigBrush();
+            CancelSelectionDrag();
+            _controller.HideBuildPreview();
+            _controller.HidePipePreview();
+            SimulationDebug.Log(
+                $"Collapse mode ON: {SimulationSandboxController.CollapseCostGold}g per cell; LMB collapse, C/Esc exit");
+        }
+
+        public void ExitCollapseMode()
+        {
+            if (!_collapseMode)
+            {
+                return;
+            }
+
+            _collapseMode = false;
+        }
+
+        public void BeginFlareMode()
+        {
+            if (_controller == null)
+            {
+                return;
+            }
+
+            if (!_controller.CanUseSignalFlare)
+            {
+                SimulationDebug.Warn("FLARE mode unavailable: research Signal Flares");
+                return;
+            }
+
+            _flareMode = true;
+            _digMode = false;
+            _buildMode = false;
+            _pipeMode = false;
+            _collapseMode = false;
+            _selectedBuildIndex = -1;
+            StopDigBrush();
+            CancelSelectionDrag();
+            _controller.HideBuildPreview();
+            _controller.HidePipePreview();
+            SimulationDebug.Log(
+                "Flare mode ON: LMB target cell within support range; F/Esc exit");
+        }
+
+        public void ExitFlareMode()
+        {
+            if (!_flareMode)
+            {
+                return;
+            }
+
+            _flareMode = false;
+        }
+
         public void ExitModes()
         {
             _digMode = false;
             _buildMode = false;
+            _collapseMode = false;
+            _flareMode = false;
             _selectedBuildIndex = -1;
             _controller.HideBuildPreview();
             StopDigBrush();
@@ -197,6 +294,8 @@ namespace PvpRts.Game.Terrain
                 if (_digMode)
                 {
                     _buildMode = false;
+                    _collapseMode = false;
+                    _flareMode = false;
                     _selectedBuildIndex = -1;
                     _pipeMode = false;
                     _controller.HideBuildPreview();
@@ -220,6 +319,8 @@ namespace PvpRts.Game.Terrain
                 else
                 {
                     _pipeMode = false;
+                    _collapseMode = false;
+                    _flareMode = false;
                     _controller.HidePipePreview();
                     EnterBuildMode();
                 }
@@ -298,15 +399,79 @@ namespace PvpRts.Game.Terrain
                 }
             }
 
-            if (keyboard.digit6Key.wasPressedThisFrame && !_buildMode)
+            if (keyboard.digit6Key.wasPressedThisFrame)
             {
-                _controller.TryQueueSteamTank();
+                if (_buildMode)
+                {
+                    SelectBuildType(5);
+                }
+                else
+                {
+                    _controller.TryQueueSteamTank();
+                }
+            }
+
+            if (keyboard.digit7Key.wasPressedThisFrame)
+            {
+                if (_buildMode)
+                {
+                    SelectBuildType(6);
+                }
+                else
+                {
+                    _controller.TryQueueShieldbearer();
+                }
+            }
+
+            if (keyboard.digit8Key.wasPressedThisFrame)
+            {
+                if (_buildMode)
+                {
+                    SelectBuildType(7);
+                }
+                else
+                {
+                    _controller.TryQueueSteamBorer();
+                }
+            }
+
+            if (keyboard.digit9Key.wasPressedThisFrame && _buildMode)
+            {
+                SelectBuildType(8);
+            }
+
+            if (keyboard.cKey.wasPressedThisFrame)
+            {
+                if (_collapseMode)
+                {
+                    ExitCollapseMode();
+                    SimulationDebug.Log("Collapse mode OFF");
+                }
+                else
+                {
+                    BeginCollapseMode();
+                }
+            }
+
+            if (keyboard.fKey.wasPressedThisFrame)
+            {
+                if (_flareMode)
+                {
+                    ExitFlareMode();
+                    SimulationDebug.Log("Flare mode OFF");
+                }
+                else
+                {
+                    BeginFlareMode();
+                }
             }
 
             if (keyboard.backspaceKey.wasPressedThisFrame)
             {
                 _digMode = false;
                 _buildMode = false;
+                _collapseMode = false;
+                _flareMode = false;
                 _selectedBuildIndex = -1;
                 _pipeMode = false;
                 _controller.HideBuildPreview();
@@ -325,6 +490,8 @@ namespace PvpRts.Game.Terrain
             {
                 _digMode = false;
                 _buildMode = false;
+                _collapseMode = false;
+                _flareMode = false;
                 _selectedBuildIndex = -1;
                 _pipeMode = false;
                 _controller.HideBuildPreview();
@@ -346,6 +513,14 @@ namespace PvpRts.Game.Terrain
             {
                 HandlePipeMode(mouse);
             }
+            else if (_collapseMode)
+            {
+                HandleCollapseMode(mouse);
+            }
+            else if (_flareMode)
+            {
+                HandleFlareMode(mouse);
+            }
             else
             {
                 HandleSelectionDrag(mouse, keyboard);
@@ -366,6 +541,8 @@ namespace PvpRts.Game.Terrain
         {
             _buildMode = true;
             _digMode = false;
+            _collapseMode = false;
+            _flareMode = false;
             _selectedBuildIndex = -1;
             StopDigBrush();
             CancelSelectionDrag();
@@ -398,6 +575,13 @@ namespace PvpRts.Game.Terrain
             if (index < 0 || index >= _controller.BuildableCount)
             {
                 SimulationDebug.Warn($"BUILD: no building type at slot {index + 1}");
+                return;
+            }
+
+            if (!_controller.IsBuildableUnlocked(index))
+            {
+                SimulationDebug.Warn(
+                    $"BUILD: {_controller.GetBuildableName(index)} is locked by research");
                 return;
             }
 
@@ -449,6 +633,32 @@ namespace PvpRts.Game.Terrain
             if (_controller.TryPlaceBuilding(type, point))
             {
                 ExitBuildMode("Build placed: build mode OFF");
+            }
+        }
+
+        private void HandleCollapseMode(Mouse mouse)
+        {
+            if (_pointerOverUi || !mouse.leftButton.wasPressedThisFrame)
+            {
+                return;
+            }
+
+            if (TryGetGroundPoint(mouse, out Vector3 point))
+            {
+                _controller.TryCollapseAt(point);
+            }
+        }
+
+        private void HandleFlareMode(Mouse mouse)
+        {
+            if (_pointerOverUi || !mouse.leftButton.wasPressedThisFrame)
+            {
+                return;
+            }
+
+            if (TryGetGroundPoint(mouse, out Vector3 point))
+            {
+                _controller.TryLaunchSignalFlare(point);
             }
         }
 
@@ -765,6 +975,20 @@ namespace PvpRts.Game.Terrain
         {
             if (_pointerOverUi || _pipeMode)
             {
+                return;
+            }
+
+            if (_collapseMode)
+            {
+                ExitCollapseMode();
+                SimulationDebug.Log("Collapse mode cancelled");
+                return;
+            }
+
+            if (_flareMode)
+            {
+                ExitFlareMode();
+                SimulationDebug.Log("Flare mode cancelled");
                 return;
             }
 

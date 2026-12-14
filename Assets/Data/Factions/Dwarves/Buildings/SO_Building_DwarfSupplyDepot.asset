@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df27afbe3d994aff3a262e95b3c88eca, type: 3}
+  m_Name: SO_Building_DwarfSupplyDepot
+  m_EditorClassIdentifier: PvpRts.Game::PvpRts.Game.Data.BuildingDefinitionAsset
+  _id: building.dwarf_supply_depot
+  _type: 9
+  _maxHealth: 400
+  _isResourceDropOff: 1
+  _bufferCapacity: 90
+  _conversionPerSecond: 3
+  _goldCost: 90
+  _metalCost: 60
+  _buildSeconds: 20
+  _energyProduction: 0
+  _energyConsumption: 5
+  _sightRadiusCells: 4
+  _auraRadiusCells: 0
+  _auraRefinerySpeedBonus: 0

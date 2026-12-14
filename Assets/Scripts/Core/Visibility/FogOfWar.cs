@@ -94,6 +94,27 @@ namespace PvpRts.Core.Visibility
             return GetState(player, cellX, cellY) != FogState.Unexplored;
         }
 
+        /// Открывает клетку как разведанную (не видимую), сохраняя версию чанка.
+        public bool MarkExplored(int player, int cellX, int cellY)
+        {
+            ValidatePlayer(player);
+            if (!InBounds(cellX, cellY))
+            {
+                return false;
+            }
+
+            int cell = cellY * Width + cellX;
+            int offset = player * _cellCount;
+            if (_states[offset + cell] != (byte)FogState.Unexplored)
+            {
+                return false;
+            }
+
+            _states[offset + cell] = (byte)FogState.Explored;
+            InvalidateChunk(player, cell);
+            return true;
+        }
+
         public int GetChunkVersion(int player, int chunkX, int chunkY)
         {
             ValidatePlayer(player);

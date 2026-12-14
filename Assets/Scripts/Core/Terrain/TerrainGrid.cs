@@ -172,6 +172,19 @@ namespace PvpRts.Core.Terrain
             return true;
         }
 
+        /// Обрушивает пустую клетку тоннеля обратно в грунт.
+        public bool TryCollapseToEarth(int cellX, int cellY)
+        {
+            if (!InBounds(cellX, cellY)
+                || GetCell(cellX, cellY) != TerrainCellType.Empty)
+            {
+                return false;
+            }
+
+            SetCell(cellX, cellY, TerrainCellType.Earth);
+            return true;
+        }
+
         public int GetChunkVersion(int chunkX, int chunkY)
         {
             if ((uint)chunkX >= (uint)ChunkCountX)

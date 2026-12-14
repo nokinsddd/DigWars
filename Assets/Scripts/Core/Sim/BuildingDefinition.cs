@@ -17,6 +17,8 @@ namespace PvpRts.Core.Sim
         public int EnergyProduction { get; }
         public int EnergyConsumption { get; }
         public float SightRadiusCells { get; }
+        public float AuraRadiusCells { get; }
+        public float AuraRefinerySpeedBonus { get; }
 
         public BuildingDefinition(
             string id,
@@ -30,7 +32,9 @@ namespace PvpRts.Core.Sim
             float buildSeconds = 0f,
             int energyProduction = 0,
             int energyConsumption = 0,
-            float sightRadiusCells = 5f)
+            float sightRadiusCells = 5f,
+            float auraRadiusCells = 0f,
+            float auraRefinerySpeedBonus = 0f)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -93,6 +97,20 @@ namespace PvpRts.Core.Sim
                 throw new ArgumentOutOfRangeException(nameof(sightRadiusCells));
             }
 
+            if (auraRadiusCells < 0f
+                || float.IsNaN(auraRadiusCells)
+                || float.IsInfinity(auraRadiusCells))
+            {
+                throw new ArgumentOutOfRangeException(nameof(auraRadiusCells));
+            }
+
+            if (auraRefinerySpeedBonus < 0f
+                || float.IsNaN(auraRefinerySpeedBonus)
+                || float.IsInfinity(auraRefinerySpeedBonus))
+            {
+                throw new ArgumentOutOfRangeException(nameof(auraRefinerySpeedBonus));
+            }
+
             Id = id;
             Type = type;
             MaxHealth = maxHealth;
@@ -105,6 +123,8 @@ namespace PvpRts.Core.Sim
             EnergyProduction = energyProduction;
             EnergyConsumption = energyConsumption;
             SightRadiusCells = sightRadiusCells;
+            AuraRadiusCells = auraRadiusCells;
+            AuraRefinerySpeedBonus = auraRefinerySpeedBonus;
         }
     }
 }

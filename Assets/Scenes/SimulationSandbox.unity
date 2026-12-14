@@ -286,12 +286,18 @@ MonoBehaviour:
   _generatorDefinition: {fileID: 11400000, guid: e6a73127753d53e0aa3aca8f753a01f8, type: 2}
   _scienceCenterDefinition: {fileID: 11400000, guid: 8ef0d2423ff6b8bef8a128d2fd1c8958, type: 2}
   _hangarDefinition: {fileID: 11400000, guid: c42296b90f81235b7bcf456f74df7b55, type: 2}
+  _barricadeDefinition: {fileID: 11400000, guid: 26c523d4edc8985c386644349a44ee09, type: 2}
+  _listeningPostDefinition: {fileID: 11400000, guid: c5f3466fea59bdfd1a15eb780da5dabb, type: 2}
+  _supplyDepotDefinition: {fileID: 11400000, guid: fadd9c14fa70fa046b8df7f6e1882579, type: 2}
+  _pumpStationDefinition: {fileID: 11400000, guid: 7a7226a084b82015b924a494f55af634, type: 2}
   _generatorModelPrefab: {fileID: 1847527880025356297, guid: cf8de5492c842026093f7b8ecccee264, type: 3}
   _refineryModelPrefab: {fileID: 323803831843709279, guid: d79139cb71432c2e0a549c9191f256d1, type: 3}
   _drillingMachineDefinition: {fileID: 11400000, guid: c19088659ef6ad43da8469d5f1fe6964, type: 2}
   _steamWalkerDefinition: {fileID: 11400000, guid: 2856d912b86bf7cd3b77b2d2c57cab08, type: 2}
   _steamLanceDefinition: {fileID: 11400000, guid: d17ef6c8cb38560b59fb0bce3df87424, type: 2}
   _steamTankDefinition: {fileID: 11400000, guid: 6df92911e29716c868bdb772bfe45bea, type: 2}
+  _shieldbearerDefinition: {fileID: 11400000, guid: e99dbeecb11f9e385a342b6ba0f1141b, type: 2}
+  _steamBorerDefinition: {fileID: 11400000, guid: 5249067b6a56345f68b7058fd9c1facf, type: 2}
   _techTree: {fileID: 11400000, guid: f738c22731368fd50b0985081e3c0eae, type: 2}
   _economySettings: {fileID: 11400000, guid: f05c1b7bce5fb378ca5fca2fa7c8b303, type: 2}
   _bootstrap: {fileID: 0}
@@ -326,6 +332,133 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1406631742
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1406631744}
+  - component: {fileID: 1406631743}
+  - component: {fileID: 1406631745}
+  m_Layer: 0
+  m_Name: Model Key Light
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!108 &1406631743
+Light:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1406631742}
+  m_Enabled: 1
+  serializedVersion: 13
+  m_Type: 1
+  m_Color: {r: 1, g: 0.95, b: 0.86, a: 1}
+  m_Intensity: 1.35
+  m_Range: 10
+  m_SpotAngle: 30
+  m_InnerSpotAngle: 21.80208
+  m_CookieSize2D: {x: 0.5, y: 0.5}
+  m_Shadows:
+    m_Type: 0
+    m_Resolution: -1
+    m_CustomResolution: -1
+    m_Strength: 1
+    m_Bias: 0.05
+    m_NormalBias: 0.4
+    m_NearPlane: 0.2
+    m_CullingMatrixOverride:
+      e00: 1
+      e01: 0
+      e02: 0
+      e03: 0
+      e10: 0
+      e11: 1
+      e12: 0
+      e13: 0
+      e20: 0
+      e21: 0
+      e22: 1
+      e23: 0
+      e30: 0
+      e31: 0
+      e32: 0
+      e33: 1
+    m_UseCullingMatrixOverride: 0
+  m_Cookie: {fileID: 0}
+  m_DrawHalo: 0
+  m_Flare: {fileID: 0}
+  m_RenderMode: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingLayerMask: 1
+  m_Lightmapping: 4
+  m_LightShadowCasterMode: 0
+  m_AreaSize: {x: 1, y: 1}
+  m_BounceIntensity: 1
+  m_ColorTemperature: 6570
+  m_UseColorTemperature: 0
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_UseBoundingSphereOverride: 0
+  m_UseViewFrustumForShadowCasterCull: 1
+  m_ForceVisible: 0
+  m_ShapeRadius: 0.025
+  m_ShadowAngle: 0
+  m_LightUnit: 1
+  m_LuxAtDistance: 1
+  m_EnableSpotReflector: 1
+--- !u!4 &1406631744
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1406631742}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.39465487, y: -0.22100666, z: 0.09839851, w: 0.8864093}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1406631745
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1406631742}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &2083360090
 GameObject:
   m_ObjectHideFlags: 0
@@ -404,3 +537,4 @@ SceneRoots:
   - {fileID: 510002824}
   - {fileID: 252855818}
   - {fileID: 2083360093}
+  - {fileID: 1406631744}

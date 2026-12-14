@@ -15,6 +15,7 @@ namespace PvpRts.Core.Sim
         private readonly MiningRates _miningRates;
         private readonly UnitPathStore _paths;
         private readonly float[] _extractionRemainderByCell;
+        private readonly float[] _yieldRemainderByCell;
 
         public UnitPathStore Paths
         {
@@ -51,6 +52,7 @@ namespace PvpRts.Core.Sim
             _miningRates = miningRates ?? throw new ArgumentNullException(nameof(miningRates));
             _paths = paths ?? new UnitPathStore();
             _extractionRemainderByCell = new float[grid.CellCount];
+            _yieldRemainderByCell = new float[grid.CellCount];
         }
 
         public void Tick(World world)
@@ -271,6 +273,7 @@ namespace PvpRts.Core.Sim
             }
 
             float damagePerSecond = _miningRates.GetCellDamagePerSecond(targetType)
+                * definition.DigSpeedMultiplier
                 * world.Modifiers.GetMiningSpeedMultiplier(unit.OwnerPlayer);
             if (damagePerSecond <= 0f)
             {
@@ -311,8 +314,23 @@ namespace PvpRts.Core.Sim
             _grid.SetCellHealth(digX, digY, newHealth);
             if (targetResource != ResourceType.None)
             {
-                unit.CargoType = targetResource;
-                unit.CargoAmount += applied;
+                float yieldAccumulated = _yieldRemainderByCell[cellIndex]
+                    + applied * world.Modifiers.GetVeinYieldMultiplier(
+                        unit.OwnerPlayer);
+                int cargoGain = (int)(yieldAccumulated + 0.0001f);
+                if (cargoGain > capacityLeft)
+                {
+                    cargoGain = capacityLeft;
+                }
+
+                _yieldRemainderByCell[cellIndex] = Math.Max(
+                    0f,
+                    yieldAccumulated - cargoGain);
+                if (cargoGain > 0)
+                {
+                    unit.CargoType = targetResource;
+                    unit.CargoAmount += cargoGain;
+                }
             }
 
             int maxHealth = _grid.GetCellMaxHealth(digX, digY);
@@ -340,6 +358,7 @@ namespace PvpRts.Core.Sim
         {
             int cell = _grid.IndexOf(cellX, cellY);
             _extractionRemainderByCell[cell] = 0f;
+            _yieldRemainderByCell[cell] = 0f;
 
             if (!_grid.TryDig(cellX, cellY, out TerrainCellType dugCell))
             {

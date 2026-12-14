@@ -39,6 +39,7 @@ namespace PvpRts.Game.Terrain
         private Button _trainButton;
         private Button _trainButton2;
         private Button _trainButton3;
+        private Button _trainButton4;
         private VisualElement _techContainer;
         private VisualElement _techBranchBar;
         private Label _researchLabel;
@@ -58,6 +59,8 @@ namespace PvpRts.Game.Terrain
         private VisualElement _commandBar;
         private readonly List<Button> _buildButtons = new List<Button>();
         private Button _pipeButton;
+        private Button _flareButton;
+        private Button _collapseButton;
 
         private Texture2D _minimapTexture;
         private Color32[] _minimapPixels;
@@ -75,9 +78,9 @@ namespace PvpRts.Game.Terrain
         private int _lastSecond = -1;
         private int _lastMode = -1;
         private int _lastBuildIndex = -2;
+        private int _lastFlareSeconds = -2;
         private int _lastPipeCount = -1;
         private Font _font;
-        private UnityEngine.TextCore.Text.FontAsset _fontAsset;
 
         public void Configure(SimulationSandboxController controller)
         {
@@ -120,10 +123,6 @@ namespace PvpRts.Game.Terrain
                 Destroy(_minimapTexture);
             }
 
-            if (_fontAsset != null)
-            {
-                Destroy(_fontAsset);
-            }
         }
 
         private void Update()
@@ -167,11 +166,6 @@ namespace PvpRts.Game.Terrain
             root.pickingMode = PickingMode.Ignore;
 
             _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (_font != null)
-            {
-                _fontAsset = UnityEngine.TextCore.Text.FontAsset.CreateFontAsset(_font);
-            }
-
             ApplyFont(root);
 
             _topBar = new VisualElement();
@@ -440,6 +434,31 @@ namespace PvpRts.Game.Terrain
             ApplyFont(_trainButton3);
             _detailsPanel.Add(_trainButton3);
 
+            _trainButton4 = new Button(OnFourthClicked);
+            _trainButton4.text = "Produce Steam Borer [8]";
+            _trainButton4.pickingMode = PickingMode.Position;
+            _trainButton4.style.height = 34f;
+            _trainButton4.style.marginTop = 6f;
+            _trainButton4.style.backgroundColor = new StyleColor(
+                new Color32(88, 56, 40, 255));
+            _trainButton4.style.color = new StyleColor(
+                new Color32(255, 225, 175, 255));
+            _trainButton4.style.borderLeftWidth = 1f;
+            _trainButton4.style.borderRightWidth = 1f;
+            _trainButton4.style.borderTopWidth = 1f;
+            _trainButton4.style.borderBottomWidth = 1f;
+            _trainButton4.style.borderLeftColor = new StyleColor(
+                new Color32(176, 141, 87, 255));
+            _trainButton4.style.borderRightColor = new StyleColor(
+                new Color32(176, 141, 87, 255));
+            _trainButton4.style.borderTopColor = new StyleColor(
+                new Color32(176, 141, 87, 255));
+            _trainButton4.style.borderBottomColor = new StyleColor(
+                new Color32(176, 141, 87, 255));
+            _trainButton4.style.display = DisplayStyle.None;
+            ApplyFont(_trainButton4);
+            _detailsPanel.Add(_trainButton4);
+
             _techContainer = new VisualElement();
             _techContainer.pickingMode = PickingMode.Ignore;
             _techContainer.style.display = DisplayStyle.None;
@@ -474,7 +493,7 @@ namespace PvpRts.Game.Terrain
             _commandBar.style.left = 232f;
             _commandBar.style.right = 380f;
             _commandBar.style.bottom = 16f;
-            _commandBar.style.height = 96f;
+            _commandBar.style.height = 118f;
             _commandBar.style.flexDirection = FlexDirection.Column;
             _commandBar.style.paddingLeft = 4f;
             _commandBar.style.paddingRight = 4f;
@@ -491,16 +510,16 @@ namespace PvpRts.Game.Terrain
             _commandBar.style.borderBottomColor = new StyleColor(new Color32(176, 141, 87, 255));
             root.Add(_commandBar);
 
-            var firstRow = new VisualElement();
-            firstRow.style.flexDirection = FlexDirection.Row;
-            firstRow.style.flexGrow = 1f;
-            firstRow.style.marginBottom = 2f;
-            _commandBar.Add(firstRow);
-
-            var secondRow = new VisualElement();
-            secondRow.style.flexDirection = FlexDirection.Row;
-            secondRow.style.flexGrow = 1f;
-            _commandBar.Add(secondRow);
+            var rows = new List<VisualElement>();
+            for (int rowIndex = 0; rowIndex < 3; rowIndex++)
+            {
+                var row = new VisualElement();
+                row.style.flexDirection = FlexDirection.Row;
+                row.style.flexGrow = 1f;
+                row.style.marginBottom = 2f;
+                _commandBar.Add(row);
+                rows.Add(row);
+            }
 
             int count = _controller.BuildableCount;
             for (int i = 0; i < count; i++)
@@ -517,7 +536,7 @@ namespace PvpRts.Game.Terrain
                 button.style.marginRight = 1f;
                 button.style.paddingLeft = 0f;
                 button.style.paddingRight = 0f;
-                button.style.fontSize = 12f;
+                button.style.fontSize = 10f;
                 button.style.unityTextAlign = TextAnchor.MiddleCenter;
                 button.style.unityFontStyleAndWeight = FontStyle.Bold;
                 button.style.backgroundColor = new StyleColor(
@@ -525,30 +544,59 @@ namespace PvpRts.Game.Terrain
                 button.style.color = new StyleColor(
                     new Color32(235, 220, 190, 255));
                 ApplyFont(button);
-                (i < 3 ? firstRow : secondRow).Add(button);
+                rows[i / 4].Add(button);
                 _buildButtons.Add(button);
             }
 
-            _pipeButton = new Button(OnPipePaletteClicked);
-            _pipeButton.text = "Pipes\n[P]";
-            _pipeButton.tooltip =
-                $"Lay pipe from the base or refinery. {_controller.PipeCostGold}g per segment.";
-            _pipeButton.pickingMode = PickingMode.Position;
-            _pipeButton.style.flexGrow = 1f;
-            _pipeButton.style.flexBasis = 0f;
-            _pipeButton.style.marginLeft = 1f;
-            _pipeButton.style.marginRight = 1f;
-            _pipeButton.style.paddingLeft = 0f;
-            _pipeButton.style.paddingRight = 0f;
-            _pipeButton.style.fontSize = 12f;
-            _pipeButton.style.unityTextAlign = TextAnchor.MiddleCenter;
-            _pipeButton.style.unityFontStyleAndWeight = FontStyle.Bold;
-            _pipeButton.style.backgroundColor = new StyleColor(
-                new Color32(52, 88, 80, 255));
-            _pipeButton.style.color = new StyleColor(
+            _pipeButton = CreateActionButton(
+                OnPipePaletteClicked,
+                "Pipes\n[P]",
+                $"Lay pipe from the base or refinery. {_controller.PipeCostGold}g per segment.",
+                new Color32(52, 88, 80, 255),
                 new Color32(190, 240, 220, 255));
-            ApplyFont(_pipeButton);
-            secondRow.Add(_pipeButton);
+            rows[2].Add(_pipeButton);
+
+            _flareButton = CreateActionButton(
+                OnFlarePaletteClicked,
+                "Flare\n[F]",
+                "Signal flare reveals an area of fog for a short time.",
+                new Color32(86, 74, 44, 255),
+                new Color32(255, 228, 160, 255));
+            rows[2].Add(_flareButton);
+
+            _collapseButton = CreateActionButton(
+                OnCollapsePaletteClicked,
+                "Collapse\n[C]",
+                "Collapse an empty tunnel cell back into earth.",
+                new Color32(84, 56, 48, 255),
+                new Color32(245, 205, 185, 255));
+            rows[2].Add(_collapseButton);
+        }
+
+        private Button CreateActionButton(
+            System.Action onClick,
+            string text,
+            string tooltip,
+            Color32 background,
+            Color32 foreground)
+        {
+            var button = new Button(onClick);
+            button.text = text;
+            button.tooltip = tooltip;
+            button.pickingMode = PickingMode.Position;
+            button.style.flexGrow = 1f;
+            button.style.flexBasis = 0f;
+            button.style.marginLeft = 1f;
+            button.style.marginRight = 1f;
+            button.style.paddingLeft = 0f;
+            button.style.paddingRight = 0f;
+            button.style.fontSize = 10f;
+            button.style.unityTextAlign = TextAnchor.MiddleCenter;
+            button.style.unityFontStyleAndWeight = FontStyle.Bold;
+            button.style.backgroundColor = new StyleColor(background);
+            button.style.color = new StyleColor(foreground);
+            ApplyFont(button);
+            return button;
         }
 
         private void OnBuildPaletteClicked(int index)
@@ -569,6 +617,22 @@ namespace PvpRts.Game.Terrain
             }
         }
 
+        private void OnFlarePaletteClicked()
+        {
+            if (_inputRouter != null)
+            {
+                _inputRouter.BeginFlareMode();
+            }
+        }
+
+        private void OnCollapsePaletteClicked()
+        {
+            if (_inputRouter != null)
+            {
+                _inputRouter.BeginCollapseMode();
+            }
+        }
+
         private void UpdateCommandBar()
         {
             if (_inputRouter == null || _commandBar == null)
@@ -580,11 +644,18 @@ namespace PvpRts.Game.Terrain
             int selected = _inputRouter.SelectedBuildIndex;
             for (int i = 0; i < _buildButtons.Count; i++)
             {
-                bool active = building && selected == i;
+                bool locked = !_controller.IsBuildableUnlocked(i);
+                bool active = building && selected == i && !locked;
                 _buildButtons[i].style.backgroundColor = new StyleColor(
                     active
                         ? new Color32(145, 105, 52, 255)
-                        : new Color32(78, 66, 46, 255));
+                        : locked
+                            ? new Color32(46, 43, 38, 255)
+                            : new Color32(78, 66, 46, 255));
+                _buildButtons[i].style.color = new StyleColor(
+                    locked
+                        ? new Color32(125, 120, 110, 255)
+                        : new Color32(235, 220, 190, 255));
             }
 
             if (_pipeButton != null)
@@ -593,6 +664,36 @@ namespace PvpRts.Game.Terrain
                     _inputRouter.IsPipeMode
                         ? new Color32(65, 125, 112, 255)
                         : new Color32(52, 88, 80, 255));
+            }
+
+            if (_flareButton != null)
+            {
+                bool available = _controller.CanUseSignalFlare;
+                _flareButton.style.backgroundColor = new StyleColor(
+                    _inputRouter.IsFlareMode
+                        ? new Color32(130, 104, 52, 255)
+                        : available
+                            ? new Color32(86, 74, 44, 255)
+                            : new Color32(48, 46, 42, 255));
+                _flareButton.style.color = new StyleColor(
+                    available
+                        ? new Color32(255, 228, 160, 255)
+                        : new Color32(120, 115, 105, 255));
+            }
+
+            if (_collapseButton != null)
+            {
+                bool available = _controller.CanUseCollapse;
+                _collapseButton.style.backgroundColor = new StyleColor(
+                    _inputRouter.IsCollapseMode
+                        ? new Color32(130, 74, 58, 255)
+                        : available
+                            ? new Color32(84, 56, 48, 255)
+                            : new Color32(48, 44, 42, 255));
+                _collapseButton.style.color = new StyleColor(
+                    available
+                        ? new Color32(245, 205, 185, 255)
+                        : new Color32(120, 110, 105, 255));
             }
         }
 
@@ -834,6 +935,18 @@ namespace PvpRts.Game.Terrain
             {
                 _controller.TryQueueSteamTank();
             }
+            else if (_actionBuildingType == BuildingType.Barracks)
+            {
+                _controller.TryQueueShieldbearer();
+            }
+        }
+
+        private void OnFourthClicked()
+        {
+            if (_actionBuildingType == BuildingType.Hangar)
+            {
+                _controller.TryQueueSteamBorer();
+            }
         }
 
         private void OnTechBranchClicked(TechBranch branch)
@@ -1024,13 +1137,6 @@ namespace PvpRts.Game.Terrain
 
         private void ApplyFont(VisualElement element)
         {
-            if (_fontAsset != null)
-            {
-                element.style.unityFontDefinition = new StyleFontDefinition(
-                    FontDefinition.FromSDFFont(_fontAsset));
-                return;
-            }
-
             if (_font != null)
             {
                 element.style.unityFont = _font;
@@ -1052,7 +1158,11 @@ namespace PvpRts.Game.Terrain
                     ? 2
                     : _inputRouter.IsPipeMode
                         ? 3
-                        : 0;
+                        : _inputRouter.IsCollapseMode
+                            ? 4
+                            : _inputRouter.IsFlareMode
+                                ? 5
+                                : 0;
 
             if (mode == 0)
             {
@@ -1063,9 +1173,13 @@ namespace PvpRts.Game.Terrain
 
             int buildIndex = _inputRouter.SelectedBuildIndex;
             int pipeCount = mode == 3 ? _controller.OwnPipeCount : -1;
+            int flareSeconds = mode == 5
+                ? Mathf.CeilToInt(_controller.SignalFlareCooldownRemaining)
+                : -1;
             if (mode == _lastMode
                 && buildIndex == _lastBuildIndex
-                && pipeCount == _lastPipeCount)
+                && pipeCount == _lastPipeCount
+                && flareSeconds == _lastFlareSeconds)
             {
                 return;
             }
@@ -1073,6 +1187,7 @@ namespace PvpRts.Game.Terrain
             _lastMode = mode;
             _lastBuildIndex = buildIndex;
             _lastPipeCount = pipeCount;
+            _lastFlareSeconds = flareSeconds;
             _modePanel.style.display = DisplayStyle.Flex;
 
             if (mode == 1)
@@ -1093,7 +1208,7 @@ namespace PvpRts.Game.Terrain
 
                 _modeOptions.text = options;
                 _modeHint.text = buildIndex < 0
-                    ? "Choose a building type: 1-5."
+                    ? $"Choose a building type: 1-{_controller.BuildableCount}."
                     : "LMB place · B/Esc cancel";
             }
             else if (mode == 3)
@@ -1103,6 +1218,28 @@ namespace PvpRts.Game.Terrain
                     $"Segments: {_controller.OwnPipeCount} · {_controller.PipeCostGold}g per tile";
                 _modeHint.text =
                     "LMB place · RMB remove · pipes must touch a base, refinery or another pipe · P/Esc exit.";
+            }
+            else if (mode == 4)
+            {
+                _modeTitle.text = "COLLAPSE MODE";
+                _modeOptions.text =
+                    $"{SimulationSandboxController.CollapseCostGold}g per cell · turns an empty tunnel cell into earth";
+                _modeHint.text =
+                    "Needs a worker within 8 cells. LMB collapse · C/Esc exit.";
+            }
+            else if (mode == 5)
+            {
+                int radius = _controller.World.Modifiers.GetSignalFlareRadius(
+                    _controller.ActiveOwnerPlayer);
+                float cooldown = _controller.SignalFlareCooldownRemaining;
+                _modeTitle.text = "FLARE MODE";
+                _modeOptions.text =
+                    $"{SimulationSandboxController.SignalFlareCostGold}g · radius {radius} · "
+                    + (cooldown > 0f
+                        ? $"cooldown {cooldown:0.0}s"
+                        : "ready");
+                _modeHint.text =
+                    "LMB target within support range of your units or buildings · F/Esc exit.";
             }
             else
             {
@@ -1389,6 +1526,11 @@ namespace PvpRts.Game.Terrain
                 _trainButton3.style.display = DisplayStyle.None;
             }
 
+            if (_trainButton4 != null)
+            {
+                _trainButton4.style.display = DisplayStyle.None;
+            }
+
             if (view == null)
             {
                 if (_controller.HasSelectedCell)
@@ -1401,6 +1543,7 @@ namespace PvpRts.Game.Terrain
                     _trainButton.style.display = DisplayStyle.None;
                     _trainButton2.style.display = DisplayStyle.None;
                     _trainButton3.style.display = DisplayStyle.None;
+                    _trainButton4.style.display = DisplayStyle.None;
                     _techContainer.style.display = DisplayStyle.None;
                 }
 
@@ -1534,6 +1677,12 @@ namespace PvpRts.Game.Terrain
                     ? "\nPipe: connected to base"
                     : "\nPipe: disconnected — build pipes with P";
             }
+            else if (building.Type == BuildingType.SupplyDepot)
+            {
+                extra +=
+                    $"\nBuffer: {building.BufferGold} gold, {building.BufferMetal} metal"
+                    + "\nForward drop-off: no pipe required";
+            }
 
             if (building.Type == BuildingType.MainBase
                 || building.Type == BuildingType.Barracks
@@ -1546,6 +1695,8 @@ namespace PvpRts.Game.Terrain
 
             _detailsExtra.text = extra;
             _trainButton2.style.display = DisplayStyle.None;
+            _trainButton3.style.display = DisplayStyle.None;
+            _trainButton4.style.display = DisplayStyle.None;
 
             if (!building.IsConstructed)
             {
@@ -1577,6 +1728,18 @@ namespace PvpRts.Game.Terrain
                         ? new Color32(255, 225, 175, 255)
                         : new Color32(150, 150, 150, 255));
                 _trainButton2.style.display = DisplayStyle.Flex;
+
+                bool shieldbearerUnlocked = _controller.IsTechResearchedByPlayer(
+                    _controller.ActiveOwnerPlayer,
+                    "tech.dwarf_shieldbearer_doctrine");
+                _trainButton3.text = shieldbearerUnlocked
+                    ? "Train Shieldbearer (75g / 60m) [7]"
+                    : "Shieldbearer (locked: research)";
+                _trainButton3.style.color = new StyleColor(
+                    shieldbearerUnlocked
+                        ? new Color32(255, 225, 175, 255)
+                        : new Color32(150, 150, 150, 255));
+                _trainButton3.style.display = DisplayStyle.Flex;
             }
             else if (building.Type == BuildingType.Hangar)
             {
@@ -1609,6 +1772,18 @@ namespace PvpRts.Game.Terrain
                         ? new Color32(255, 225, 175, 255)
                         : new Color32(150, 150, 150, 255));
                 _trainButton3.style.display = DisplayStyle.Flex;
+
+                bool borerUnlocked = _controller.IsTechResearchedByPlayer(
+                    _controller.ActiveOwnerPlayer,
+                    "tech.dwarf_steam_borer");
+                _trainButton4.text = borerUnlocked
+                    ? "Produce Steam Borer (180g / 140m) [8]"
+                    : "Steam Borer (locked: research)";
+                _trainButton4.style.color = new StyleColor(
+                    borerUnlocked
+                        ? new Color32(255, 225, 175, 255)
+                        : new Color32(150, 150, 150, 255));
+                _trainButton4.style.display = DisplayStyle.Flex;
             }
             else if (building.Type == BuildingType.ScienceCenter)
             {
@@ -1708,6 +1883,20 @@ namespace PvpRts.Game.Terrain
                     return true;
                 }
 
+                if (_instance._flareButton != null
+                    && _instance._flareButton.worldBound.Contains(panelPoint))
+                {
+                    _instance.OnFlarePaletteClicked();
+                    return true;
+                }
+
+                if (_instance._collapseButton != null
+                    && _instance._collapseButton.worldBound.Contains(panelPoint))
+                {
+                    _instance.OnCollapsePaletteClicked();
+                    return true;
+                }
+
                 return true;
             }
 
@@ -1760,6 +1949,15 @@ namespace PvpRts.Game.Terrain
                 && _instance._trainButton3.worldBound.Contains(panelPoint))
             {
                 _instance.OnThirdClicked();
+                return true;
+            }
+
+            if (_instance._trainButton4 != null
+                && _instance._trainButton4.style.display.value
+                    == DisplayStyle.Flex
+                && _instance._trainButton4.worldBound.Contains(panelPoint))
+            {
+                _instance.OnFourthClicked();
                 return true;
             }
 

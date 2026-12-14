@@ -102,7 +102,8 @@ namespace PvpRts.Core.Sim
                     continue;
                 }
 
-                if (world.Pipes != null
+                if (definition.Type != BuildingType.SupplyDepot
+                    && world.Pipes != null
                     && !world.Pipes.IsConnected(
                         unit.OwnerPlayer,
                         building.CellX,
@@ -171,6 +172,16 @@ namespace PvpRts.Core.Sim
                         unit.CellY,
                         building.CellX,
                         building.CellY) > 1)
+                {
+                    continue;
+                }
+
+                if (definition.Type != BuildingType.SupplyDepot
+                    && world.Pipes != null
+                    && !world.Pipes.IsConnected(
+                        unit.OwnerPlayer,
+                        building.CellX,
+                        building.CellY))
                 {
                     continue;
                 }

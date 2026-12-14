@@ -1,6 +1,8 @@
 using System;
 using PvpRts.Core.Economy;
 using PvpRts.Core.Sim;
+using PvpRts.Core.Terrain;
+using PvpRts.Core.Visibility;
 
 namespace PvpRts.Core.Tech
 {
@@ -15,6 +17,8 @@ namespace PvpRts.Core.Tech
         private readonly bool[] _researched;
         private readonly int[] _currentTech;
         private readonly float[] _progress;
+        private TerrainGrid _grid;
+        private FogOfWar _fog;
 
         public TechCatalog Catalog
         {
@@ -35,6 +39,12 @@ namespace PvpRts.Core.Tech
             {
                 _currentTech[i] = -1;
             }
+        }
+
+        public void SetSurveyMap(TerrainGrid grid, FogOfWar fog)
+        {
+            _grid = grid;
+            _fog = fog;
         }
 
         public bool TryStartResearch(World world, int player, int techIndex)
@@ -190,7 +200,7 @@ namespace PvpRts.Core.Tech
             return false;
         }
 
-        private static void ApplyEffects(
+        private void ApplyEffects(
             World world,
             int player,
             TechDefinition definition)
@@ -199,7 +209,69 @@ namespace PvpRts.Core.Tech
             {
                 TechEffect effect = definition.Effects[i];
                 world.Modifiers.Apply(player, effect.Type, effect.Value);
+                if (effect.Type == TechEffectType.DeepSurveyReveal)
+                {
+                    RevealVeinsNearExplored(player, (int)Math.Round(effect.Value));
+                }
             }
+        }
+
+        private void RevealVeinsNearExplored(int player, int radius)
+        {
+            if (_grid == null || _fog == null || radius <= 0)
+            {
+                return;
+            }
+
+            var explored = new bool[_grid.CellCount];
+            for (int y = 0; y < _grid.Height; y++)
+            {
+                for (int x = 0; x < _grid.Width; x++)
+                {
+                    explored[_grid.IndexOf(x, y)] = _fog.IsExplored(player, x, y);
+                }
+            }
+
+            for (int y = 0; y < _grid.Height; y++)
+            {
+                for (int x = 0; x < _grid.Width; x++)
+                {
+                    TerrainCellType cellType = _grid.GetCell(x, y);
+                    if (cellType != TerrainCellType.GoldVein
+                        && cellType != TerrainCellType.MetalVein)
+                    {
+                        continue;
+                    }
+
+                    if (!IsNearExplored(explored, x, y, radius))
+                    {
+                        continue;
+                    }
+
+                    _fog.MarkExplored(player, x, y);
+                }
+            }
+        }
+
+        private bool IsNearExplored(bool[] explored, int cellX, int cellY, int radius)
+        {
+            int minY = Math.Max(0, cellY - radius);
+            int maxY = Math.Min(_grid.Height - 1, cellY + radius);
+            int minX = Math.Max(0, cellX - radius);
+            int maxX = Math.Min(_grid.Width - 1, cellX + radius);
+            for (int y = minY; y <= maxY; y++)
+            {
+                for (int x = minX; x <= maxX; x++)
+                {
+                    if (explored[_grid.IndexOf(x, y)]
+                        && TerrainHex.Distance(cellX, cellY, x, y) <= radius)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         private static void ValidatePlayer(int player)

@@ -223,11 +223,18 @@ namespace PvpRts.Core.Sim
                 return;
             }
 
+            float buildSeconds = definition.BuildSeconds;
+            if (definition.Type == BuildingType.Refinery)
+            {
+                buildSeconds *= world.Modifiers.GetRefineryBuildTimeMultiplier(
+                    builder.OwnerPlayer);
+            }
+
             ref BuildingState buildingRef = ref world.GetBuildingRef(building.Id);
             buildingRef.ConstructionProgress += unitDefinition.BuildPower
                 * world.Modifiers.GetBuildSpeedMultiplier(builder.OwnerPlayer)
                 * SimulationTime.TickSeconds
-                / definition.BuildSeconds;
+                / buildSeconds;
 
             if (buildingRef.ConstructionProgress >= 1f)
             {

@@ -29,3 +29,4 @@ MonoBehaviour:
   _sightRadiusCells: 4.5
   _size: 0
   _footprintRadiusCells: 0
+  _digSpeedMultiplier: 1

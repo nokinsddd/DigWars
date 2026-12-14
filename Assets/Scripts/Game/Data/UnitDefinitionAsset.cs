@@ -25,6 +25,7 @@ namespace PvpRts.Game.Data
         [SerializeField] private float _sightRadiusCells = 4f;
         [SerializeField] private UnitSize _size = UnitSize.Small;
         [SerializeField] private int _footprintRadiusCells;
+        [SerializeField] private float _digSpeedMultiplier = 1f;
 
         public string Id
         {
@@ -50,7 +51,8 @@ namespace PvpRts.Game.Data
                 _sightRadiusCells,
                 _canDig,
                 _size,
-                _footprintRadiusCells);
+                _footprintRadiusCells,
+                _digSpeedMultiplier);
         }
     }
 }

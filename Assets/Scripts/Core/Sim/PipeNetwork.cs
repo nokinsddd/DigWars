@@ -257,7 +257,8 @@ namespace PvpRts.Core.Sim
                 int cell = _grid.IndexOf(building.CellX, building.CellY);
                 _anyBuilding[cell] = true;
                 if (building.Type == BuildingType.MainBase
-                    || building.Type == BuildingType.Refinery)
+                    || building.Type == BuildingType.Refinery
+                    || building.Type == BuildingType.PumpStation)
                 {
                     _networkBuilding[cell] = true;
                     _buildingOwner[cell] = building.OwnerPlayer;

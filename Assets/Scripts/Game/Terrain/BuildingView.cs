@@ -233,6 +233,14 @@ namespace PvpRts.Game.Terrain
                     return buildingObject.AddComponent<DwarfScienceCenterView>();
                 case BuildingType.Hangar:
                     return buildingObject.AddComponent<DwarfHangarView>();
+                case BuildingType.Barricade:
+                    return buildingObject.AddComponent<DwarfBarricadeView>();
+                case BuildingType.ListeningPost:
+                    return buildingObject.AddComponent<DwarfListeningPostView>();
+                case BuildingType.SupplyDepot:
+                    return buildingObject.AddComponent<DwarfSupplyDepotView>();
+                case BuildingType.PumpStation:
+                    return buildingObject.AddComponent<DwarfPumpStationView>();
                 default:
                     return buildingObject.AddComponent<DwarfBarracksView>();
             }
@@ -286,6 +294,14 @@ namespace PvpRts.Game.Terrain
                     return new Vector3(5f, 3.5f, 5f);
                 case BuildingType.Hangar:
                     return new Vector3(6f, 4f, 6f);
+                case BuildingType.Barricade:
+                    return new Vector3(4.6f, 1.6f, 2.2f);
+                case BuildingType.ListeningPost:
+                    return new Vector3(2.6f, 4.2f, 2.6f);
+                case BuildingType.SupplyDepot:
+                    return new Vector3(3.8f, 2.4f, 3.8f);
+                case BuildingType.PumpStation:
+                    return new Vector3(3.4f, 2.8f, 3.4f);
                 default:
                     return new Vector3(4f, 3f, 4f);
             }

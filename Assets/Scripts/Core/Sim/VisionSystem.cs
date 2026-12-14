@@ -16,6 +16,19 @@ namespace PvpRts.Core.Sim
         private readonly BuildingDefinitionCatalog _buildings;
         private readonly bool[] _visibleMask;
         private readonly List<int> _markedCells = new List<int>(256);
+        private const int MaxFlares = 16;
+        private struct ActiveFlare
+        {
+            public int Player;
+            public int CellX;
+            public int CellY;
+            public float RadiusCells;
+            public float RemainingSeconds;
+        }
+
+        private readonly ActiveFlare[] _flares = new ActiveFlare[MaxFlares];
+        private readonly float[] _flareCooldown = new float[FogOfWar.PlayerCapacity];
+        private int _flareCount;
 
         public FogOfWar Fog
         {
@@ -35,6 +48,61 @@ namespace PvpRts.Core.Sim
             _visibleMask = new bool[grid.CellCount];
         }
 
+        public int ActiveFlareCount
+        {
+            get { return _flareCount; }
+        }
+
+        public float GetFlareCooldownRemaining(int player)
+        {
+            if (player < 0 || player >= _fog.PlayerCount)
+            {
+                return 0f;
+            }
+
+            return _flareCooldown[player];
+        }
+
+        public bool TryLaunchFlare(
+            World world,
+            int player,
+            int cellX,
+            int cellY,
+            float radiusCells,
+            float durationSeconds,
+            float cooldownSeconds)
+        {
+            if (world == null)
+            {
+                throw new ArgumentNullException(nameof(world));
+            }
+
+            if (player < 0
+                || player >= _fog.PlayerCount
+                || !_grid.InBounds(cellX, cellY)
+                || radiusCells <= 0f
+                || durationSeconds <= 0f
+                || cooldownSeconds < 0f
+                || _flareCooldown[player] > 0f
+                || _flareCount >= MaxFlares
+                || !HasSupportNear(world, player, cellX, cellY, 12))
+            {
+                return false;
+            }
+
+            _flares[_flareCount] = new ActiveFlare
+            {
+                Player = player,
+                CellX = cellX,
+                CellY = cellY,
+                RadiusCells = radiusCells,
+                RemainingSeconds = durationSeconds
+            };
+            _flareCount++;
+            _flareCooldown[player] = cooldownSeconds;
+            return true;
+        }
+
         public void Tick(World world)
         {
             if (world == null)
@@ -44,8 +112,16 @@ namespace PvpRts.Core.Sim
 
             for (int player = 0; player < _fog.PlayerCount; player++)
             {
+                if (_flareCooldown[player] > 0f)
+                {
+                    _flareCooldown[player] = Math.Max(
+                        0f,
+                        _flareCooldown[player] - SimulationTime.TickSeconds);
+                }
+
                 MarkUnits(world, player);
                 MarkBuildings(world, player);
+                MarkFlares(player);
                 _fog.ApplyVisibility(player, _visibleMask, _markedCells);
             }
         }
@@ -96,6 +172,69 @@ namespace PvpRts.Core.Sim
                     definition.SightRadiusCells
                         + world.Modifiers.GetSightRadiusBonus(player));
             }
+        }
+
+        private void MarkFlares(int player)
+        {
+            for (int i = _flareCount - 1; i >= 0; i--)
+            {
+                ActiveFlare flare = _flares[i];
+                if (flare.Player != player)
+                {
+                    continue;
+                }
+
+                MarkCircle(flare.CellX, flare.CellY, flare.RadiusCells);
+                flare.RemainingSeconds -= SimulationTime.TickSeconds;
+                if (flare.RemainingSeconds <= 0f)
+                {
+                    _flareCount--;
+                    _flares[i] = _flares[_flareCount];
+                }
+                else
+                {
+                    _flares[i] = flare;
+                }
+            }
+        }
+
+        private static bool HasSupportNear(
+            World world,
+            int player,
+            int cellX,
+            int cellY,
+            int maxDistance)
+        {
+            ReadOnlySpan<UnitState> units = world.Units;
+            for (int i = 0; i < units.Length; i++)
+            {
+                UnitState unit = units[i];
+                if (unit.IsAlive
+                    && unit.OwnerPlayer == player
+                    && TerrainHex.Distance(unit.CellX, unit.CellY, cellX, cellY)
+                        <= maxDistance)
+                {
+                    return true;
+                }
+            }
+
+            ReadOnlySpan<BuildingState> buildings = world.Buildings;
+            for (int i = 0; i < buildings.Length; i++)
+            {
+                BuildingState building = buildings[i];
+                if (building.IsAlive
+                    && building.OwnerPlayer == player
+                    && TerrainHex.Distance(
+                        building.CellX,
+                        building.CellY,
+                        cellX,
+                        cellY) <= maxDistance)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void MarkCircle(int centerX, int centerY, float radiusCells)

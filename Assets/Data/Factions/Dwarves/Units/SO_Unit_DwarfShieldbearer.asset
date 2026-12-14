@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6899e30118960f408f43b0b28cd9530, type: 3}
+  m_Name: SO_Unit_DwarfShieldbearer
+  m_EditorClassIdentifier: PvpRts.Game::PvpRts.Game.Data.UnitDefinitionAsset
+  _id: unit.dwarf_shieldbearer
+  _type: 7
+  _maxHealth: 260
+  _moveSpeedCellsPerSecond: 1.8
+  _radiusCells: 0.6
+  _cargoCapacity: 0
+  _canDig: 0
+  _goldCost: 75
+  _metalCost: 60
+  _productionSeconds: 14
+  _buildPower: 0
+  _attackDamage: 16
+  _attackRangeCells: 1
+  _attackCooldownSeconds: 1.4
+  _sightRadiusCells: 4
+  _size: 1
+  _footprintRadiusCells: 0
+  _digSpeedMultiplier: 1

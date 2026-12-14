@@ -52,8 +52,11 @@ namespace PvpRts.Game.Terrain
             bool isWalker = type == UnitType.SteamWalker;
             bool isLance = type == UnitType.SteamLance;
             bool isTank = type == UnitType.SteamTank;
+            bool isShieldbearer = type == UnitType.Shieldbearer;
+            bool isBorer = type == UnitType.SteamBorer;
+            bool isCube = isTank || isBorer;
 
-            PrimitiveType rootType = isTank
+            PrimitiveType rootType = isCube
                 ? PrimitiveType.Cube
                 : PrimitiveType.Capsule;
             GameObject unitObject = GameObject.CreatePrimitive(rootType);
@@ -62,27 +65,39 @@ namespace PvpRts.Game.Terrain
 
             float bodyHeight = isTank
                 ? 1.2f
-                : isLance
-                    ? 1.7f
-                    : isInfantry
-                        ? InfantryBodyHeight
-                        : isMachine
-                            ? 2.2f
-                            : isWalker
-                                ? 4.4f
-                                : WorkerBodyHeight;
+                : isBorer
+                    ? 2.6f
+                    : isShieldbearer
+                        ? 2.1f
+                        : isLance
+                            ? 1.7f
+                            : isInfantry
+                                ? InfantryBodyHeight
+                                : isMachine
+                                    ? 2.2f
+                                    : isWalker
+                                        ? 4.4f
+                                        : WorkerBodyHeight;
             float bodyWidth = isTank
                 ? 4.0f
-                : isLance
-                    ? 1.6f
-                    : isInfantry
-                        ? 1.4f
-                        : isMachine
-                            ? 3.2f
-                            : isWalker
-                                ? 4.4f
-                                : 1.8f;
-            float bodyDepth = isTank ? 2.8f : bodyWidth;
+                : isBorer
+                    ? 4.4f
+                    : isShieldbearer
+                        ? 2.0f
+                        : isLance
+                            ? 1.6f
+                            : isInfantry
+                                ? 1.4f
+                                : isMachine
+                                    ? 3.2f
+                                    : isWalker
+                                        ? 4.4f
+                                        : 1.8f;
+            float bodyDepth = isTank
+                ? 2.8f
+                : isBorer
+                    ? 3.4f
+                    : bodyWidth;
             unitObject.transform.localScale = new Vector3(bodyWidth, bodyHeight, bodyDepth);
 
             MeshRenderer renderer = unitObject.GetComponent<MeshRenderer>();
@@ -112,6 +127,14 @@ namespace PvpRts.Game.Terrain
             {
                 view = unitObject.AddComponent<DwarfSteamTankView>();
             }
+            else if (isShieldbearer)
+            {
+                view = unitObject.AddComponent<DwarfShieldbearerView>();
+            }
+            else if (isBorer)
+            {
+                view = unitObject.AddComponent<DwarfSteamBorerView>();
+            }
             else
             {
                 view = unitObject.AddComponent<DwarfMinerView>();
@@ -122,8 +145,8 @@ namespace PvpRts.Game.Terrain
             view._ownerPlayer = ownerPlayer;
             view._baseScale = unitObject.transform.localScale;
             view._bodyHeight = bodyHeight;
-            view._rootHeight = isTank ? bodyHeight * 0.5f : bodyHeight;
-            view._formationOffset = isMachine || isWalker || isTank
+            view._rootHeight = isCube ? bodyHeight * 0.5f : bodyHeight;
+            view._formationOffset = isMachine || isWalker || isCube || isShieldbearer
                 ? Vector3.zero
                 : GetFormationOffset(unitId.Index);
 
@@ -173,11 +196,67 @@ namespace PvpRts.Game.Terrain
                         0.22f / bodyDepth),
                     GetAccentMaterial());
             }
+            else if (isShieldbearer)
+            {
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cube,
+                    "Shield",
+                    new Vector3(0.5f, 0.05f, 0f),
+                    new Vector3(
+                        0.28f / bodyWidth,
+                        1.6f / bodyHeight,
+                        1.5f / bodyWidth),
+                    GetDetailMaterial());
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cylinder,
+                    "Helmet",
+                    new Vector3(0f, 0.55f, 0f),
+                    new Vector3(
+                        0.7f / bodyWidth,
+                        0.25f / bodyHeight,
+                        0.7f / bodyWidth),
+                    GetAccentMaterial());
+            }
+            else if (isBorer)
+            {
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cube,
+                    "Drill Frame",
+                    new Vector3(0.55f, 0.15f, 0f),
+                    new Vector3(
+                        1.4f / bodyWidth,
+                        0.8f / bodyHeight,
+                        0.8f / bodyDepth),
+                    GetDetailMaterial());
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cylinder,
+                    "Drill Cone",
+                    new Vector3(0.95f, 0.15f, 0f),
+                    new Vector3(
+                        0.5f / bodyWidth,
+                        1.4f / bodyHeight,
+                        0.5f / bodyDepth),
+                    GetAccentMaterial());
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cylinder,
+                    "Boiler Stack",
+                    new Vector3(-0.15f, 0.75f, 0f),
+                    new Vector3(
+                        0.35f / bodyWidth,
+                        0.6f / bodyHeight,
+                        0.35f / bodyDepth),
+                    GetDetailMaterial());
+            }
 
             GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             ring.name = "Selection Ring";
             ring.transform.SetParent(unitObject.transform, false);
-            float ringBottom = isTank ? -0.5f : -1f;
+            float ringBottom = isCube ? -0.5f : -1f;
             ring.transform.localPosition = new Vector3(
                 0f,
                 ringBottom + 0.06f / bodyHeight,

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using PvpRts.Core.Economy;
 using PvpRts.Core.Terrain;
 
 namespace PvpRts.Core.Sim
@@ -10,6 +11,7 @@ namespace PvpRts.Core.Sim
         private readonly TerrainGrid _grid;
         private readonly TerrainPathfinder _pathfinder;
         private readonly UnitDefinitionCatalog _units;
+        private readonly BuildingDefinitionCatalog _buildings;
         private readonly UnitPathStore _paths;
         private readonly List<EntityId> _unitIds = new List<EntityId>(256);
         private readonly List<TerrainPathStep> _pathBuffer = new List<TerrainPathStep>(64);
@@ -26,11 +28,13 @@ namespace PvpRts.Core.Sim
             TerrainGrid grid,
             TerrainPathfinder pathfinder,
             UnitDefinitionCatalog units,
-            UnitPathStore paths = null)
+            UnitPathStore paths = null,
+            BuildingDefinitionCatalog buildings = null)
         {
             _grid = grid ?? throw new ArgumentNullException(nameof(grid));
             _pathfinder = pathfinder ?? throw new ArgumentNullException(nameof(pathfinder));
             _units = units ?? throw new ArgumentNullException(nameof(units));
+            _buildings = buildings;
             _paths = paths ?? new UnitPathStore();
         }
 
@@ -460,11 +464,13 @@ namespace PvpRts.Core.Sim
                 }
 
                 BuildingType type = target.Type;
+                int definitionIndex = target.DefinitionIndex;
                 int cellX = target.CellX;
                 int cellY = target.CellY;
                 world.DestroyEntity(targetId);
                 world.Events.Publish(
                     SimEvent.BuildingDestroyed(targetId, type, cellX, cellY));
+                ApplySalvage(world, attacker.OwnerPlayer, definitionIndex);
 
                 if (type == BuildingType.MainBase)
                 {
@@ -472,6 +478,34 @@ namespace PvpRts.Core.Sim
                     world.Events.Publish(
                         SimEvent.MatchEnded(attacker.OwnerPlayer));
                 }
+            }
+        }
+
+        private void ApplySalvage(World world, int attackerPlayer, int definitionIndex)
+        {
+            if (_buildings == null
+                || (uint)definitionIndex >= (uint)_buildings.Count)
+            {
+                return;
+            }
+
+            float refund = world.Modifiers.GetSalvageRefundMultiplier(attackerPlayer);
+            if (refund <= 0f)
+            {
+                return;
+            }
+
+            BuildingDefinition definition = _buildings.Get(definitionIndex);
+            int gold = (int)Math.Round(definition.GoldCost * refund);
+            int metal = (int)Math.Round(definition.MetalCost * refund);
+            if (gold > 0)
+            {
+                world.AddResource(attackerPlayer, ResourceType.Gold, gold);
+            }
+
+            if (metal > 0)
+            {
+                world.AddResource(attackerPlayer, ResourceType.Metal, metal);
             }
         }
 

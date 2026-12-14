@@ -38,6 +38,14 @@ namespace PvpRts.Editor.Terrain
             "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfScienceCenter.asset";
         private const string HangarDefinitionPath =
             "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfHangar.asset";
+        private const string BarricadeDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfBarricade.asset";
+        private const string ListeningPostDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfListeningPost.asset";
+        private const string SupplyDepotDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfSupplyDepot.asset";
+        private const string PumpStationDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfPumpStation.asset";
         private const string DrillingMachineDefinitionPath =
             "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfDrillingMachine.asset";
         private const string SteamWalkerDefinitionPath =
@@ -46,6 +54,10 @@ namespace PvpRts.Editor.Terrain
             "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfSteamLance.asset";
         private const string SteamTankDefinitionPath =
             "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfSteamTank.asset";
+        private const string ShieldbearerDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfShieldbearer.asset";
+        private const string SteamBorerDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfSteamBorer.asset";
         private const string TechTreePath =
             "Assets/Data/Factions/Dwarves/Tech/SO_TechTree.asset";
         private const string EconomySettingsPath =
@@ -59,6 +71,71 @@ namespace PvpRts.Editor.Terrain
         public static void RebuildFromMenu()
         {
             RebuildScene();
+        }
+
+        [MenuItem("Tools/PvpRts/Ensure Expansion Content")]
+        public static void EnsureExpansionContentInScene()
+        {
+            if (EditorApplication.isPlaying)
+            {
+                Debug.LogWarning("Exit Play Mode before updating expansion content.");
+                return;
+            }
+
+            BuildingDefinitionAsset barricade = EnsureBarricadeDefinition();
+            BuildingDefinitionAsset listeningPost = EnsureListeningPostDefinition();
+            BuildingDefinitionAsset supplyDepot = EnsureSupplyDepotDefinition();
+            BuildingDefinitionAsset pumpStation = EnsurePumpStationDefinition();
+            UnitDefinitionAsset shieldbearer = EnsureShieldbearerDefinition();
+            UnitDefinitionAsset steamBorer = EnsureSteamBorerDefinition();
+            EnsureWorkerDefinition();
+            EnsureInfantryDefinition();
+            EnsureDrillingMachineDefinition();
+            EnsureSteamWalkerDefinition();
+            EnsureSteamLanceDefinition();
+            EnsureSteamTankDefinition();
+            EnsureTechTree();
+
+            Scene scene = SceneManager.GetActiveScene();
+            if (scene.path != ScenePath)
+            {
+                if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                {
+                    return;
+                }
+
+                scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            }
+
+            SimulationSandboxController controller =
+                Object.FindAnyObjectByType<SimulationSandboxController>();
+            if (controller == null)
+            {
+                Debug.LogError(
+                    "SimulationSandboxController was not found in the open scene.");
+                return;
+            }
+
+            var serialized = new SerializedObject(controller);
+            serialized.FindProperty("_barricadeDefinition").objectReferenceValue =
+                barricade;
+            serialized.FindProperty("_listeningPostDefinition").objectReferenceValue =
+                listeningPost;
+            serialized.FindProperty("_supplyDepotDefinition").objectReferenceValue =
+                supplyDepot;
+            serialized.FindProperty("_pumpStationDefinition").objectReferenceValue =
+                pumpStation;
+            serialized.FindProperty("_shieldbearerDefinition").objectReferenceValue =
+                shieldbearer;
+            serialized.FindProperty("_steamBorerDefinition").objectReferenceValue =
+                steamBorer;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            EditorUtility.SetDirty(controller);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("Expansion content ensured: 4 buildings, 2 units and 34 techs.");
         }
 
         [MenuItem("Tools/PvpRts/Open Simulation Sandbox")]
@@ -111,6 +188,13 @@ namespace PvpRts.Editor.Terrain
             controller.SetSteamWalkerDefinition(EnsureSteamWalkerDefinition());
             controller.SetSteamLanceDefinition(EnsureSteamLanceDefinition());
             controller.SetSteamTankDefinition(EnsureSteamTankDefinition());
+            controller.SetExpansionDefinitions(
+                EnsureBarricadeDefinition(),
+                EnsureListeningPostDefinition(),
+                EnsureSupplyDepotDefinition(),
+                EnsurePumpStationDefinition(),
+                EnsureShieldbearerDefinition(),
+                EnsureSteamBorerDefinition());
 
             Vector3 focus = controller.GetFirstSpawnWorldPosition();
             float size = 35f;
@@ -139,6 +223,15 @@ namespace PvpRts.Editor.Terrain
             var hud = hudObject.AddComponent<SimulationHud>();
             hud.Configure(controller);
             hud.SetInputRouter(input);
+
+            var keyLightObject = new GameObject("Model Key Light");
+            keyLightObject.transform.SetParent(root.transform, false);
+            keyLightObject.transform.rotation = Quaternion.Euler(48f, -28f, 0f);
+            var keyLight = keyLightObject.AddComponent<Light>();
+            keyLight.type = LightType.Directional;
+            keyLight.color = new Color(1f, 0.95f, 0.86f);
+            keyLight.intensity = 1.35f;
+            keyLight.shadows = LightShadows.None;
 
             RenderSettings.ambientLight = new Color(0.35f, 0.33f, 0.3f);
 
@@ -276,6 +369,7 @@ namespace PvpRts.Editor.Terrain
                 attackCooldown.floatValue = 0f;
             }
 
+            serialized.FindProperty("_digSpeedMultiplier").floatValue = 1f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();
@@ -312,6 +406,7 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_attackDamage").intValue = 18;
             serialized.FindProperty("_attackRangeCells").intValue = 1;
             serialized.FindProperty("_attackCooldownSeconds").floatValue = 1f;
+            serialized.FindProperty("_digSpeedMultiplier").floatValue = 1f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();
@@ -415,6 +510,133 @@ namespace PvpRts.Editor.Terrain
                 energyConsumption: 10);
         }
 
+        private static BuildingDefinitionAsset EnsureBarricadeDefinition()
+        {
+            return EnsureBuildingDefinition(
+                BarricadeDefinitionPath,
+                "building.dwarf_barricade",
+                BuildingType.Barricade,
+                maxHealth: 600f,
+                isDropOff: false,
+                bufferCapacity: 0,
+                conversionPerSecond: 0f,
+                goldCost: 15,
+                metalCost: 20,
+                buildSeconds: 4f,
+                sightRadiusCells: 2.5f);
+        }
+
+        private static BuildingDefinitionAsset EnsureListeningPostDefinition()
+        {
+            return EnsureBuildingDefinition(
+                ListeningPostDefinitionPath,
+                "building.dwarf_listening_post",
+                BuildingType.ListeningPost,
+                maxHealth: 350f,
+                isDropOff: false,
+                bufferCapacity: 0,
+                conversionPerSecond: 0f,
+                goldCost: 80,
+                metalCost: 40,
+                buildSeconds: 12f,
+                energyConsumption: 5,
+                sightRadiusCells: 10f);
+        }
+
+        private static BuildingDefinitionAsset EnsureSupplyDepotDefinition()
+        {
+            return EnsureBuildingDefinition(
+                SupplyDepotDefinitionPath,
+                "building.dwarf_supply_depot",
+                BuildingType.SupplyDepot,
+                maxHealth: 400f,
+                isDropOff: true,
+                bufferCapacity: 90,
+                conversionPerSecond: 3f,
+                goldCost: 90,
+                metalCost: 60,
+                buildSeconds: 20f,
+                energyConsumption: 5,
+                sightRadiusCells: 4f);
+        }
+
+        private static BuildingDefinitionAsset EnsurePumpStationDefinition()
+        {
+            return EnsureBuildingDefinition(
+                PumpStationDefinitionPath,
+                "building.dwarf_pump_station",
+                BuildingType.PumpStation,
+                maxHealth: 450f,
+                isDropOff: false,
+                bufferCapacity: 0,
+                conversionPerSecond: 0f,
+                goldCost: 80,
+                metalCost: 50,
+                buildSeconds: 15f,
+                energyConsumption: 5,
+                sightRadiusCells: 4f,
+                auraRadiusCells: 6f,
+                auraRefinerySpeedBonus: 0.25f);
+        }
+
+        private static UnitDefinitionAsset EnsureShieldbearerDefinition()
+        {
+            UnitDefinitionAsset definition = EnsureUnitDefinition(
+                ShieldbearerDefinitionPath);
+            var serialized = new SerializedObject(definition);
+            serialized.FindProperty("_id").stringValue = "unit.dwarf_shieldbearer";
+            serialized.FindProperty("_type").intValue = (int)UnitType.Shieldbearer;
+            serialized.FindProperty("_maxHealth").floatValue = 260f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 1.8f;
+            serialized.FindProperty("_radiusCells").floatValue = 0.6f;
+            serialized.FindProperty("_cargoCapacity").intValue = 0;
+            serialized.FindProperty("_canDig").boolValue = false;
+            serialized.FindProperty("_goldCost").intValue = 75;
+            serialized.FindProperty("_metalCost").intValue = 60;
+            serialized.FindProperty("_productionSeconds").floatValue = 14f;
+            serialized.FindProperty("_buildPower").floatValue = 0f;
+            serialized.FindProperty("_attackDamage").intValue = 16;
+            serialized.FindProperty("_attackRangeCells").intValue = 1;
+            serialized.FindProperty("_attackCooldownSeconds").floatValue = 1.4f;
+            serialized.FindProperty("_sightRadiusCells").floatValue = 4f;
+            serialized.FindProperty("_size").intValue = (int)UnitSize.Large;
+            serialized.FindProperty("_footprintRadiusCells").intValue = 0;
+            serialized.FindProperty("_digSpeedMultiplier").floatValue = 1f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(definition);
+            AssetDatabase.SaveAssets();
+            return definition;
+        }
+
+        private static UnitDefinitionAsset EnsureSteamBorerDefinition()
+        {
+            UnitDefinitionAsset definition = EnsureUnitDefinition(
+                SteamBorerDefinitionPath);
+            var serialized = new SerializedObject(definition);
+            serialized.FindProperty("_id").stringValue = "unit.dwarf_steam_borer";
+            serialized.FindProperty("_type").intValue = (int)UnitType.SteamBorer;
+            serialized.FindProperty("_maxHealth").floatValue = 450f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 1.0f;
+            serialized.FindProperty("_radiusCells").floatValue = 1.0f;
+            serialized.FindProperty("_cargoCapacity").intValue = 120;
+            serialized.FindProperty("_canDig").boolValue = true;
+            serialized.FindProperty("_goldCost").intValue = 180;
+            serialized.FindProperty("_metalCost").intValue = 140;
+            serialized.FindProperty("_productionSeconds").floatValue = 22f;
+            serialized.FindProperty("_buildPower").floatValue = 3f;
+            serialized.FindProperty("_attackDamage").intValue = 0;
+            serialized.FindProperty("_attackRangeCells").intValue = 0;
+            serialized.FindProperty("_attackCooldownSeconds").floatValue = 0f;
+            serialized.FindProperty("_sightRadiusCells").floatValue = 5f;
+            serialized.FindProperty("_size").intValue = (int)UnitSize.Large;
+            serialized.FindProperty("_footprintRadiusCells").intValue = 0;
+            serialized.FindProperty("_digSpeedMultiplier").floatValue = 2f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(definition);
+            AssetDatabase.SaveAssets();
+            return definition;
+        }
+
         private static UnitDefinitionAsset EnsureDrillingMachineDefinition()
         {
             UnitDefinitionAsset definition =
@@ -450,6 +672,7 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_sightRadiusCells").floatValue = 5f;
             serialized.FindProperty("_size").intValue = (int)UnitSize.Large;
             serialized.FindProperty("_footprintRadiusCells").intValue = 0;
+            serialized.FindProperty("_digSpeedMultiplier").floatValue = 1f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();
@@ -490,6 +713,7 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_sightRadiusCells").floatValue = 7f;
             serialized.FindProperty("_size").intValue = (int)UnitSize.Large;
             serialized.FindProperty("_footprintRadiusCells").intValue = 0;
+            serialized.FindProperty("_digSpeedMultiplier").floatValue = 1f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();
@@ -518,6 +742,7 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_sightRadiusCells").floatValue = 6f;
             serialized.FindProperty("_size").intValue = (int)UnitSize.Small;
             serialized.FindProperty("_footprintRadiusCells").intValue = 0;
+            serialized.FindProperty("_digSpeedMultiplier").floatValue = 1f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();
@@ -546,6 +771,7 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_sightRadiusCells").floatValue = 6f;
             serialized.FindProperty("_size").intValue = (int)UnitSize.Large;
             serialized.FindProperty("_footprintRadiusCells").intValue = 0;
+            serialized.FindProperty("_digSpeedMultiplier").floatValue = 1f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();
@@ -586,7 +812,7 @@ namespace PvpRts.Editor.Terrain
 
             var serialized = new SerializedObject(tree);
             SerializedProperty techs = serialized.FindProperty("_techs");
-            techs.arraySize = 22;
+            techs.arraySize = 34;
             SetTech(
                 techs,
                 0,
@@ -597,9 +823,8 @@ namespace PvpRts.Editor.Terrain
                 100,
                 50,
                 30f,
-                null,
-                TechEffectType.MiningSpeedMultiplier,
-                0.5f);
+                new string[0],
+                new[] { new TechEffect(TechEffectType.MiningSpeedMultiplier, 0.5f) });
             SetTech(
                 techs,
                 1,
@@ -610,9 +835,8 @@ namespace PvpRts.Editor.Terrain
                 150,
                 75,
                 45f,
-                "tech.dwarf_steam_drills",
-                TechEffectType.CargoCapacityBonus,
-                15f);
+                new[] { "tech.dwarf_steam_drills" },
+                new[] { new TechEffect(TechEffectType.CargoCapacityBonus, 15f) });
             SetTech(
                 techs,
                 2,
@@ -623,9 +847,8 @@ namespace PvpRts.Editor.Terrain
                 100,
                 75,
                 30f,
-                null,
-                TechEffectType.AttackDamageBonus,
-                6f);
+                new string[0],
+                new[] { new TechEffect(TechEffectType.AttackDamageBonus, 6f) });
             SetTech(
                 techs,
                 3,
@@ -636,9 +859,8 @@ namespace PvpRts.Editor.Terrain
                 150,
                 100,
                 45f,
-                "tech.dwarf_rifled_bores",
-                TechEffectType.AttackRangeBonus,
-                1f);
+                new[] { "tech.dwarf_rifled_bores" },
+                new[] { new TechEffect(TechEffectType.AttackRangeBonus, 1f) });
             SetTech(
                 techs,
                 4,
@@ -649,9 +871,8 @@ namespace PvpRts.Editor.Terrain
                 250,
                 150,
                 60f,
-                "tech.dwarf_long_barrels",
-                TechEffectType.None,
-                0f);
+                new[] { "tech.dwarf_long_barrels" },
+                new TechEffect[0]);
             SetTech(
                 techs,
                 5,
@@ -662,9 +883,8 @@ namespace PvpRts.Editor.Terrain
                 150,
                 100,
                 45f,
-                "tech.dwarf_long_barrels",
-                TechEffectType.None,
-                0f);
+                new[] { "tech.dwarf_long_barrels" },
+                new TechEffect[0]);
             SetTech(
                 techs,
                 6,
@@ -675,9 +895,8 @@ namespace PvpRts.Editor.Terrain
                 100,
                 50,
                 30f,
-                null,
-                TechEffectType.PipeCostReduction,
-                1f);
+                new string[0],
+                new[] { new TechEffect(TechEffectType.PipeCostReduction, 1f) });
             SetTech(
                 techs,
                 7,
@@ -688,9 +907,8 @@ namespace PvpRts.Editor.Terrain
                 150,
                 100,
                 45f,
-                "tech.dwarf_reinforced_pipes",
-                TechEffectType.RefinerySpeedMultiplier,
-                0.5f);
+                new[] { "tech.dwarf_reinforced_pipes" },
+                new[] { new TechEffect(TechEffectType.RefinerySpeedMultiplier, 0.5f) });
             SetTech(
                 techs,
                 8,
@@ -701,9 +919,8 @@ namespace PvpRts.Editor.Terrain
                 200,
                 150,
                 60f,
-                "tech.dwarf_efficient_refining",
-                TechEffectType.None,
-                0f);
+                new[] { "tech.dwarf_efficient_refining" },
+                new TechEffect[0]);
             SetTech(
                 techs,
                 9,
@@ -714,22 +931,20 @@ namespace PvpRts.Editor.Terrain
                 120,
                 60,
                 35f,
-                "tech.dwarf_steam_drills",
-                TechEffectType.MiningSpeedMultiplier,
-                0.2f);
+                new[] { "tech.dwarf_steam_drills" },
+                new[] { new TechEffect(TechEffectType.MiningSpeedMultiplier, 0.2f) });
             SetTech(
                 techs,
                 10,
                 "tech.dwarf_steam_winch",
                 "Steam Winch",
-                "A steam winch increases worker cargo capacity.",
+                "A steam winch increases worker cargo capacity and movement speed.",
                 TechBranch.Drilling,
                 150,
                 75,
                 45f,
-                "tech.dwarf_cargo_racks",
-                TechEffectType.CargoCapacityBonus,
-                10f);
+                new[] { "tech.dwarf_cargo_racks" },
+                new[] { new TechEffect(TechEffectType.CargoCapacityBonus, 10f), new TechEffect(TechEffectType.WorkerSpeedMultiplier, 0.1f) });
             SetTech(
                 techs,
                 11,
@@ -740,9 +955,8 @@ namespace PvpRts.Editor.Terrain
                 100,
                 50,
                 30f,
-                null,
-                TechEffectType.MoveSpeedMultiplier,
-                0.15f);
+                new string[0],
+                new[] { new TechEffect(TechEffectType.MoveSpeedMultiplier, 0.15f) });
             SetTech(
                 techs,
                 12,
@@ -753,9 +967,8 @@ namespace PvpRts.Editor.Terrain
                 100,
                 50,
                 30f,
-                null,
-                TechEffectType.SightRadiusBonus,
-                1f);
+                new string[0],
+                new[] { new TechEffect(TechEffectType.SightRadiusBonus, 1f) });
             SetTech(
                 techs,
                 13,
@@ -766,35 +979,32 @@ namespace PvpRts.Editor.Terrain
                 120,
                 80,
                 35f,
-                "tech.dwarf_rifled_bores",
-                TechEffectType.InfantryDamageReduction,
-                0.2f);
+                new[] { "tech.dwarf_rifled_bores" },
+                new[] { new TechEffect(TechEffectType.InfantryDamageReduction, 0.2f) });
             SetTech(
                 techs,
                 14,
                 "tech.dwarf_overpressure_lances",
                 "Overpressure Lances",
-                "Higher steam pressure increases Steam Lance damage.",
+                "Higher steam pressure increases Steam Lance damage and range.",
                 TechBranch.Siege,
                 150,
                 100,
                 45f,
-                "tech.dwarf_steam_lance",
-                TechEffectType.SteamLanceDamageBonus,
-                10f);
+                new[] { "tech.dwarf_steam_lance" },
+                new[] { new TechEffect(TechEffectType.SteamLanceDamageBonus, 10f), new TechEffect(TechEffectType.SteamLanceRangeBonus, 1f) });
             SetTech(
                 techs,
                 15,
                 "tech.dwarf_boiler_discipline",
                 "Boiler Discipline",
-                "Trained crews keep vehicles fighting through damage.",
+                "Trained crews keep vehicles fighting through damage and move faster.",
                 TechBranch.Siege,
                 150,
                 100,
                 45f,
-                "tech.dwarf_steam_walker",
-                TechEffectType.VehicleDamageReduction,
-                0.15f);
+                new[] { "tech.dwarf_steam_walker" },
+                new[] { new TechEffect(TechEffectType.VehicleDamageReduction, 0.15f), new TechEffect(TechEffectType.VehicleSpeedMultiplier, 0.1f) });
             SetTech(
                 techs,
                 16,
@@ -805,9 +1015,8 @@ namespace PvpRts.Editor.Terrain
                 150,
                 100,
                 45f,
-                "tech.dwarf_long_barrels",
-                TechEffectType.BuildingDamageBonus,
-                0.25f);
+                new[] { "tech.dwarf_long_barrels" },
+                new[] { new TechEffect(TechEffectType.BuildingDamageBonus, 0.25f) });
             SetTech(
                 techs,
                 17,
@@ -818,22 +1027,20 @@ namespace PvpRts.Editor.Terrain
                 120,
                 80,
                 35f,
-                "tech.dwarf_reinforced_pipes",
-                TechEffectType.EnergyProductionMultiplier,
-                0.25f);
+                new[] { "tech.dwarf_reinforced_pipes" },
+                new[] { new TechEffect(TechEffectType.EnergyProductionMultiplier, 0.25f) });
             SetTech(
                 techs,
                 18,
                 "tech.dwarf_modular_refineries",
                 "Modular Refineries",
-                "Standardised refinery modules cost less to build.",
+                "Standardised refinery modules cost less and build faster.",
                 TechBranch.Industry,
                 150,
                 100,
                 45f,
-                "tech.dwarf_reinforced_pipes",
-                TechEffectType.RefineryCostReduction,
-                0.2f);
+                new[] { "tech.dwarf_reinforced_pipes" },
+                new[] { new TechEffect(TechEffectType.RefineryCostReduction, 0.2f), new TechEffect(TechEffectType.RefineryBuildTimeReduction, 0.25f) });
             SetTech(
                 techs,
                 19,
@@ -844,9 +1051,8 @@ namespace PvpRts.Editor.Terrain
                 150,
                 100,
                 45f,
-                "tech.dwarf_efficient_refining",
-                TechEffectType.RefinerySpeedMultiplier,
-                0.25f);
+                new[] { "tech.dwarf_efficient_refining" },
+                new[] { new TechEffect(TechEffectType.RefinerySpeedMultiplier, 0.25f) });
             SetTech(
                 techs,
                 20,
@@ -857,9 +1063,8 @@ namespace PvpRts.Editor.Terrain
                 150,
                 100,
                 45f,
-                "tech.dwarf_reinforced_pipes",
-                TechEffectType.BuildSpeedMultiplier,
-                0.25f);
+                new[] { "tech.dwarf_reinforced_pipes" },
+                new[] { new TechEffect(TechEffectType.BuildSpeedMultiplier, 0.25f) });
             SetTech(
                 techs,
                 21,
@@ -870,9 +1075,152 @@ namespace PvpRts.Editor.Terrain
                 150,
                 100,
                 45f,
-                null,
-                TechEffectType.WorkerSpeedMultiplier,
-                0.15f);
+                new string[0],
+                new[] { new TechEffect(TechEffectType.WorkerSpeedMultiplier, 0.15f) });
+            SetTech(
+                techs,
+                22,
+                "tech.dwarf_deep_survey",
+                "Deep Survey",
+                "Deep survey maps gold and metal veins within 16 cells of explored tunnels.",
+                TechBranch.Drilling,
+                150,
+                75,
+                40f,
+                new[] { "tech.dwarf_steam_drills" },
+                new[] { new TechEffect(TechEffectType.DeepSurveyReveal, 16f) });
+            SetTech(
+                techs,
+                23,
+                "tech.dwarf_ore_sorter",
+                "Ore Sorter",
+                "Ore sorters extract 15% more gold and metal from every vein.",
+                TechBranch.Drilling,
+                150,
+                90,
+                45f,
+                new[] { "tech.dwarf_reinforced_drill_bits" },
+                new[] { new TechEffect(TechEffectType.VeinYieldMultiplier, 0.15f) });
+            SetTech(
+                techs,
+                24,
+                "tech.dwarf_barricades",
+                "Barricades",
+                "Unlocks the Mine Barricade, a cheap one-cell wall to seal tunnels.",
+                TechBranch.Tunneling,
+                100,
+                60,
+                30f,
+                new[] { "tech.dwarf_tunnel_braces" },
+                new TechEffect[0]);
+            SetTech(
+                techs,
+                25,
+                "tech.dwarf_listening_post",
+                "Listening Post",
+                "Unlocks the Listening Post with a wide sight radius.",
+                TechBranch.Tunneling,
+                120,
+                70,
+                35f,
+                new[] { "tech.dwarf_ventilation_shaft" },
+                new TechEffect[0]);
+            SetTech(
+                techs,
+                26,
+                "tech.dwarf_collapse_charges",
+                "Collapse Charges",
+                "Unlocks Collapse Charges to seal empty tunnel cells back into earth.",
+                TechBranch.Tunneling,
+                150,
+                100,
+                45f,
+                new[] { "tech.dwarf_barricades" },
+                new TechEffect[0]);
+            SetTech(
+                techs,
+                27,
+                "tech.dwarf_steam_borer",
+                "Steam Borer",
+                "Unlocks the Steam Borer in the Hangar, a heavy machine that digs twice as fast.",
+                TechBranch.Tunneling,
+                200,
+                150,
+                60f,
+                new[] { "tech.dwarf_tunnel_braces" },
+                new TechEffect[0]);
+            SetTech(
+                techs,
+                28,
+                "tech.dwarf_shieldbearer_doctrine",
+                "Shieldbearer Doctrine",
+                "Unlocks the Shieldbearer in the Barracks: heavy frontline infantry.",
+                TechBranch.Siege,
+                160,
+                120,
+                45f,
+                new[] { "tech.dwarf_plated_greatcoats" },
+                new TechEffect[0]);
+            SetTech(
+                techs,
+                29,
+                "tech.dwarf_combat_engineers",
+                "Combat Engineers",
+                "Workers automatically repair adjacent buildings and vehicles.",
+                TechBranch.Siege,
+                150,
+                100,
+                45f,
+                new[] { "tech.dwarf_plated_greatcoats" },
+                new[] { new TechEffect(TechEffectType.WorkerRepairRate, 25f) });
+            SetTech(
+                techs,
+                30,
+                "tech.dwarf_pump_station",
+                "Pump Station",
+                "Unlocks the Pump Station, a pipeline node that boosts nearby refineries.",
+                TechBranch.Industry,
+                150,
+                100,
+                45f,
+                new[] { "tech.dwarf_reinforced_pipes" },
+                new TechEffect[0]);
+            SetTech(
+                techs,
+                31,
+                "tech.dwarf_salvage_crews",
+                "Salvage Crews",
+                "Salvage crews recover 25% of the cost of buildings you destroy.",
+                TechBranch.Industry,
+                150,
+                100,
+                45f,
+                new[] { "tech.dwarf_reinforced_pipes" },
+                new[] { new TechEffect(TechEffectType.SalvageRefundBonus, 0.25f) });
+            SetTech(
+                techs,
+                32,
+                "tech.dwarf_signal_flares",
+                "Signal Flares",
+                "Unlocks Signal Flares (F) to temporarily reveal an area of the tunnels.",
+                TechBranch.Command,
+                120,
+                75,
+                35f,
+                new[] { "tech.dwarf_mine_cart_rails" },
+                new[] { new TechEffect(TechEffectType.SignalFlareRadius, 8f) });
+            SetTech(
+                techs,
+                33,
+                "tech.dwarf_supply_depot",
+                "Supply Depot",
+                "Unlocks the Supply Depot, a forward drop-off that converts cargo without pipes.",
+                TechBranch.Command,
+                150,
+                100,
+                45f,
+                new[] { "tech.dwarf_mine_cart_rails" },
+                new TechEffect[0]);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(tree);
             AssetDatabase.SaveAssets();
@@ -889,9 +1237,8 @@ namespace PvpRts.Editor.Terrain
             int gold,
             int metal,
             float seconds,
-            string prerequisite,
-            TechEffectType effectType,
-            float effectValue)
+            string[] prerequisites,
+            TechEffect[] effects)
         {
             SerializedProperty tech = techs.GetArrayElementAtIndex(index);
             tech.FindPropertyRelative("Id").stringValue = id;
@@ -902,25 +1249,28 @@ namespace PvpRts.Editor.Terrain
             tech.FindPropertyRelative("MetalCost").intValue = metal;
             tech.FindPropertyRelative("ResearchSeconds").floatValue = seconds;
 
-            SerializedProperty prerequisites =
+            SerializedProperty prerequisiteProperty =
                 tech.FindPropertyRelative("Prerequisites");
-            prerequisites.arraySize = string.IsNullOrEmpty(prerequisite) ? 0 : 1;
-            if (!string.IsNullOrEmpty(prerequisite))
+            prerequisiteProperty.arraySize =
+                prerequisites != null ? prerequisites.Length : 0;
+            for (int i = 0; i < prerequisiteProperty.arraySize; i++)
             {
-                prerequisites.GetArrayElementAtIndex(0).stringValue =
-                    prerequisite;
+                prerequisiteProperty.GetArrayElementAtIndex(i).stringValue =
+                    prerequisites[i];
             }
 
-            SerializedProperty effects = tech.FindPropertyRelative("Effects");
-            effects.arraySize = effectType == TechEffectType.None ? 0 : 1;
-            if (effects.arraySize > 0)
+            SerializedProperty effectProperty =
+                tech.FindPropertyRelative("Effects");
+            effectProperty.arraySize = effects != null ? effects.Length : 0;
+            for (int i = 0; i < effectProperty.arraySize; i++)
             {
-                SerializedProperty effect = effects.GetArrayElementAtIndex(0);
-                effect.FindPropertyRelative("Type").intValue = (int)effectType;
-                effect.FindPropertyRelative("Value").floatValue = effectValue;
+                SerializedProperty effect = effectProperty.GetArrayElementAtIndex(i);
+                effect.FindPropertyRelative("Type").intValue =
+                    (int)effects[i].Type;
+                effect.FindPropertyRelative("Value").floatValue =
+                    effects[i].Value;
             }
         }
-
         private static BuildingDefinitionAsset EnsureBuildingDefinition(
             string path,
             string id,
@@ -934,7 +1284,9 @@ namespace PvpRts.Editor.Terrain
             float buildSeconds,
             int energyProduction = 0,
             int energyConsumption = 0,
-            float sightRadiusCells = -1f)
+            float sightRadiusCells = -1f,
+            float auraRadiusCells = 0f,
+            float auraRefinerySpeedBonus = 0f)
         {
             BuildingDefinitionAsset definition =
                 AssetDatabase.LoadAssetAtPath<BuildingDefinitionAsset>(path);
@@ -960,6 +1312,9 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_buildSeconds").floatValue = buildSeconds;
             serialized.FindProperty("_energyProduction").intValue = energyProduction;
             serialized.FindProperty("_energyConsumption").intValue = energyConsumption;
+            serialized.FindProperty("_auraRadiusCells").floatValue = auraRadiusCells;
+            serialized.FindProperty("_auraRefinerySpeedBonus").floatValue =
+                auraRefinerySpeedBonus;
             if (sightRadiusCells >= 0f)
             {
                 serialized.FindProperty("_sightRadiusCells").floatValue =

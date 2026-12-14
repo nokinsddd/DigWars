@@ -19,6 +19,14 @@ namespace PvpRts.Core.Tech
         EnergyProductionMultiplier = 13,
         RefineryCostReduction = 14,
         BuildSpeedMultiplier = 15,
-        WorkerSpeedMultiplier = 16
+        WorkerSpeedMultiplier = 16,
+        SteamLanceRangeBonus = 17,
+        VehicleSpeedMultiplier = 18,
+        RefineryBuildTimeReduction = 19,
+        VeinYieldMultiplier = 20,
+        DeepSurveyReveal = 21,
+        SalvageRefundBonus = 22,
+        WorkerRepairRate = 23,
+        SignalFlareRadius = 24
     }
 }
