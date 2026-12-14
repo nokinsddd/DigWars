@@ -663,7 +663,7 @@ namespace PvpRts.Core.Sim
 
             ResourceType target = _miningRates.GetResource(
                 _grid.GetCell(cellX, cellY));
-            return target == ResourceType.None || target == unit.CargoType;
+            return target == unit.CargoType;
         }
 
         private bool IsRevealed(int ownerPlayer, int cellX, int cellY)

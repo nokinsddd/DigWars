@@ -32,7 +32,7 @@
 
 ## Тесты
 
-295 EditMode-тестов: `Window → General → Test Runner → EditMode → Run All`.
+296 EditMode-тестов: `Window → General → Test Runner → EditMode → Run All`.
 
 ## Документация
 

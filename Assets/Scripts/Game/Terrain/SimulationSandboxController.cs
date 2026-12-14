@@ -2507,6 +2507,19 @@ namespace PvpRts.Game.Terrain
             }
         }
 
+        public BuildingDefinition GetBuildingDefinition(EntityId buildingId)
+        {
+            if (World == null
+                || _buildingCatalog == null
+                || !World.TryGetBuilding(buildingId, out BuildingState building)
+                || (uint)building.DefinitionIndex >= (uint)_buildingCatalog.Count)
+            {
+                return null;
+            }
+
+            return _buildingCatalog.Get(building.DefinitionIndex);
+        }
+
         public bool IsRefineryConnected(BuildingState building)
         {
             return World.Pipes == null

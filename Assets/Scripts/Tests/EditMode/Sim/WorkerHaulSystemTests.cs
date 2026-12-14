@@ -231,6 +231,68 @@ namespace PvpRts.Tests.EditMode.Sim
         }
 
         [Test]
+        public void Tick_PartialMetalCargo_UnloadsThenMinesGold()
+        {
+            var grid = new TerrainGrid(24, 24, 4f, 8);
+            grid.SetCell(10, 5, TerrainCellType.GoldVein);
+            var world = new World(64, 64);
+            var buildings = SimTestData.BuildingCatalog();
+            var factory = new BuildingFactory(buildings);
+            factory.CreateBuilding(
+                world,
+                SimTestData.RefineryId,
+                0,
+                5,
+                5);
+            var pathfinder = new TerrainPathfinder(grid);
+            var planner = new TerrainDigPlanner(grid, pathfinder);
+            var designations = new DigDesignationSystem(
+                grid,
+                planner,
+                SimTestData.WorkerCatalog(),
+                SimTestData.MiningRates());
+            EntityId worker = world.CreateUnit(
+                SimTestData.WorkerState(cellX: 8, cellY: 5));
+            ref UnitState workerRef = ref world.GetUnitRef(worker);
+            workerRef.CargoType = ResourceType.Metal;
+            workerRef.CargoAmount = 1;
+            designations.DesignateCells(
+                0,
+                new List<int> { grid.IndexOf(10, 5) });
+            var movement = new WorkerMovementSystem(
+                grid,
+                pathfinder,
+                SimTestData.WorkerCatalog());
+            var haul = new WorkerHaulSystem(
+                grid,
+                pathfinder,
+                buildings,
+                SimTestData.WorkerCatalog(),
+                designations);
+
+            for (int i = 0; i < 300; i++)
+            {
+                designations.Tick(world);
+                movement.Tick(world);
+                haul.Tick(world);
+                if (world.GetBuildingAt(0).BufferMetal >= 1
+                    && world.GetUnitRef(worker).CargoAmount == 0)
+                {
+                    break;
+                }
+            }
+
+            UnitState unit = world.GetUnitRef(worker);
+            Assert.AreEqual(0, unit.CargoAmount);
+            Assert.AreEqual(1, world.GetBuildingAt(0).BufferMetal);
+            designations.Tick(world);
+            unit = world.GetUnitRef(worker);
+            Assert.AreEqual(UnitOrderType.Dig, unit.Order.Type);
+            Assert.AreEqual(10, unit.Order.CellX);
+            Assert.AreEqual(5, unit.Order.CellY);
+        }
+
+        [Test]
         public void Tick_NoOrderWithCargo_StartsHaulOrder()
         {
             var grid = new TerrainGrid(16, 16, 4f, 8);

@@ -1783,18 +1783,50 @@ namespace PvpRts.Game.Terrain
                     + $" ({building.ProductionQueued} queued)";
             }
 
+            BuildingDefinition buildingDefinition =
+                _controller.GetBuildingDefinition(building.Id);
             if (building.Type == BuildingType.Refinery)
             {
+                int bufferTotal = building.BufferGold + building.BufferMetal;
+                int capacity = buildingDefinition != null
+                    ? buildingDefinition.BufferCapacity
+                    : 0;
+                float rate = buildingDefinition != null
+                    ? buildingDefinition.ConversionPerSecond
+                        * _controller.World.Modifiers.GetRefinerySpeedMultiplier(
+                            building.OwnerPlayer)
+                    : 0f;
                 extra +=
-                    $"\nBuffer: {building.BufferGold} gold, {building.BufferMetal} metal";
+                    $"\nBuffer: {bufferTotal}/{capacity}"
+                    + $" ({building.BufferGold} gold, {building.BufferMetal} metal)";
+                if (capacity > 0 && bufferTotal >= capacity)
+                {
+                    extra += " — FULL";
+                }
+
+                extra += $"\nProcessing: {rate:0.0}/s";
                 extra += _controller.IsRefineryConnected(building)
                     ? "\nPipe: connected to base"
                     : "\nPipe: disconnected — build pipes with P";
             }
             else if (building.Type == BuildingType.SupplyDepot)
             {
+                int bufferTotal = building.BufferGold + building.BufferMetal;
+                int capacity = buildingDefinition != null
+                    ? buildingDefinition.BufferCapacity
+                    : 0;
+                float rate = buildingDefinition != null
+                    ? buildingDefinition.ConversionPerSecond
+                    : 0f;
                 extra +=
-                    $"\nBuffer: {building.BufferGold} gold, {building.BufferMetal} metal"
+                    $"\nBuffer: {bufferTotal}/{capacity}"
+                    + $" ({building.BufferGold} gold, {building.BufferMetal} metal)";
+                if (capacity > 0 && bufferTotal >= capacity)
+                {
+                    extra += " — FULL";
+                }
+
+                extra += $"\nProcessing: {rate:0.0}/s"
                     + "\nForward drop-off: no pipe required";
             }
 
