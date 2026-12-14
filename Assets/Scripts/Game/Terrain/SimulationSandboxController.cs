@@ -46,7 +46,7 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private BuildingDefinitionAsset _hangarDefinition;
         [SerializeField] private UnitDefinitionAsset _drillingMachineDefinition;
         [SerializeField] private UnitDefinitionAsset _steamWalkerDefinition;
-        [SerializeField] private UnitDefinitionAsset _mortarDefinition;
+        [SerializeField] private UnitDefinitionAsset _steamLanceDefinition;
         [SerializeField] private UnitDefinitionAsset _steamTankDefinition;
         [SerializeField] private TechTreeAsset _techTree;
         [SerializeField] private EconomySettingsAsset _economySettings;
@@ -115,7 +115,7 @@ namespace PvpRts.Game.Terrain
         private OccupancySystem _occupancySystem;
         private DwarfSkirmishAi _aiSystem;
         private int _steamWalkerTechIndex = -1;
-        private int _mortarTechIndex = -1;
+        private int _steamLanceTechIndex = -1;
         private int _steamTankTechIndex = -1;
         private TerrainDigOverlay _rallyOverlay;
         private RallyPointMarkers _rallyMarkers;
@@ -279,9 +279,9 @@ namespace PvpRts.Game.Terrain
             _steamWalkerDefinition = definition;
         }
 
-        public void SetMortarDefinition(UnitDefinitionAsset definition)
+        public void SetSteamLanceDefinition(UnitDefinitionAsset definition)
         {
-            _mortarDefinition = definition;
+            _steamLanceDefinition = definition;
         }
 
         public void SetSteamTankDefinition(UnitDefinitionAsset definition)
@@ -999,13 +999,13 @@ namespace PvpRts.Game.Terrain
             return queued;
         }
 
-        public bool TryQueueMortar()
+        public bool TryQueueSteamLance()
         {
             return TryQueueFromBuilding(
                 BuildingType.Barracks,
-                _mortarDefinition.Id,
-                _mortarTechIndex,
-                "Trench mortar");
+                _steamLanceDefinition.Id,
+                _steamLanceTechIndex,
+                "Steam lance");
         }
 
         public bool TryQueueSteamTank()
@@ -2425,7 +2425,7 @@ namespace PvpRts.Game.Terrain
                 || _hangarDefinition == null
                 || _drillingMachineDefinition == null
                 || _steamWalkerDefinition == null
-                || _mortarDefinition == null
+                || _steamLanceDefinition == null
                 || _steamTankDefinition == null
                 || _techTree == null
                 || _economySettings == null)
@@ -2453,7 +2453,7 @@ namespace PvpRts.Game.Terrain
                 _infantryDefinition.ToDefinition(),
                 _drillingMachineDefinition.ToDefinition(),
                 _steamWalkerDefinition.ToDefinition(),
-                _mortarDefinition.ToDefinition(),
+                _steamLanceDefinition.ToDefinition(),
                 _steamTankDefinition.ToDefinition()
             });
             _factory = new UnitFactory(_catalog);
@@ -2471,8 +2471,8 @@ namespace PvpRts.Game.Terrain
             _techCatalog = _techTree.ToCatalog();
             _steamWalkerTechIndex = _techCatalog.IndexOf(
                 "tech.dwarf_steam_walker");
-            _mortarTechIndex = _techCatalog.IndexOf(
-                "tech.dwarf_trench_mortar");
+            _steamLanceTechIndex = _techCatalog.IndexOf(
+                "tech.dwarf_steam_lance");
             _steamTankTechIndex = _techCatalog.IndexOf(
                 "tech.dwarf_armored_doctrine");
             _movementPaths = new UnitPathStore(grid.CellCount);

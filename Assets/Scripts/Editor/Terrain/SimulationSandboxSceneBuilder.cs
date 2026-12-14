@@ -38,8 +38,8 @@ namespace PvpRts.Editor.Terrain
             "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfDrillingMachine.asset";
         private const string SteamWalkerDefinitionPath =
             "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfSteamWalker.asset";
-        private const string MortarDefinitionPath =
-            "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfMortar.asset";
+        private const string SteamLanceDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfSteamLance.asset";
         private const string SteamTankDefinitionPath =
             "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfSteamTank.asset";
         private const string TechTreePath =
@@ -102,7 +102,7 @@ namespace PvpRts.Editor.Terrain
                 EnsureDrillingMachineDefinition(),
                 EnsureTechTree());
             controller.SetSteamWalkerDefinition(EnsureSteamWalkerDefinition());
-            controller.SetMortarDefinition(EnsureMortarDefinition());
+            controller.SetSteamLanceDefinition(EnsureSteamLanceDefinition());
             controller.SetSteamTankDefinition(EnsureSteamTankDefinition());
 
             Vector3 focus = controller.GetFirstSpawnWorldPosition();
@@ -489,15 +489,15 @@ namespace PvpRts.Editor.Terrain
             return definition;
         }
 
-        private static UnitDefinitionAsset EnsureMortarDefinition()
+        private static UnitDefinitionAsset EnsureSteamLanceDefinition()
         {
             UnitDefinitionAsset definition = EnsureUnitDefinition(
-                MortarDefinitionPath);
+                SteamLanceDefinitionPath);
             var serialized = new SerializedObject(definition);
-            serialized.FindProperty("_id").stringValue = "unit.dwarf_mortar";
-            serialized.FindProperty("_type").intValue = (int)UnitType.Mortar;
-            serialized.FindProperty("_maxHealth").floatValue = 90f;
-            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 1.4f;
+            serialized.FindProperty("_id").stringValue = "unit.dwarf_steam_lance";
+            serialized.FindProperty("_type").intValue = (int)UnitType.SteamLance;
+            serialized.FindProperty("_maxHealth").floatValue = 100f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 1.5f;
             serialized.FindProperty("_radiusCells").floatValue = 0.5f;
             serialized.FindProperty("_cargoCapacity").intValue = 0;
             serialized.FindProperty("_canDig").boolValue = false;
@@ -505,9 +505,9 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_metalCost").intValue = 45;
             serialized.FindProperty("_productionSeconds").floatValue = 10f;
             serialized.FindProperty("_buildPower").floatValue = 0f;
-            serialized.FindProperty("_attackDamage").intValue = 45;
-            serialized.FindProperty("_attackRangeCells").intValue = 4;
-            serialized.FindProperty("_attackCooldownSeconds").floatValue = 3f;
+            serialized.FindProperty("_attackDamage").intValue = 50;
+            serialized.FindProperty("_attackRangeCells").intValue = 3;
+            serialized.FindProperty("_attackCooldownSeconds").floatValue = 2.5f;
             serialized.FindProperty("_sightRadiusCells").floatValue = 6f;
             serialized.FindProperty("_size").intValue = (int)UnitSize.Small;
             serialized.FindProperty("_footprintRadiusCells").intValue = 0;
@@ -648,9 +648,9 @@ namespace PvpRts.Editor.Terrain
             SetTech(
                 techs,
                 5,
-                "tech.dwarf_trench_mortar",
-                "Trench Mortar",
-                "Unlocks the Trench Mortar crew in the Barracks.",
+                "tech.dwarf_steam_lance",
+                "Steam Lance",
+                "Pressurised steam cuts armour at close range. Unlocks the Steam Lance crew in the Barracks.",
                 TechBranch.Siege,
                 150,
                 100,

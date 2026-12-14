@@ -50,7 +50,7 @@ namespace PvpRts.Game.Terrain
             bool isInfantry = type == UnitType.Infantry;
             bool isMachine = type == UnitType.DrillingMachine;
             bool isWalker = type == UnitType.SteamWalker;
-            bool isMortar = type == UnitType.Mortar;
+            bool isLance = type == UnitType.SteamLance;
             bool isTank = type == UnitType.SteamTank;
 
             PrimitiveType rootType = isTank
@@ -62,7 +62,7 @@ namespace PvpRts.Game.Terrain
 
             float bodyHeight = isTank
                 ? 1.2f
-                : isMortar
+                : isLance
                     ? 1.7f
                     : isInfantry
                         ? InfantryBodyHeight
@@ -73,7 +73,7 @@ namespace PvpRts.Game.Terrain
                                 : WorkerBodyHeight;
             float bodyWidth = isTank
                 ? 4.0f
-                : isMortar
+                : isLance
                     ? 1.6f
                     : isInfantry
                         ? 1.4f
@@ -104,9 +104,9 @@ namespace PvpRts.Game.Terrain
             {
                 view = unitObject.AddComponent<SteamWalkerView>();
             }
-            else if (isMortar)
+            else if (isLance)
             {
-                view = unitObject.AddComponent<DwarfMortarView>();
+                view = unitObject.AddComponent<DwarfSteamLanceView>();
             }
             else if (isTank)
             {
@@ -127,18 +127,28 @@ namespace PvpRts.Game.Terrain
                 ? Vector3.zero
                 : GetFormationOffset(unitId.Index);
 
-            if (isMortar)
+            if (isLance)
             {
                 AddPart(
                     unitObject.transform,
                     PrimitiveType.Cylinder,
-                    "Mortar Tube",
-                    new Vector3(0.22f, 0.34f, 0.18f),
+                    "Pressure Tank",
+                    new Vector3(-0.28f, 0.3f, 0f),
                     new Vector3(
-                        0.25f / bodyWidth,
-                        1.0f / bodyHeight,
-                        0.25f / bodyWidth),
+                        0.34f / bodyWidth,
+                        0.7f / bodyHeight,
+                        0.34f / bodyWidth),
                     GetDetailMaterial());
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cube,
+                    "Steam Lance",
+                    new Vector3(0.42f, 0.16f, 0.08f),
+                    new Vector3(
+                        0.9f / bodyWidth,
+                        0.12f / bodyHeight,
+                        0.12f / bodyWidth),
+                    GetAccentMaterial());
             }
             else if (isTank)
             {

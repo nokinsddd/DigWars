@@ -83,7 +83,7 @@ namespace PvpRts.Tests.EditMode.Sim
         }
 
         [Test]
-        public void QueueMortar_BarracksProducesMortar()
+        public void QueueSteamLance_BarracksProducesSteamLance()
         {
             var grid = new TerrainGrid(16, 16, 4f, 8);
             var world = new World(16, 8);
@@ -106,7 +106,7 @@ namespace PvpRts.Tests.EditMode.Sim
                 world,
                 barracksId,
                 0,
-                SimTestData.MortarId));
+                SimTestData.SteamLanceId));
 
             for (int i = 0; i < 220; i++)
             {
@@ -114,7 +114,7 @@ namespace PvpRts.Tests.EditMode.Sim
             }
 
             Assert.AreEqual(1, world.CountUnits(0));
-            Assert.AreEqual(UnitType.Mortar, world.GetUnitAt(0).Type);
+            Assert.AreEqual(UnitType.SteamLance, world.GetUnitAt(0).Type);
         }
 
         [Test]

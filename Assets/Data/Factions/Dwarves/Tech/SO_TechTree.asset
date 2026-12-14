@@ -69,9 +69,9 @@ MonoBehaviour:
     Prerequisites:
     - tech.dwarf_long_barrels
     Effects: []
-  - Id: tech.dwarf_trench_mortar
-    DisplayName: Trench Mortar
-    Description: Unlocks the Trench Mortar crew in the Barracks.
+  - Id: tech.dwarf_steam_lance
+    DisplayName: Steam Lance
+    Description: Pressurised steam cuts armour at close range. Unlocks the Steam Lance crew in the Barracks.
     Branch: 2
     GoldCost: 150
     MetalCost: 100

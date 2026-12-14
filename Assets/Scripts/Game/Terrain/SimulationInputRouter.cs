@@ -294,7 +294,7 @@ namespace PvpRts.Game.Terrain
                 }
                 else
                 {
-                    _controller.TryQueueMortar();
+                    _controller.TryQueueSteamLance();
                 }
             }
 

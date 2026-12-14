@@ -8,7 +8,7 @@ namespace PvpRts.Core.Sim
         Infantry = 2,
         DrillingMachine = 3,
         SteamWalker = 4,
-        Mortar = 5,
+        SteamLance = 5,
         SteamTank = 6
     }
 }

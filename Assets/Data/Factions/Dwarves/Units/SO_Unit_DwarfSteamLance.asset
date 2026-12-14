@@ -10,12 +10,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e6899e30118960f408f43b0b28cd9530, type: 3}
-  m_Name: SO_Unit_DwarfMortar
+  m_Name: SO_Unit_DwarfSteamLance
   m_EditorClassIdentifier: PvpRts.Game::PvpRts.Game.Data.UnitDefinitionAsset
-  _id: unit.dwarf_mortar
+  _id: unit.dwarf_steam_lance
   _type: 5
-  _maxHealth: 90
-  _moveSpeedCellsPerSecond: 1.4
+  _maxHealth: 100
+  _moveSpeedCellsPerSecond: 1.5
   _radiusCells: 0.5
   _cargoCapacity: 0
   _canDig: 0
@@ -23,9 +23,9 @@ MonoBehaviour:
   _metalCost: 45
   _productionSeconds: 10
   _buildPower: 0
-  _attackDamage: 45
-  _attackRangeCells: 4
-  _attackCooldownSeconds: 3
+  _attackDamage: 50
+  _attackRangeCells: 3
+  _attackCooldownSeconds: 2.5
   _sightRadiusCells: 6
   _size: 0
   _footprintRadiusCells: 0

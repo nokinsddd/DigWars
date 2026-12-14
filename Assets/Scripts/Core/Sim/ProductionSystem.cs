@@ -194,7 +194,7 @@ namespace PvpRts.Core.Sim
             return (buildingType == BuildingType.MainBase && unitType == UnitType.Worker)
                 || (buildingType == BuildingType.Barracks
                     && (unitType == UnitType.Infantry
-                        || unitType == UnitType.Mortar))
+                        || unitType == UnitType.SteamLance))
                 || (buildingType == BuildingType.Hangar
                     && (unitType == UnitType.DrillingMachine
                         || unitType == UnitType.SteamWalker

@@ -15,7 +15,7 @@ namespace PvpRts.Tests.EditMode.Sim
         public const string HangarId = "building.test_hangar";
         public const string DrillingMachineId = "unit.test_drilling_machine";
         public const string SteamWalkerId = "unit.test_steam_walker";
-        public const string MortarId = "unit.test_mortar";
+        public const string SteamLanceId = "unit.test_steam_lance";
         public const string SteamTankId = "unit.test_steam_tank";
 
         public static UnitDefinition WorkerDefinition()
@@ -100,20 +100,20 @@ namespace PvpRts.Tests.EditMode.Sim
                 size: UnitSize.Large);
         }
 
-        public static UnitDefinition MortarDefinition()
+        public static UnitDefinition SteamLanceDefinition()
         {
             return new UnitDefinition(
-                MortarId,
-                UnitType.Mortar,
-                maxHealth: 90f,
-                moveSpeedCellsPerSecond: 1.4f,
+                SteamLanceId,
+                UnitType.SteamLance,
+                maxHealth: 100f,
+                moveSpeedCellsPerSecond: 1.5f,
                 radiusCells: 0.5f,
                 goldCost: 60,
                 metalCost: 45,
                 productionSeconds: 10f,
-                attackDamage: 45,
-                attackRangeCells: 4,
-                attackCooldownSeconds: 3f,
+                attackDamage: 50,
+                attackRangeCells: 3,
+                attackCooldownSeconds: 2.5f,
                 sightRadiusCells: 6f);
         }
 
@@ -143,7 +143,7 @@ namespace PvpRts.Tests.EditMode.Sim
                 InfantryDefinition(),
                 DrillingMachineDefinition(),
                 SteamWalkerDefinition(),
-                MortarDefinition(),
+                SteamLanceDefinition(),
                 SteamTankDefinition()
             });
         }

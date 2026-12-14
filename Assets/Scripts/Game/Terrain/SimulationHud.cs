@@ -818,7 +818,7 @@ namespace PvpRts.Game.Terrain
             }
             else if (_actionBuildingType == BuildingType.Barracks)
             {
-                _controller.TryQueueMortar();
+                _controller.TryQueueSteamLance();
             }
         }
 
@@ -1500,15 +1500,15 @@ namespace PvpRts.Game.Terrain
                 _trainButton.text = "Train Infantry (35g / 25m) [2]";
                 _trainButton.style.display = DisplayStyle.Flex;
 
-                bool mortarUnlocked = _controller.Research != null
+                bool lanceUnlocked = _controller.Research != null
                     && _controller.Research.IsResearched(
                         _controller.ActiveOwnerPlayer,
-                        MortarTechIndex());
-                _trainButton2.text = mortarUnlocked
-                    ? "Train Trench Mortar (60g / 45m) [5]"
-                    : "Trench Mortar (locked: research)";
+                        SteamLanceTechIndex());
+                _trainButton2.text = lanceUnlocked
+                    ? "Train Steam Lance (60g / 45m) [5]"
+                    : "Steam Lance (locked: research)";
                 _trainButton2.style.color = new StyleColor(
-                    mortarUnlocked
+                    lanceUnlocked
                         ? new Color32(255, 225, 175, 255)
                         : new Color32(150, 150, 150, 255));
                 _trainButton2.style.display = DisplayStyle.Flex;
@@ -1564,10 +1564,10 @@ namespace PvpRts.Game.Terrain
                 : -1;
         }
 
-        private int MortarTechIndex()
+        private int SteamLanceTechIndex()
         {
             return _controller.TechCatalog != null
-                ? _controller.TechCatalog.IndexOf("tech.dwarf_trench_mortar")
+                ? _controller.TechCatalog.IndexOf("tech.dwarf_steam_lance")
                 : -1;
         }
 
