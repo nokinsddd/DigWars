@@ -50,12 +50,18 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private BuildingDefinitionAsset _pumpStationDefinition;
         [SerializeField] private GameObject _generatorModelPrefab;
         [SerializeField] private GameObject _refineryModelPrefab;
+        [SerializeField] private GameObject _mainBaseModelPrefab;
+        [SerializeField] private GameObject _barracksModelPrefab;
+        [SerializeField] private GameObject _scienceCenterModelPrefab;
         [SerializeField] private UnitDefinitionAsset _drillingMachineDefinition;
         [SerializeField] private UnitDefinitionAsset _steamWalkerDefinition;
         [SerializeField] private UnitDefinitionAsset _steamLanceDefinition;
         [SerializeField] private UnitDefinitionAsset _steamTankDefinition;
         [SerializeField] private UnitDefinitionAsset _shieldbearerDefinition;
         [SerializeField] private UnitDefinitionAsset _steamBorerDefinition;
+        [SerializeField] private UnitDefinitionAsset _steamRepeaterDefinition;
+        [SerializeField] private UnitDefinitionAsset _rivetCannonDefinition;
+        [SerializeField] private UnitDefinitionAsset _tunnelScoutDefinition;
         [SerializeField] private TechTreeAsset _techTree;
         [SerializeField] private EconomySettingsAsset _economySettings;
         [SerializeField] private GameBootstrap _bootstrap;
@@ -133,6 +139,9 @@ namespace PvpRts.Game.Terrain
         private int _pumpStationTechIndex = -1;
         private int _signalFlaresTechIndex = -1;
         private int _supplyDepotTechIndex = -1;
+        private int _steamRepeaterTechIndex = -1;
+        private int _rivetCannonTechIndex = -1;
+        private int _tunnelScoutTechIndex = -1;
         private TerrainDigOverlay _rallyOverlay;
         private RallyPointMarkers _rallyMarkers;
         private PipeView _pipeView;
@@ -278,10 +287,28 @@ namespace PvpRts.Game.Terrain
             _generatorDefinition = generator;
         }
 
-        public void SetBuildingModelPrefabs(GameObject generator, GameObject refinery)
+        public void SetBuildingModelPrefabs(
+            GameObject generator,
+            GameObject refinery,
+            GameObject mainBase,
+            GameObject barracks,
+            GameObject scienceCenter)
         {
             _generatorModelPrefab = generator;
             _refineryModelPrefab = refinery;
+            _mainBaseModelPrefab = mainBase;
+            _barracksModelPrefab = barracks;
+            _scienceCenterModelPrefab = scienceCenter;
+        }
+
+        public void SetAdditionalUnitDefinitions(
+            UnitDefinitionAsset steamRepeater,
+            UnitDefinitionAsset rivetCannon,
+            UnitDefinitionAsset tunnelScout)
+        {
+            _steamRepeaterDefinition = steamRepeater;
+            _rivetCannonDefinition = rivetCannon;
+            _tunnelScoutDefinition = tunnelScout;
         }
 
         public void SetExpansionDefinitions(
@@ -1071,6 +1098,33 @@ namespace PvpRts.Game.Terrain
                 _steamBorerDefinition.Id,
                 _steamBorerTechIndex,
                 "Steam Borer");
+        }
+
+        public bool TryQueueSteamRepeater()
+        {
+            return TryQueueFromBuilding(
+                BuildingType.Barracks,
+                _steamRepeaterDefinition.Id,
+                _steamRepeaterTechIndex,
+                "Steam Repeater");
+        }
+
+        public bool TryQueueRivetCannon()
+        {
+            return TryQueueFromBuilding(
+                BuildingType.Hangar,
+                _rivetCannonDefinition.Id,
+                _rivetCannonTechIndex,
+                "Rivet Cannon");
+        }
+
+        public bool TryQueueTunnelScout()
+        {
+            return TryQueueFromBuilding(
+                BuildingType.Barracks,
+                _tunnelScoutDefinition.Id,
+                _tunnelScoutTechIndex,
+                "Tunnel Scout");
         }
 
         public bool IsTechResearchedByPlayer(int player, string techId)
@@ -2796,6 +2850,9 @@ namespace PvpRts.Game.Terrain
                 || _pumpStationDefinition == null
                 || _shieldbearerDefinition == null
                 || _steamBorerDefinition == null
+                || _steamRepeaterDefinition == null
+                || _rivetCannonDefinition == null
+                || _tunnelScoutDefinition == null
                 || _techTree == null
                 || _economySettings == null)
             {
@@ -2825,7 +2882,10 @@ namespace PvpRts.Game.Terrain
                 _steamLanceDefinition.ToDefinition(),
                 _steamTankDefinition.ToDefinition(),
                 _shieldbearerDefinition.ToDefinition(),
-                _steamBorerDefinition.ToDefinition()
+                _steamBorerDefinition.ToDefinition(),
+                _steamRepeaterDefinition.ToDefinition(),
+                _rivetCannonDefinition.ToDefinition(),
+                _tunnelScoutDefinition.ToDefinition()
             });
             _factory = new UnitFactory(_catalog);
             _buildingCatalog = new BuildingDefinitionCatalog(new[]
@@ -2866,6 +2926,12 @@ namespace PvpRts.Game.Terrain
                 "tech.dwarf_signal_flares");
             _supplyDepotTechIndex = _techCatalog.IndexOf(
                 "tech.dwarf_supply_depot");
+            _steamRepeaterTechIndex = _techCatalog.IndexOf(
+                "tech.dwarf_steam_repeater");
+            _rivetCannonTechIndex = _techCatalog.IndexOf(
+                "tech.dwarf_rivet_cannon");
+            _tunnelScoutTechIndex = _techCatalog.IndexOf(
+                "tech.dwarf_tunnel_scouts");
             _movementPaths = new UnitPathStore(grid.CellCount);
             _digPaths = new UnitPathStore(grid.CellCount);
             _buildPaths = new UnitPathStore(grid.CellCount);
@@ -3155,10 +3221,16 @@ namespace PvpRts.Game.Terrain
         {
             switch (type)
             {
+                case BuildingType.MainBase:
+                    return _mainBaseModelPrefab;
+                case BuildingType.Barracks:
+                    return _barracksModelPrefab;
                 case BuildingType.Generator:
                     return _generatorModelPrefab;
                 case BuildingType.Refinery:
                     return _refineryModelPrefab;
+                case BuildingType.ScienceCenter:
+                    return _scienceCenterModelPrefab;
                 default:
                     return null;
             }

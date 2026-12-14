@@ -1,0 +1,75 @@
+# PvpRts — Dwarf Main Base (buildings batch 1)
+# 6.0 x 6.0 x 4.0 m envelope, base pivot, front = -Y (Z-up in sculta).
+# Shared material subset: M_CastIron, M_GunSteel, M_Brass, M_AmberGlow, M_TeamAccent.
+
+# --- foundation -------------------------------------------------------------
+plinth = box(5.6, 5.6, 0.38) | bevel(all, 0.07, 2) | align_z0(0) | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+plinth_trim = box(5.2, 5.2, 0.16) | bevel(all, 0.04, 2) | align_z0(0.38) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+
+# --- main hall --------------------------------------------------------------
+main_hall = box(4.8, 3.4, 2.35) | bevel(all, 0.08, 2) | align_z0(0.54) | move(0, 0.90, 0) | mat("M_GunSteel", color=(0.290, 0.322, 0.345), metallic=0.85, roughness=0.40)
+main_roof = box(5.0, 3.6, 0.18) | bevel(all, 0.04, 2) | align_z0(2.89) | move(0, 0.90, 0) | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+hall_band = box(4.9, 3.5, 0.16) | bevel(all, 0.03, 1) | align_z0(2.72) | move(0, 0.90, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+
+# --- rear keep and brass dome ----------------------------------------------
+keep = cyl(1.35, 0.79, segs=16) | align_z0(3.00) | move(0, 1.10, 0) | flat() | mat("M_GunSteel", color=(0.290, 0.322, 0.345), metallic=0.85, roughness=0.40)
+keep_band = cyl(1.43, 0.13, segs=16) | align_z0(3.59) | move(0, 1.10, 0) | flat() | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+dome = revolve([(0.0, 0.0), (1.40, 0.0), (1.40, 0.08), (1.12, 0.22), (0.65, 0.30), (0.0, 0.33)], segs=16) | move(0, 1.10, 3.67) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+
+# --- gatehouse --------------------------------------------------------------
+gate_l = box(1.0, 1.25, 2.10) | bevel(all, 0.06, 2) | align_z0(0.54) | move(-1.55, -2.00, 0) | mat("M_GunSteel", color=(0.290, 0.322, 0.345), metallic=0.85, roughness=0.40)
+gate_r = box(1.0, 1.25, 2.10) | bevel(all, 0.06, 2) | align_z0(0.54) | move(1.55, -2.00, 0) | mat("M_GunSteel", color=(0.290, 0.322, 0.345), metallic=0.85, roughness=0.40)
+gate_lintel = box(4.1, 1.25, 0.80) | bevel(all, 0.06, 2) | align_z0(2.64) | move(0, -2.00, 0) | mat("M_GunSteel", color=(0.290, 0.322, 0.345), metallic=0.85, roughness=0.40)
+gate_crest_1 = box(3.4, 1.10, 0.32) | bevel(all, 0.05, 2) | align_z0(3.44) | move(0, -2.00, 0) | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+gate_crest_2 = box(2.6, 0.90, 0.22) | bevel(all, 0.04, 2) | align_z0(3.76) | move(0, -2.00, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+
+gate_door = box(2.12, 0.18, 2.14) | align_z0(0.50) | move(0, -2.38, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+gate_seam = box(0.08, 0.06, 2.0) | align_z0(0.58) | move(0, -2.48, 0) | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+gate_band_low = box(2.20, 0.08, 0.16) | align_z0(0.90) | move(0, -2.49, 0) | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+gate_band_high = box(2.20, 0.08, 0.16) | align_z0(2.10) | move(0, -2.49, 0) | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+
+gate_frame_l = box(0.16, 0.20, 2.28) | bevel(all, 0.02, 1) | align_z0(0.48) | move(-1.08, -2.55, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+gate_frame_r = box(0.16, 0.20, 2.28) | bevel(all, 0.02, 1) | align_z0(0.48) | move(1.08, -2.55, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+gate_frame_top = box(2.32, 0.20, 0.16) | bevel(all, 0.02, 1) | align_z0(2.58) | move(0, -2.55, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+cornice = box(4.35, 0.10, 0.14) | align_z0(3.38) | move(0, -2.64, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+
+# --- corner turrets ---------------------------------------------------------
+turret_l = cyl(0.55, 2.05, segs=12) | align_z0(0.54) | move(-2.38, -1.80, 0) | flat() | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+turret_r = cyl(0.55, 2.05, segs=12) | align_z0(0.54) | move(2.38, -1.80, 0) | flat() | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+turret_band_l = cyl(0.62, 0.12, segs=12) | align_z0(2.32) | move(-2.38, -1.80, 0) | flat() | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+turret_band_r = cyl(0.62, 0.12, segs=12) | align_z0(2.32) | move(2.38, -1.80, 0) | flat() | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+turret_cap_l = cone(0.62, 0.32, 0.55, segs=12) | align_z0(2.59) | move(-2.38, -1.80, 0) | flat() | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+turret_cap_r = cone(0.62, 0.32, 0.55, segs=12) | align_z0(2.59) | move(2.38, -1.80, 0) | flat() | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+
+# --- chimneys ---------------------------------------------------------------
+chimney_l = cyl(0.22, 0.86, segs=12) | align_z0(2.89) | move(-1.60, 2.20, 0) | flat() | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+chimney_r = cyl(0.22, 0.86, segs=12) | align_z0(2.89) | move(1.60, 2.20, 0) | flat() | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+chimney_collar_l = cyl(0.29, 0.12, segs=12) | align_z0(3.56) | move(-1.60, 2.20, 0) | flat() | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+chimney_collar_r = cyl(0.29, 0.12, segs=12) | align_z0(3.56) | move(1.60, 2.20, 0) | flat() | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+chimney_cap_l = cone(0.22, 0.30, 0.18, segs=12) | align_z0(3.75) | move(-1.60, 2.20, 0) | flat() | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+chimney_cap_r = cone(0.22, 0.30, 0.18, segs=12) | align_z0(3.75) | move(1.60, 2.20, 0) | flat() | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+
+# --- side windows -----------------------------------------------------------
+_window = box(0.08, 0.62, 1.05) | bevel(all, 0.02, 1)
+win_l1 = _window | align_z0(1.30) | move(-2.42, 0.25, 0) | mat("M_AmberGlow", color=(1.000, 0.702, 0.278), metallic=0.0, roughness=0.30, emissive=(1.000, 0.550, 0.120), alpha=1.0)
+win_l2 = _window | align_z0(1.30) | move(-2.42, 1.10, 0) | mat("M_AmberGlow", color=(1.000, 0.702, 0.278), metallic=0.0, roughness=0.30, emissive=(1.000, 0.550, 0.120), alpha=1.0)
+win_l3 = _window | align_z0(1.30) | move(-2.42, 1.95, 0) | mat("M_AmberGlow", color=(1.000, 0.702, 0.278), metallic=0.0, roughness=0.30, emissive=(1.000, 0.550, 0.120), alpha=1.0)
+win_r1 = _window | align_z0(1.30) | move(2.42, 0.25, 0) | mat("M_AmberGlow", color=(1.000, 0.702, 0.278), metallic=0.0, roughness=0.30, emissive=(1.000, 0.550, 0.120), alpha=1.0)
+win_r2 = _window | align_z0(1.30) | move(2.42, 1.10, 0) | mat("M_AmberGlow", color=(1.000, 0.702, 0.278), metallic=0.0, roughness=0.30, emissive=(1.000, 0.550, 0.120), alpha=1.0)
+win_r3 = _window | align_z0(1.30) | move(2.42, 1.95, 0) | mat("M_AmberGlow", color=(1.000, 0.702, 0.278), metallic=0.0, roughness=0.30, emissive=(1.000, 0.550, 0.120), alpha=1.0)
+
+# --- door lamps -------------------------------------------------------------
+lamp_l = cyl(0.10, 0.18, segs=12) | rot(90, 0, 0) | move(-0.82, -2.64, 2.96) | flat() | mat("M_AmberGlow", color=(1.000, 0.702, 0.278), metallic=0.0, roughness=0.30, emissive=(1.000, 0.550, 0.120), alpha=1.0)
+lamp_r = cyl(0.10, 0.18, segs=12) | rot(90, 0, 0) | move(0.82, -2.64, 2.96) | flat() | mat("M_AmberGlow", color=(1.000, 0.702, 0.278), metallic=0.0, roughness=0.30, emissive=(1.000, 0.550, 0.120), alpha=1.0)
+
+# --- team accent ------------------------------------------------------------
+team_plate = box(1.55, 0.10, 0.66) | bevel(all, 0.03, 1) | align_z0(2.86) | move(0, -2.65, 0) | mat("M_TeamAccent", color=(0.706, 0.267, 0.165), metallic=0.10, roughness=0.50)
+team_emblem = box(0.30, 0.06, 0.30) | rot(0, 45, 0) | move(0, -2.725, 3.19) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+_pole = cyl(0.035, 0.62, segs=8)
+flag_pole_l = _pole | align_z0(2.95) | move(-2.05, 1.30, 0) | flat() | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+flag_pole_r = _pole | align_z0(2.95) | move(2.05, 1.30, 0) | flat() | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+flag_l = box(0.58, 0.04, 0.30) | align_z0(3.22) | move(-2.32, 1.30, 0) | mat("M_TeamAccent", color=(0.706, 0.267, 0.165), metallic=0.10, roughness=0.50)
+flag_r = box(0.58, 0.04, 0.30) | align_z0(3.22) | move(2.32, 1.30, 0) | mat("M_TeamAccent", color=(0.706, 0.267, 0.165), metallic=0.10, roughness=0.50)
+
+# --- connected game mesh ----------------------------------------------------
+solid = union([plinth, plinth_trim, main_hall, main_roof, hall_band, keep, keep_band, dome, gate_l, gate_r, gate_lintel, gate_crest_1, gate_crest_2, gate_door, gate_seam, gate_band_low, gate_band_high, gate_frame_l, gate_frame_r, gate_frame_top, cornice, turret_l, turret_r, turret_band_l, turret_band_r, turret_cap_l, turret_cap_r, chimney_l, chimney_r, chimney_collar_l, chimney_collar_r, chimney_cap_l, chimney_cap_r, win_l1, win_l2, win_l3, win_r1, win_r2, win_r3, lamp_l, lamp_r, team_plate, team_emblem, flag_pole_l, flag_pole_r, flag_l, flag_r])

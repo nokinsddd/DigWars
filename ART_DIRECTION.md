@@ -116,6 +116,21 @@ mat("M_GlassAmber",  color=(1.000, 0.702, 0.278), metallic=0.0, roughness=0.15,
 - **30%** — более светлый металл и отделка: `M_GunSteel`, `M_Brass`, `M_Canvas`.
 - **10%** — акценты: `M_SignalRed`, `M_AmberGlow`, `M_TeamAccent`, эмблемы.
 
+### 3.5 Материалы зданий: палитра + командный акцент
+
+Для оптимизации здания используют **два материала**, а не 5–8:
+
+| Материал | Назначение |
+|---|---|
+| `M_BuildingPalette` | весь корпус: чугун, сталь, ржавчина, латунь, копоть, янтарные окна — всё через UV в общий палитровый атлас |
+| `M_TeamAccent` | знамёна, эмблемы и командные полосы; per-player цвет |
+
+- Текстуры: `Assets/Art/Textures/T_BuildingPalette_Albedo.png`, `_Mask.png`, `_Emission.png` — **16×1 px**, Point, без мип-мапов, без сжатия. Albedo/emission — sRGB, mask — linear.
+- UV: каждая грань смотрит в центр нужного текселя (`u = (index + 0.5) / 16`, `v = 0.5`). Разделение «чугун/сталь/ржавчина/латунь» сохраняется без новых материалов.
+- Маска: R — metallic, A — smoothness; emission-текстура содержит янтарные окна/лампы.
+- Swatch-порядок (индекс → материал): 0 `cast_iron`, 1 `steel`, 2 `steel_worn`, 3 `rust`, 4 `rust_dark`, 5 `brass`, 6 `brass_dark`, 7 `copper`, 8 `soot`, 9 `graphite`, 10 `canvas`, 11 `signal_red`, 12 `stone`, 13 `amber_glow`, 14 `amber_glass`, 15 `ember`.
+- Новые оттенки добавляются как новые тексели в атласе, без новых материалов. Один материал на все здания сохраняет GPU instancing и SRP Batcher.
+
 ---
 
 ## 4. Масштаб, габариты и бюджеты
@@ -279,6 +294,28 @@ sculta eval --scene --pivot base \
 # Проверка экспорта: габариты/оси/материалы
 sculta inspect Assets/Art/Models/Units/SM_Unit_DwarfMiner.glb --json
 ```
+
+### 6.3.1 Экспорт в Unity (рабочий пайплайн)
+
+Unity не импортирует GLB нативно. Для зданий GLB конвертируется в Y-up OBJ с **палитровыми UV и двумя сабмешами** скриптом `Tools/sculta_glb_to_palette_obj.py`:
+
+```bash
+# GLB с origin в основании (Y-up, материалы M_*)
+sculta eval --pivot base \
+  -o Assets/Art/Models/Buildings/SM_Building_DwarfMainBase.glb \
+  Assets/Art/Models/Source/SM_Building_DwarfMainBase.sculta
+
+# OBJ для Unity: M_BuildingPalette + M_TeamAccent
+python3 Tools/sculta_glb_to_palette_obj.py \
+  Assets/Art/Models/Buildings/SM_Building_DwarfMainBase.glb \
+  Assets/Art/Models/Buildings/SM_Building_DwarfMainBase.obj
+```
+
+- Unity импортирует OBJ как один меш с **двумя сабмешами** (`M_BuildingPalette`, `M_TeamAccent`); `vt`-координаты указывают в палитровый атлас. Старый `Tools/sculta_glb_to_obj.py` остаётся для прототипов/моделей с индивидуальными материалами.
+- Материал `M_BuildingPalette` (URP Lit) общий для всех зданий: `_BaseMap` = albedo-атлас, `_MetallicGlossMap` = mask-атлас, `_EmissionMap` = emission-атлас, `_Metallic`/`_Smoothness` = 1 (значения задаёт маска), включены `_METALLICSPECGLOSSMAP` и `_EMISSION`, `enableInstancing = true`.
+- **Тюнинг под игровую сцену:** металлы приглушаются через маску (metallic 0.05–0.85), янтарные окна светятся через emission ≤ 1.0 (значения > 1 рендерятся неверным тоном). В сцене есть направленный `Model Key Light` (48°, −28°, intensity 1.35, без теней); он влияет только на URP Lit модели, террейн и юниты остаются Unlit.
+- Префаб `Assets/Prefabs/Buildings/PF_Building_*.prefab` собирается в Editor через Unity MCP (`script_eval`): корень в (0,0,0), дочерний `Model` (MeshFilter + MeshRenderer с двумя материалами), `BoxCollider` по `mesh.bounds`.
+- В сцене `SimulationSandbox.unity` ссылки на префабы лежат в полях `SimulationSandboxController._mainBaseModelPrefab`, `_barracksModelPrefab`, `_scienceCenterModelPrefab`, `_generatorModelPrefab`, `_refineryModelPrefab` (и выставляются в `SimulationSandboxSceneBuilder`). `BuildingView.Create(..., modelPrefab)` инстанцирует префаб, клонирует материалы для стройки/командного цвета, строит контур выделения по габаритам модели. Корень модели ставится на `y = 0`.
 
 ### 6.4 Правила качества геометрии
 

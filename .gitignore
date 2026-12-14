@@ -1,3 +1,7 @@
+# Agent coordination state (parallel chats)
+/.opencode/leases/
+/.opencode/claims/
+
 # Unity generated
 [Ll]ibrary/
 [Tt]emp/

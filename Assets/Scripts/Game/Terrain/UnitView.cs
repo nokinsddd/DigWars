@@ -54,7 +54,10 @@ namespace PvpRts.Game.Terrain
             bool isTank = type == UnitType.SteamTank;
             bool isShieldbearer = type == UnitType.Shieldbearer;
             bool isBorer = type == UnitType.SteamBorer;
-            bool isCube = isTank || isBorer;
+            bool isRepeater = type == UnitType.SteamRepeater;
+            bool isCannon = type == UnitType.RivetCannon;
+            bool isScout = type == UnitType.TunnelScout;
+            bool isCube = isTank || isBorer || isCannon;
 
             PrimitiveType rootType = isCube
                 ? PrimitiveType.Cube
@@ -65,39 +68,53 @@ namespace PvpRts.Game.Terrain
 
             float bodyHeight = isTank
                 ? 1.2f
-                : isBorer
-                    ? 2.6f
-                    : isShieldbearer
-                        ? 2.1f
-                        : isLance
-                            ? 1.7f
-                            : isInfantry
-                                ? InfantryBodyHeight
-                                : isMachine
-                                    ? 2.2f
-                                    : isWalker
-                                        ? 4.4f
-                                        : WorkerBodyHeight;
+                : isCannon
+                    ? 1.8f
+                    : isBorer
+                        ? 2.6f
+                        : isShieldbearer
+                            ? 2.1f
+                            : isLance
+                                ? 1.7f
+                                : isRepeater
+                                    ? 1.8f
+                                    : isScout
+                                        ? 1.7f
+                                        : isInfantry
+                                        ? InfantryBodyHeight
+                                        : isMachine
+                                            ? 2.2f
+                                            : isWalker
+                                                ? 4.4f
+                                                : WorkerBodyHeight;
             float bodyWidth = isTank
                 ? 4.0f
-                : isBorer
-                    ? 4.4f
-                    : isShieldbearer
-                        ? 2.0f
-                        : isLance
-                            ? 1.6f
-                            : isInfantry
-                                ? 1.4f
-                                : isMachine
-                                    ? 3.2f
-                                    : isWalker
-                                        ? 4.4f
-                                        : 1.8f;
+                : isCannon
+                    ? 3.6f
+                    : isBorer
+                        ? 4.4f
+                        : isShieldbearer
+                            ? 2.0f
+                            : isLance
+                                ? 1.6f
+                                : isRepeater
+                                    ? 1.4f
+                                    : isScout
+                                        ? 1.2f
+                                        : isInfantry
+                                        ? 1.4f
+                                        : isMachine
+                                            ? 3.2f
+                                            : isWalker
+                                                ? 4.4f
+                                                : 1.8f;
             float bodyDepth = isTank
                 ? 2.8f
-                : isBorer
-                    ? 3.4f
-                    : bodyWidth;
+                : isCannon
+                    ? 2.8f
+                    : isBorer
+                        ? 3.4f
+                        : bodyWidth;
             unitObject.transform.localScale = new Vector3(bodyWidth, bodyHeight, bodyDepth);
 
             MeshRenderer renderer = unitObject.GetComponent<MeshRenderer>();
@@ -134,6 +151,18 @@ namespace PvpRts.Game.Terrain
             else if (isBorer)
             {
                 view = unitObject.AddComponent<DwarfSteamBorerView>();
+            }
+            else if (isRepeater)
+            {
+                view = unitObject.AddComponent<DwarfSteamRepeaterView>();
+            }
+            else if (isCannon)
+            {
+                view = unitObject.AddComponent<DwarfRivetCannonView>();
+            }
+            else if (isScout)
+            {
+                view = unitObject.AddComponent<DwarfTunnelScoutView>();
             }
             else
             {
@@ -218,6 +247,95 @@ namespace PvpRts.Game.Terrain
                         0.25f / bodyHeight,
                         0.7f / bodyWidth),
                     GetAccentMaterial());
+            }
+            else if (isRepeater)
+            {
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cube,
+                    "Repeater Barrel",
+                    new Vector3(0.36f, 0.2f, 0f),
+                    new Vector3(
+                        0.95f / bodyWidth,
+                        0.13f / bodyHeight,
+                        0.13f / bodyWidth),
+                    GetAccentMaterial());
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cylinder,
+                    "Ammo Drum",
+                    new Vector3(-0.25f, 0.22f, 0.1f),
+                    new Vector3(
+                        0.34f / bodyWidth,
+                        0.5f / bodyHeight,
+                        0.34f / bodyWidth),
+                    GetDetailMaterial());
+            }
+            else if (isScout)
+            {
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cylinder,
+                    "Scout Lamp",
+                    new Vector3(0.3f, 0.28f, 0f),
+                    new Vector3(
+                        0.3f / bodyWidth,
+                        0.45f / bodyHeight,
+                        0.3f / bodyWidth),
+                    GetAccentMaterial());
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cube,
+                    "Antenna",
+                    new Vector3(-0.15f, 0.55f, 0f),
+                    new Vector3(
+                        0.06f / bodyWidth,
+                        0.7f / bodyHeight,
+                        0.06f / bodyWidth),
+                    GetDetailMaterial());
+            }
+            else if (isCannon)
+            {
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cube,
+                    "Gun Shield",
+                    new Vector3(0.18f, 0.28f, 0f),
+                    new Vector3(
+                        0.3f / bodyWidth,
+                        1.05f / bodyHeight,
+                        2.0f / bodyDepth),
+                    GetDetailMaterial());
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cube,
+                    "Cannon Barrel",
+                    new Vector3(0.58f, 0.32f, 0f),
+                    new Vector3(
+                        1.9f / bodyWidth,
+                        0.26f / bodyHeight,
+                        0.26f / bodyDepth),
+                    GetAccentMaterial());
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cube,
+                    "Track Left",
+                    new Vector3(0f, -0.32f, 0.42f),
+                    new Vector3(
+                        0.9f / bodyWidth,
+                        0.5f / bodyHeight,
+                        0.14f / bodyDepth),
+                    GetDetailMaterial());
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cube,
+                    "Track Right",
+                    new Vector3(0f, -0.32f, -0.42f),
+                    new Vector3(
+                        0.9f / bodyWidth,
+                        0.5f / bodyHeight,
+                        0.14f / bodyDepth),
+                    GetDetailMaterial());
             }
             else if (isBorer)
             {

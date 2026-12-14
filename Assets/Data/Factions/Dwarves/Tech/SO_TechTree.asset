@@ -403,3 +403,33 @@ MonoBehaviour:
     Prerequisites:
     - tech.dwarf_mine_cart_rails
     Effects: []
+  - Id: tech.dwarf_steam_repeater
+    DisplayName: Steam Repeater
+    Description: 'Unlocks the Steam Repeater in the Barracks: rapid-firing ranged infantry.'
+    Branch: 2
+    GoldCost: 140
+    MetalCost: 90
+    ResearchSeconds: 35
+    Prerequisites:
+    - tech.dwarf_rifled_bores
+    Effects: []
+  - Id: tech.dwarf_rivet_cannon
+    DisplayName: Rivet Cannon
+    Description: 'Unlocks the Rivet Cannon in the Hangar: a direct-fire siege gun.'
+    Branch: 2
+    GoldCost: 220
+    MetalCost: 170
+    ResearchSeconds: 55
+    Prerequisites:
+    - tech.dwarf_steam_walker
+    Effects: []
+  - Id: tech.dwarf_tunnel_scouts
+    DisplayName: Tunnel Scouts
+    Description: 'Unlocks the Tunnel Scout in the Barracks: fast recon with wide sight.'
+    Branch: 4
+    GoldCost: 120
+    MetalCost: 70
+    ResearchSeconds: 35
+    Prerequisites:
+    - tech.dwarf_ventilation_shaft
+    Effects: []

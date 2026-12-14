@@ -34,6 +34,12 @@ namespace PvpRts.Editor.Terrain
             "Assets/Prefabs/Buildings/PF_Building_DwarfGenerator.prefab";
         private const string RefineryModelPrefabPath =
             "Assets/Prefabs/Buildings/PF_Building_DwarfRefinery.prefab";
+        private const string MainBaseModelPrefabPath =
+            "Assets/Prefabs/Buildings/PF_Building_DwarfMainBase.prefab";
+        private const string BarracksModelPrefabPath =
+            "Assets/Prefabs/Buildings/PF_Building_DwarfBarracks.prefab";
+        private const string ScienceCenterModelPrefabPath =
+            "Assets/Prefabs/Buildings/PF_Building_DwarfScienceCenter.prefab";
         private const string ScienceCenterDefinitionPath =
             "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfScienceCenter.asset";
         private const string HangarDefinitionPath =
@@ -58,6 +64,12 @@ namespace PvpRts.Editor.Terrain
             "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfShieldbearer.asset";
         private const string SteamBorerDefinitionPath =
             "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfSteamBorer.asset";
+        private const string SteamRepeaterDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfSteamRepeater.asset";
+        private const string RivetCannonDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfRivetCannon.asset";
+        private const string TunnelScoutDefinitionPath =
+            "Assets/Data/Factions/Dwarves/Units/SO_Unit_DwarfTunnelScout.asset";
         private const string TechTreePath =
             "Assets/Data/Factions/Dwarves/Tech/SO_TechTree.asset";
         private const string EconomySettingsPath =
@@ -88,6 +100,9 @@ namespace PvpRts.Editor.Terrain
             BuildingDefinitionAsset pumpStation = EnsurePumpStationDefinition();
             UnitDefinitionAsset shieldbearer = EnsureShieldbearerDefinition();
             UnitDefinitionAsset steamBorer = EnsureSteamBorerDefinition();
+            UnitDefinitionAsset steamRepeater = EnsureSteamRepeaterDefinition();
+            UnitDefinitionAsset rivetCannon = EnsureRivetCannonDefinition();
+            UnitDefinitionAsset tunnelScout = EnsureTunnelScoutDefinition();
             EnsureWorkerDefinition();
             EnsureInfantryDefinition();
             EnsureDrillingMachineDefinition();
@@ -129,13 +144,19 @@ namespace PvpRts.Editor.Terrain
                 shieldbearer;
             serialized.FindProperty("_steamBorerDefinition").objectReferenceValue =
                 steamBorer;
+            serialized.FindProperty("_steamRepeaterDefinition").objectReferenceValue =
+                steamRepeater;
+            serialized.FindProperty("_rivetCannonDefinition").objectReferenceValue =
+                rivetCannon;
+            serialized.FindProperty("_tunnelScoutDefinition").objectReferenceValue =
+                tunnelScout;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             EditorUtility.SetDirty(controller);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
-            Debug.Log("Expansion content ensured: 4 buildings, 2 units and 34 techs.");
+            Debug.Log("Expansion content ensured: 4 buildings, 5 units and 37 techs.");
         }
 
         [MenuItem("Tools/PvpRts/Open Simulation Sandbox")]
@@ -179,7 +200,10 @@ namespace PvpRts.Editor.Terrain
             controller.SetGeneratorDefinition(EnsureGeneratorDefinition());
             controller.SetBuildingModelPrefabs(
                 AssetDatabase.LoadAssetAtPath<GameObject>(GeneratorModelPrefabPath),
-                AssetDatabase.LoadAssetAtPath<GameObject>(RefineryModelPrefabPath));
+                AssetDatabase.LoadAssetAtPath<GameObject>(RefineryModelPrefabPath),
+                AssetDatabase.LoadAssetAtPath<GameObject>(MainBaseModelPrefabPath),
+                AssetDatabase.LoadAssetAtPath<GameObject>(BarracksModelPrefabPath),
+                AssetDatabase.LoadAssetAtPath<GameObject>(ScienceCenterModelPrefabPath));
             controller.SetAdvancedDefinitions(
                 EnsureScienceCenterDefinition(),
                 EnsureHangarDefinition(),
@@ -195,6 +219,10 @@ namespace PvpRts.Editor.Terrain
                 EnsurePumpStationDefinition(),
                 EnsureShieldbearerDefinition(),
                 EnsureSteamBorerDefinition());
+            controller.SetAdditionalUnitDefinitions(
+                EnsureSteamRepeaterDefinition(),
+                EnsureRivetCannonDefinition(),
+                EnsureTunnelScoutDefinition());
 
             Vector3 focus = controller.GetFirstSpawnWorldPosition();
             float size = 35f;
@@ -637,6 +665,99 @@ namespace PvpRts.Editor.Terrain
             return definition;
         }
 
+        private static UnitDefinitionAsset EnsureSteamRepeaterDefinition()
+        {
+            UnitDefinitionAsset definition = EnsureUnitDefinition(
+                SteamRepeaterDefinitionPath);
+            var serialized = new SerializedObject(definition);
+            serialized.FindProperty("_id").stringValue =
+                "unit.dwarf_steam_repeater";
+            serialized.FindProperty("_type").intValue =
+                (int)UnitType.SteamRepeater;
+            serialized.FindProperty("_maxHealth").floatValue = 95f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 2.3f;
+            serialized.FindProperty("_radiusCells").floatValue = 0.45f;
+            serialized.FindProperty("_cargoCapacity").intValue = 0;
+            serialized.FindProperty("_canDig").boolValue = false;
+            serialized.FindProperty("_goldCost").intValue = 55;
+            serialized.FindProperty("_metalCost").intValue = 35;
+            serialized.FindProperty("_productionSeconds").floatValue = 9f;
+            serialized.FindProperty("_buildPower").floatValue = 0f;
+            serialized.FindProperty("_attackDamage").intValue = 11;
+            serialized.FindProperty("_attackRangeCells").intValue = 4;
+            serialized.FindProperty("_attackCooldownSeconds").floatValue = 0.55f;
+            serialized.FindProperty("_sightRadiusCells").floatValue = 6f;
+            serialized.FindProperty("_size").intValue = (int)UnitSize.Small;
+            serialized.FindProperty("_footprintRadiusCells").intValue = 0;
+            serialized.FindProperty("_digSpeedMultiplier").floatValue = 1f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(definition);
+            AssetDatabase.SaveAssets();
+            return definition;
+        }
+
+        private static UnitDefinitionAsset EnsureRivetCannonDefinition()
+        {
+            UnitDefinitionAsset definition = EnsureUnitDefinition(
+                RivetCannonDefinitionPath);
+            var serialized = new SerializedObject(definition);
+            serialized.FindProperty("_id").stringValue =
+                "unit.dwarf_rivet_cannon";
+            serialized.FindProperty("_type").intValue =
+                (int)UnitType.RivetCannon;
+            serialized.FindProperty("_maxHealth").floatValue = 500f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 0.9f;
+            serialized.FindProperty("_radiusCells").floatValue = 0.9f;
+            serialized.FindProperty("_cargoCapacity").intValue = 0;
+            serialized.FindProperty("_canDig").boolValue = false;
+            serialized.FindProperty("_goldCost").intValue = 260;
+            serialized.FindProperty("_metalCost").intValue = 200;
+            serialized.FindProperty("_productionSeconds").floatValue = 30f;
+            serialized.FindProperty("_buildPower").floatValue = 0f;
+            serialized.FindProperty("_attackDamage").intValue = 85;
+            serialized.FindProperty("_attackRangeCells").intValue = 5;
+            serialized.FindProperty("_attackCooldownSeconds").floatValue = 3.2f;
+            serialized.FindProperty("_sightRadiusCells").floatValue = 7f;
+            serialized.FindProperty("_size").intValue = (int)UnitSize.Large;
+            serialized.FindProperty("_footprintRadiusCells").intValue = 0;
+            serialized.FindProperty("_digSpeedMultiplier").floatValue = 1f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(definition);
+            AssetDatabase.SaveAssets();
+            return definition;
+        }
+
+        private static UnitDefinitionAsset EnsureTunnelScoutDefinition()
+        {
+            UnitDefinitionAsset definition = EnsureUnitDefinition(
+                TunnelScoutDefinitionPath);
+            var serialized = new SerializedObject(definition);
+            serialized.FindProperty("_id").stringValue =
+                "unit.dwarf_tunnel_scout";
+            serialized.FindProperty("_type").intValue =
+                (int)UnitType.TunnelScout;
+            serialized.FindProperty("_maxHealth").floatValue = 75f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 3.2f;
+            serialized.FindProperty("_radiusCells").floatValue = 0.45f;
+            serialized.FindProperty("_cargoCapacity").intValue = 0;
+            serialized.FindProperty("_canDig").boolValue = false;
+            serialized.FindProperty("_goldCost").intValue = 40;
+            serialized.FindProperty("_metalCost").intValue = 20;
+            serialized.FindProperty("_productionSeconds").floatValue = 7f;
+            serialized.FindProperty("_buildPower").floatValue = 0f;
+            serialized.FindProperty("_attackDamage").intValue = 12;
+            serialized.FindProperty("_attackRangeCells").intValue = 2;
+            serialized.FindProperty("_attackCooldownSeconds").floatValue = 0.9f;
+            serialized.FindProperty("_sightRadiusCells").floatValue = 9f;
+            serialized.FindProperty("_size").intValue = (int)UnitSize.Small;
+            serialized.FindProperty("_footprintRadiusCells").intValue = 0;
+            serialized.FindProperty("_digSpeedMultiplier").floatValue = 1f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(definition);
+            AssetDatabase.SaveAssets();
+            return definition;
+        }
+
         private static UnitDefinitionAsset EnsureDrillingMachineDefinition()
         {
             UnitDefinitionAsset definition =
@@ -812,7 +933,7 @@ namespace PvpRts.Editor.Terrain
 
             var serialized = new SerializedObject(tree);
             SerializedProperty techs = serialized.FindProperty("_techs");
-            techs.arraySize = 34;
+            techs.arraySize = 37;
             SetTech(
                 techs,
                 0,
@@ -1220,6 +1341,42 @@ namespace PvpRts.Editor.Terrain
                 100,
                 45f,
                 new[] { "tech.dwarf_mine_cart_rails" },
+                new TechEffect[0]);
+            SetTech(
+                techs,
+                34,
+                "tech.dwarf_steam_repeater",
+                "Steam Repeater",
+                "Unlocks the Steam Repeater in the Barracks: rapid-firing ranged infantry.",
+                TechBranch.Siege,
+                140,
+                90,
+                35f,
+                new[] { "tech.dwarf_rifled_bores" },
+                new TechEffect[0]);
+            SetTech(
+                techs,
+                35,
+                "tech.dwarf_rivet_cannon",
+                "Rivet Cannon",
+                "Unlocks the Rivet Cannon in the Hangar: a direct-fire siege gun.",
+                TechBranch.Siege,
+                220,
+                170,
+                55f,
+                new[] { "tech.dwarf_steam_walker" },
+                new TechEffect[0]);
+            SetTech(
+                techs,
+                36,
+                "tech.dwarf_tunnel_scouts",
+                "Tunnel Scouts",
+                "Unlocks the Tunnel Scout in the Barracks: fast recon with wide sight.",
+                TechBranch.Tunneling,
+                120,
+                70,
+                35f,
+                new[] { "tech.dwarf_ventilation_shaft" },
                 new TechEffect[0]);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(tree);

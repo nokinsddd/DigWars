@@ -195,12 +195,15 @@ namespace PvpRts.Core.Sim
                 || (buildingType == BuildingType.Barracks
                     && (unitType == UnitType.Infantry
                         || unitType == UnitType.SteamLance
-                        || unitType == UnitType.Shieldbearer))
+                        || unitType == UnitType.Shieldbearer
+                        || unitType == UnitType.SteamRepeater
+                        || unitType == UnitType.TunnelScout))
                 || (buildingType == BuildingType.Hangar
                     && (unitType == UnitType.DrillingMachine
                         || unitType == UnitType.SteamWalker
                         || unitType == UnitType.SteamTank
-                        || unitType == UnitType.SteamBorer));
+                        || unitType == UnitType.SteamBorer
+                        || unitType == UnitType.RivetCannon));
         }
 
         private int CountPendingUnits(World world, int player)

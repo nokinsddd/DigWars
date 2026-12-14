@@ -26,6 +26,7 @@ namespace PvpRts.Game.Terrain
         private Label _unitsLabel;
         private Label _timerLabel;
         private VisualElement _minimap;
+        private VisualElement _minimapCanvas;
         private VisualElement _detailsPanel;
         private VisualElement _modePanel;
         private Label _modeTitle;
@@ -40,7 +41,9 @@ namespace PvpRts.Game.Terrain
         private Button _trainButton2;
         private Button _trainButton3;
         private Button _trainButton4;
+        private Button _trainButton5;
         private VisualElement _techContainer;
+        private ScrollView _techScroll;
         private VisualElement _techBranchBar;
         private Label _researchLabel;
         private readonly List<Button> _techButtons = new List<Button>();
@@ -162,322 +165,280 @@ namespace PvpRts.Game.Terrain
         {
             VisualElement root = GetComponent<UIDocument>().rootVisualElement;
             root.Clear();
+            root.AddToClassList("hud-root");
             root.style.flexGrow = 1f;
             root.pickingMode = PickingMode.Ignore;
 
             _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             ApplyFont(root);
 
+            BuildTopBar(root);
+            BuildModePanel(root);
+            BuildMinimap(root);
+            BuildDetailsPanel(root);
+            BuildCommandBar(root);
+            BuildMatchPanel(root);
+        }
+
+        private void BuildTopBar(VisualElement root)
+        {
             _topBar = new VisualElement();
             _topBar.pickingMode = PickingMode.Ignore;
-            var topBar = _topBar;
-            topBar.style.position = Position.Absolute;
-            topBar.style.left = 0f;
-            topBar.style.right = 0f;
-            topBar.style.top = 0f;
-            topBar.style.height = 56f;
-            topBar.style.flexDirection = FlexDirection.Row;
-            topBar.style.alignItems = Align.Center;
-            topBar.style.paddingLeft = 16f;
-            topBar.style.paddingRight = 16f;
-            topBar.style.backgroundColor = new Color(0.09f, 0.086f, 0.078f, 0.92f);
-            topBar.style.borderBottomWidth = 1f;
-            topBar.style.borderBottomColor = new Color(0.35f, 0.3f, 0.22f, 1f);
-            root.Add(topBar);
+            _topBar.AddToClassList("top-bar");
+            root.Add(_topBar);
 
-            _goldLabel = CreateTopLabel(topBar, "Gold: 0", new Color32(232, 198, 95, 255));
-            _metalLabel = CreateTopLabel(topBar, "Metal: 0", new Color32(178, 195, 205, 255));
-            _energyLabel = CreateTopLabel(topBar, "Energy: 0/0", new Color32(255, 185, 90, 255));
-            _unitsLabel = CreateTopLabel(topBar, "Units: 0/100", new Color32(225, 210, 180, 255));
+            _goldLabel = CreateResourceCluster(
+                _topBar,
+                "GOLD",
+                "resource-icon--gold",
+                "resource-value--gold");
+            _metalLabel = CreateResourceCluster(
+                _topBar,
+                "METAL",
+                "resource-icon--metal",
+                "resource-value--metal");
+            _energyLabel = CreateResourceCluster(
+                _topBar,
+                "ENERGY",
+                "resource-icon--energy",
+                "resource-value--energy");
+            _unitsLabel = CreateResourceCluster(
+                _topBar,
+                "UNITS",
+                "resource-icon--units",
+                "resource-value--units");
+
             if (_controller != null && _controller.HasAi)
             {
-                CreateTopLabel(topBar, "1v1 · Dwarf AI", new Color32(168, 158, 140, 255));
+                var badge = new VisualElement();
+                badge.pickingMode = PickingMode.Ignore;
+                badge.AddToClassList("ai-badge");
+
+                var dot = new VisualElement();
+                dot.pickingMode = PickingMode.Ignore;
+                dot.AddToClassList("ai-dot");
+                badge.Add(dot);
+
+                var label = new Label("1V1 · DWARF AI");
+                label.pickingMode = PickingMode.Ignore;
+                label.AddToClassList("ai-label");
+                ApplyFont(label);
+                badge.Add(label);
+
+                _topBar.Add(badge);
             }
 
             var spacer = new VisualElement();
             spacer.pickingMode = PickingMode.Ignore;
-            spacer.style.flexGrow = 1f;
-            topBar.Add(spacer);
+            spacer.AddToClassList("top-spacer");
+            _topBar.Add(spacer);
+
+            var timerBlock = new VisualElement();
+            timerBlock.pickingMode = PickingMode.Ignore;
+            timerBlock.AddToClassList("timer-block");
+
+            var timerCaption = new Label("MATCH TIME");
+            timerCaption.pickingMode = PickingMode.Ignore;
+            timerCaption.AddToClassList("resource-caption");
+            ApplyFont(timerCaption);
+            timerBlock.Add(timerCaption);
 
             _timerLabel = new Label("00:00");
             _timerLabel.pickingMode = PickingMode.Ignore;
-            _timerLabel.style.fontSize = 24f;
-            _timerLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
-            _timerLabel.style.color = new StyleColor(new Color32(235, 225, 205, 255));
+            _timerLabel.AddToClassList("timer-value");
             ApplyFont(_timerLabel);
-            topBar.Add(_timerLabel);
+            timerBlock.Add(_timerLabel);
 
+            _topBar.Add(timerBlock);
+        }
+
+        private Label CreateResourceCluster(
+            VisualElement parent,
+            string caption,
+            string iconClass,
+            string valueClass)
+        {
+            var cluster = new VisualElement();
+            cluster.pickingMode = PickingMode.Ignore;
+            cluster.AddToClassList("resource-cluster");
+
+            var icon = new VisualElement();
+            icon.pickingMode = PickingMode.Ignore;
+            icon.AddToClassList("resource-icon");
+            icon.AddToClassList(iconClass);
+            cluster.Add(icon);
+
+            var text = new VisualElement();
+            text.pickingMode = PickingMode.Ignore;
+            text.AddToClassList("resource-text");
+
+            var captionLabel = new Label(caption);
+            captionLabel.pickingMode = PickingMode.Ignore;
+            captionLabel.AddToClassList("resource-caption");
+            ApplyFont(captionLabel);
+            text.Add(captionLabel);
+
+            var valueLabel = new Label("0");
+            valueLabel.pickingMode = PickingMode.Ignore;
+            valueLabel.AddToClassList("resource-value");
+            valueLabel.AddToClassList(valueClass);
+            ApplyFont(valueLabel);
+            text.Add(valueLabel);
+
+            cluster.Add(text);
+            parent.Add(cluster);
+            return valueLabel;
+        }
+
+        private void BuildModePanel(VisualElement root)
+        {
             _modePanel = new VisualElement();
             _modePanel.pickingMode = PickingMode.Ignore;
-            _modePanel.style.position = Position.Absolute;
-            _modePanel.style.left = 0f;
-            _modePanel.style.right = 0f;
-            _modePanel.style.top = 66f;
-            _modePanel.style.alignItems = Align.Center;
+            _modePanel.AddToClassList("mode-panel");
             _modePanel.style.display = DisplayStyle.None;
 
             var modeBox = new VisualElement();
             modeBox.pickingMode = PickingMode.Ignore;
-            modeBox.style.width = 540f;
-            modeBox.style.paddingLeft = 16f;
-            modeBox.style.paddingRight = 16f;
-            modeBox.style.paddingTop = 10f;
-            modeBox.style.paddingBottom = 10f;
-            modeBox.style.backgroundColor = new Color(0.09f, 0.086f, 0.078f, 0.96f);
-            modeBox.style.borderLeftWidth = 2f;
-            modeBox.style.borderRightWidth = 2f;
-            modeBox.style.borderTopWidth = 2f;
-            modeBox.style.borderBottomWidth = 2f;
-            modeBox.style.borderLeftColor = new StyleColor(new Color32(255, 185, 90, 255));
-            modeBox.style.borderRightColor = new StyleColor(new Color32(255, 185, 90, 255));
-            modeBox.style.borderTopColor = new StyleColor(new Color32(255, 185, 90, 255));
-            modeBox.style.borderBottomColor = new StyleColor(new Color32(255, 185, 90, 255));
+            modeBox.AddToClassList("mode-card");
             _modePanel.Add(modeBox);
 
             _modeTitle = new Label();
             _modeTitle.pickingMode = PickingMode.Ignore;
-            _modeTitle.style.fontSize = 18f;
-            _modeTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
-            _modeTitle.style.color = new StyleColor(new Color32(255, 185, 90, 255));
-            _modeTitle.style.marginBottom = 6f;
+            _modeTitle.AddToClassList("mode-title");
             ApplyFont(_modeTitle);
             modeBox.Add(_modeTitle);
 
             _modeOptions = new Label();
             _modeOptions.pickingMode = PickingMode.Ignore;
-            _modeOptions.style.fontSize = 15f;
-            _modeOptions.style.whiteSpace = WhiteSpace.Normal;
-            _modeOptions.style.color = new StyleColor(new Color32(235, 225, 205, 255));
-            _modeOptions.style.marginBottom = 6f;
+            _modeOptions.AddToClassList("mode-options");
             ApplyFont(_modeOptions);
             modeBox.Add(_modeOptions);
 
             _modeHint = new Label();
             _modeHint.pickingMode = PickingMode.Ignore;
-            _modeHint.style.fontSize = 13f;
-            _modeHint.style.whiteSpace = WhiteSpace.Normal;
-            _modeHint.style.color = new StyleColor(new Color32(170, 165, 155, 255));
+            _modeHint.AddToClassList("mode-hint");
             ApplyFont(_modeHint);
             modeBox.Add(_modeHint);
 
             root.Add(_modePanel);
+        }
 
+        private void BuildMinimap(VisualElement root)
+        {
             _minimap = new VisualElement();
             _minimap.pickingMode = PickingMode.Ignore;
-            _minimap.style.position = Position.Absolute;
-            _minimap.style.left = 16f;
-            _minimap.style.bottom = 16f;
-            _minimap.style.width = 200f;
-            _minimap.style.height = 200f;
-            _minimap.style.backgroundColor = new Color(0.05f, 0.05f, 0.06f, 0.95f);
-            _minimap.style.borderLeftWidth = 2f;
-            _minimap.style.borderRightWidth = 2f;
-            _minimap.style.borderTopWidth = 2f;
-            _minimap.style.borderBottomWidth = 2f;
-            _minimap.style.borderLeftColor = new StyleColor(new Color32(176, 141, 87, 255));
-            _minimap.style.borderRightColor = new StyleColor(new Color32(176, 141, 87, 255));
-            _minimap.style.borderTopColor = new StyleColor(new Color32(176, 141, 87, 255));
-            _minimap.style.borderBottomColor = new StyleColor(new Color32(176, 141, 87, 255));
-            root.Add(_minimap);
+            _minimap.AddToClassList("minimap-panel");
+
+            var header = new VisualElement();
+            header.pickingMode = PickingMode.Ignore;
+            header.AddToClassList("minimap-header");
 
             var mapTitle = new Label("TACTICAL MAP");
             mapTitle.pickingMode = PickingMode.Ignore;
-            mapTitle.style.position = Position.Absolute;
-            mapTitle.style.left = 6f;
-            mapTitle.style.top = 2f;
-            mapTitle.style.fontSize = 10f;
-            mapTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
-            mapTitle.style.color = new StyleColor(new Color32(176, 141, 87, 220));
+            mapTitle.AddToClassList("minimap-title");
             ApplyFont(mapTitle);
-            _minimap.Add(mapTitle);
+            header.Add(mapTitle);
 
+            var live = new VisualElement();
+            live.pickingMode = PickingMode.Ignore;
+            live.AddToClassList("minimap-live");
+            header.Add(live);
+            _minimap.Add(header);
+
+            _minimapCanvas = new VisualElement();
+            _minimapCanvas.pickingMode = PickingMode.Ignore;
+            _minimapCanvas.AddToClassList("minimap-canvas");
+            _minimap.Add(_minimapCanvas);
+
+            root.Add(_minimap);
+        }
+
+        private void BuildDetailsPanel(VisualElement root)
+        {
             _detailsPanel = new VisualElement();
             _detailsPanel.pickingMode = PickingMode.Position;
-            _detailsPanel.style.position = Position.Absolute;
-            _detailsPanel.style.right = 16f;
-            _detailsPanel.style.bottom = 16f;
-            _detailsPanel.style.width = 340f;
-            _detailsPanel.style.paddingLeft = 14f;
-            _detailsPanel.style.paddingRight = 14f;
-            _detailsPanel.style.paddingTop = 12f;
-            _detailsPanel.style.paddingBottom = 14f;
-            _detailsPanel.style.backgroundColor = new Color(0.09f, 0.086f, 0.078f, 0.95f);
-            _detailsPanel.style.borderLeftWidth = 2f;
-            _detailsPanel.style.borderRightWidth = 2f;
-            _detailsPanel.style.borderTopWidth = 2f;
-            _detailsPanel.style.borderBottomWidth = 2f;
-            _detailsPanel.style.borderLeftColor = new StyleColor(new Color32(176, 141, 87, 255));
-            _detailsPanel.style.borderRightColor = new StyleColor(new Color32(176, 141, 87, 255));
-            _detailsPanel.style.borderTopColor = new StyleColor(new Color32(176, 141, 87, 255));
-            _detailsPanel.style.borderBottomColor = new StyleColor(new Color32(176, 141, 87, 255));
+            _detailsPanel.AddToClassList("details-panel");
             _detailsPanel.style.display = DisplayStyle.None;
             root.Add(_detailsPanel);
 
             _detailsTitle = new Label();
             _detailsTitle.pickingMode = PickingMode.Ignore;
-            _detailsTitle.style.fontSize = 22f;
-            _detailsTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
-            _detailsTitle.style.color = new StyleColor(new Color32(235, 220, 190, 255));
+            _detailsTitle.AddToClassList("details-title");
             ApplyFont(_detailsTitle);
             _detailsPanel.Add(_detailsTitle);
 
             _detailsRole = new Label();
             _detailsRole.pickingMode = PickingMode.Ignore;
-            _detailsRole.style.fontSize = 14f;
-            _detailsRole.style.color = new StyleColor(new Color32(176, 141, 87, 255));
+            _detailsRole.AddToClassList("details-role");
             ApplyFont(_detailsRole);
-            _detailsRole.style.marginBottom = 8f;
             _detailsPanel.Add(_detailsRole);
+
+            var rule = new VisualElement();
+            rule.pickingMode = PickingMode.Ignore;
+            rule.AddToClassList("rule");
+            _detailsPanel.Add(rule);
+
+            var hpRow = new VisualElement();
+            hpRow.pickingMode = PickingMode.Ignore;
+            hpRow.AddToClassList("hp-row");
+
+            var hpCaption = new Label("HP");
+            hpCaption.pickingMode = PickingMode.Ignore;
+            hpCaption.AddToClassList("stat-caption");
+            ApplyFont(hpCaption);
+            hpRow.Add(hpCaption);
 
             _detailsHp = new Label();
             _detailsHp.pickingMode = PickingMode.Ignore;
-            _detailsHp.style.fontSize = 14f;
-            _detailsHp.style.color = new StyleColor(new Color32(220, 220, 220, 255));
+            _detailsHp.AddToClassList("hp-value");
             ApplyFont(_detailsHp);
-            _detailsPanel.Add(_detailsHp);
+            hpRow.Add(_detailsHp);
+            _detailsPanel.Add(hpRow);
 
             var hpBackground = new VisualElement();
             hpBackground.pickingMode = PickingMode.Ignore;
-            hpBackground.style.height = 12f;
-            hpBackground.style.marginTop = 4f;
-            hpBackground.style.marginBottom = 10f;
-            hpBackground.style.backgroundColor = new Color(0.18f, 0.17f, 0.15f, 1f);
-            _detailsPanel.Add(hpBackground);
+            hpBackground.AddToClassList("hp-track");
 
             _hpFill = new VisualElement();
             _hpFill.pickingMode = PickingMode.Ignore;
-            _hpFill.style.height = 12f;
+            _hpFill.AddToClassList("hp-fill");
             _hpFill.style.width = Length.Percent(100f);
-            _hpFill.style.backgroundColor = new StyleColor(new Color32(90, 190, 90, 255));
             hpBackground.Add(_hpFill);
+            _detailsPanel.Add(hpBackground);
 
             _detailsExtra = new Label();
             _detailsExtra.pickingMode = PickingMode.Ignore;
-            _detailsExtra.style.fontSize = 14f;
-            _detailsExtra.style.whiteSpace = WhiteSpace.Normal;
-            _detailsExtra.style.color = new StyleColor(new Color32(205, 205, 205, 255));
+            _detailsExtra.AddToClassList("details-stats");
             ApplyFont(_detailsExtra);
             _detailsPanel.Add(_detailsExtra);
 
-            _trainButton = new Button(OnTrainClicked);
-            _trainButton.text = "Train Worker [1]";
-            _trainButton.pickingMode = PickingMode.Position;
-            _trainButton.style.height = 34f;
-            _trainButton.style.marginTop = 14f;
-            _trainButton.style.backgroundColor = new StyleColor(
-                new Color32(120, 86, 42, 255));
-            _trainButton.style.color = new StyleColor(
-                new Color32(255, 225, 175, 255));
-            _trainButton.style.borderLeftWidth = 1f;
-            _trainButton.style.borderRightWidth = 1f;
-            _trainButton.style.borderTopWidth = 1f;
-            _trainButton.style.borderBottomWidth = 1f;
-            _trainButton.style.borderLeftColor = new StyleColor(
-                new Color32(176, 141, 87, 255));
-            _trainButton.style.borderRightColor = new StyleColor(
-                new Color32(176, 141, 87, 255));
-            _trainButton.style.borderTopColor = new StyleColor(
-                new Color32(176, 141, 87, 255));
-            _trainButton.style.borderBottomColor = new StyleColor(
-                new Color32(176, 141, 87, 255));
-            _trainButton.style.display = DisplayStyle.None;
-            ApplyFont(_trainButton);
+            _trainButton = CreateDetailActionButton(OnTrainClicked, "Train Worker [1]");
             _detailsPanel.Add(_trainButton);
-
-            _trainButton2 = new Button(OnSecondaryClicked);
-            _trainButton2.text = "Produce Steam Walker [4]";
-            _trainButton2.pickingMode = PickingMode.Position;
-            _trainButton2.style.height = 34f;
-            _trainButton2.style.marginTop = 6f;
-            _trainButton2.style.backgroundColor = new StyleColor(
-                new Color32(110, 70, 42, 255));
-            _trainButton2.style.color = new StyleColor(
-                new Color32(255, 225, 175, 255));
-            _trainButton2.style.borderLeftWidth = 1f;
-            _trainButton2.style.borderRightWidth = 1f;
-            _trainButton2.style.borderTopWidth = 1f;
-            _trainButton2.style.borderBottomWidth = 1f;
-            _trainButton2.style.borderLeftColor = new StyleColor(
-                new Color32(176, 141, 87, 255));
-            _trainButton2.style.borderRightColor = new StyleColor(
-                new Color32(176, 141, 87, 255));
-            _trainButton2.style.borderTopColor = new StyleColor(
-                new Color32(176, 141, 87, 255));
-            _trainButton2.style.borderBottomColor = new StyleColor(
-                new Color32(176, 141, 87, 255));
-            _trainButton2.style.display = DisplayStyle.None;
-            ApplyFont(_trainButton2);
+            _trainButton2 = CreateDetailActionButton(OnSecondaryClicked, "Produce Steam Walker [4]");
             _detailsPanel.Add(_trainButton2);
-
-            _trainButton3 = new Button(OnThirdClicked);
-            _trainButton3.text = "Produce Steam Ironclad [6]";
-            _trainButton3.pickingMode = PickingMode.Position;
-            _trainButton3.style.height = 34f;
-            _trainButton3.style.marginTop = 6f;
-            _trainButton3.style.backgroundColor = new StyleColor(
-                new Color32(96, 58, 38, 255));
-            _trainButton3.style.color = new StyleColor(
-                new Color32(255, 225, 175, 255));
-            _trainButton3.style.borderLeftWidth = 1f;
-            _trainButton3.style.borderRightWidth = 1f;
-            _trainButton3.style.borderTopWidth = 1f;
-            _trainButton3.style.borderBottomWidth = 1f;
-            _trainButton3.style.borderLeftColor = new StyleColor(
-                new Color32(176, 141, 87, 255));
-            _trainButton3.style.borderRightColor = new StyleColor(
-                new Color32(176, 141, 87, 255));
-            _trainButton3.style.borderTopColor = new StyleColor(
-                new Color32(176, 141, 87, 255));
-            _trainButton3.style.borderBottomColor = new StyleColor(
-                new Color32(176, 141, 87, 255));
-            _trainButton3.style.display = DisplayStyle.None;
-            ApplyFont(_trainButton3);
+            _trainButton3 = CreateDetailActionButton(OnThirdClicked, "Produce Steam Ironclad [6]");
             _detailsPanel.Add(_trainButton3);
-
-            _trainButton4 = new Button(OnFourthClicked);
-            _trainButton4.text = "Produce Steam Borer [8]";
-            _trainButton4.pickingMode = PickingMode.Position;
-            _trainButton4.style.height = 34f;
-            _trainButton4.style.marginTop = 6f;
-            _trainButton4.style.backgroundColor = new StyleColor(
-                new Color32(88, 56, 40, 255));
-            _trainButton4.style.color = new StyleColor(
-                new Color32(255, 225, 175, 255));
-            _trainButton4.style.borderLeftWidth = 1f;
-            _trainButton4.style.borderRightWidth = 1f;
-            _trainButton4.style.borderTopWidth = 1f;
-            _trainButton4.style.borderBottomWidth = 1f;
-            _trainButton4.style.borderLeftColor = new StyleColor(
-                new Color32(176, 141, 87, 255));
-            _trainButton4.style.borderRightColor = new StyleColor(
-                new Color32(176, 141, 87, 255));
-            _trainButton4.style.borderTopColor = new StyleColor(
-                new Color32(176, 141, 87, 255));
-            _trainButton4.style.borderBottomColor = new StyleColor(
-                new Color32(176, 141, 87, 255));
-            _trainButton4.style.display = DisplayStyle.None;
-            ApplyFont(_trainButton4);
+            _trainButton4 = CreateDetailActionButton(OnFourthClicked, "Produce Steam Borer [8]");
             _detailsPanel.Add(_trainButton4);
+            _trainButton5 = CreateDetailActionButton(OnFifthClicked, "Produce Rivet Cannon [0]");
+            _detailsPanel.Add(_trainButton5);
 
             _techContainer = new VisualElement();
             _techContainer.pickingMode = PickingMode.Ignore;
+            _techContainer.AddToClassList("tech-container");
             _techContainer.style.display = DisplayStyle.None;
-            _techContainer.style.flexDirection = FlexDirection.Row;
-            _techContainer.style.flexWrap = Wrap.Wrap;
             _detailsPanel.Add(_techContainer);
+        }
 
-            _researchLabel = new Label();
-            _researchLabel.pickingMode = PickingMode.Ignore;
-            _researchLabel.style.fontSize = 13f;
-            _researchLabel.style.color = new StyleColor(new Color32(220, 200, 160, 255));
-            _researchLabel.style.marginTop = 10f;
-            _researchLabel.style.marginBottom = 6f;
-            _researchLabel.style.width = Length.Percent(100f);
-            ApplyFont(_researchLabel);
-            _techContainer.Add(_researchLabel);
-
-            BuildCommandBar(root);
-            BuildMatchPanel(root);
+        private Button CreateDetailActionButton(System.Action onClick, string text)
+        {
+            var button = new Button(onClick);
+            button.text = text;
+            button.pickingMode = PickingMode.Position;
+            button.AddToClassList("action-button");
+            button.style.display = DisplayStyle.None;
+            ApplyFont(button);
+            return button;
         }
 
         private void BuildCommandBar(VisualElement root)
@@ -489,34 +450,14 @@ namespace PvpRts.Game.Terrain
 
             _commandBar = new VisualElement();
             _commandBar.pickingMode = PickingMode.Position;
-            _commandBar.style.position = Position.Absolute;
-            _commandBar.style.left = 232f;
-            _commandBar.style.right = 380f;
-            _commandBar.style.bottom = 16f;
-            _commandBar.style.height = 118f;
-            _commandBar.style.flexDirection = FlexDirection.Column;
-            _commandBar.style.paddingLeft = 4f;
-            _commandBar.style.paddingRight = 4f;
-            _commandBar.style.paddingTop = 4f;
-            _commandBar.style.paddingBottom = 4f;
-            _commandBar.style.backgroundColor = new Color(0.09f, 0.086f, 0.078f, 0.95f);
-            _commandBar.style.borderLeftWidth = 2f;
-            _commandBar.style.borderRightWidth = 2f;
-            _commandBar.style.borderTopWidth = 2f;
-            _commandBar.style.borderBottomWidth = 2f;
-            _commandBar.style.borderLeftColor = new StyleColor(new Color32(176, 141, 87, 255));
-            _commandBar.style.borderRightColor = new StyleColor(new Color32(176, 141, 87, 255));
-            _commandBar.style.borderTopColor = new StyleColor(new Color32(176, 141, 87, 255));
-            _commandBar.style.borderBottomColor = new StyleColor(new Color32(176, 141, 87, 255));
+            _commandBar.AddToClassList("command-bar");
             root.Add(_commandBar);
 
             var rows = new List<VisualElement>();
-            for (int rowIndex = 0; rowIndex < 3; rowIndex++)
+            for (int rowIndex = 0; rowIndex < 4; rowIndex++)
             {
                 var row = new VisualElement();
-                row.style.flexDirection = FlexDirection.Row;
-                row.style.flexGrow = 1f;
-                row.style.marginBottom = 2f;
+                row.AddToClassList("command-row");
                 _commandBar.Add(row);
                 rows.Add(row);
             }
@@ -525,78 +466,110 @@ namespace PvpRts.Game.Terrain
             for (int i = 0; i < count; i++)
             {
                 int index = i;
-                var button = new Button(() => OnBuildPaletteClicked(index));
-                button.text =
-                    $"{_controller.GetBuildableShortName(i)}\n[{i + 1}]";
-                button.tooltip = _controller.GetBuildableDescription(i);
-                button.pickingMode = PickingMode.Position;
-                button.style.flexGrow = 1f;
-                button.style.flexBasis = 0f;
-                button.style.marginLeft = 1f;
-                button.style.marginRight = 1f;
-                button.style.paddingLeft = 0f;
-                button.style.paddingRight = 0f;
-                button.style.fontSize = 10f;
-                button.style.unityTextAlign = TextAnchor.MiddleCenter;
-                button.style.unityFontStyleAndWeight = FontStyle.Bold;
-                button.style.backgroundColor = new StyleColor(
-                    new Color32(78, 66, 46, 255));
-                button.style.color = new StyleColor(
-                    new Color32(235, 220, 190, 255));
-                ApplyFont(button);
-                rows[i / 4].Add(button);
+                Button button = CreateCommandButton(
+                    () => OnBuildPaletteClicked(index),
+                    _controller.GetBuildableShortName(i),
+                    (i + 1).ToString(),
+                    GetBuildableIconClass(_controller.GetBuildableType(i)),
+                    _controller.GetBuildableDescription(i),
+                    null);
+                rows[i / 3].Add(button);
                 _buildButtons.Add(button);
             }
 
-            _pipeButton = CreateActionButton(
+            _pipeButton = CreateCommandButton(
                 OnPipePaletteClicked,
-                "Pipes\n[P]",
+                "Pipes",
+                "P",
+                "command-icon--pipes",
                 $"Lay pipe from the base or refinery. {_controller.PipeCostGold}g per segment.",
-                new Color32(52, 88, 80, 255),
-                new Color32(190, 240, 220, 255));
-            rows[2].Add(_pipeButton);
+                "command-button--pipe");
+            rows[3].Add(_pipeButton);
 
-            _flareButton = CreateActionButton(
+            _flareButton = CreateCommandButton(
                 OnFlarePaletteClicked,
-                "Flare\n[F]",
+                "Flare",
+                "F",
+                "command-icon--flare",
                 "Signal flare reveals an area of fog for a short time.",
-                new Color32(86, 74, 44, 255),
-                new Color32(255, 228, 160, 255));
-            rows[2].Add(_flareButton);
+                "command-button--flare");
+            rows[3].Add(_flareButton);
 
-            _collapseButton = CreateActionButton(
+            _collapseButton = CreateCommandButton(
                 OnCollapsePaletteClicked,
-                "Collapse\n[C]",
+                "Collapse",
+                "C",
+                "command-icon--collapse",
                 "Collapse an empty tunnel cell back into earth.",
-                new Color32(84, 56, 48, 255),
-                new Color32(245, 205, 185, 255));
-            rows[2].Add(_collapseButton);
+                "command-button--collapse");
+            rows[3].Add(_collapseButton);
         }
 
-        private Button CreateActionButton(
+        private Button CreateCommandButton(
             System.Action onClick,
-            string text,
+            string label,
+            string hotkey,
+            string iconClass,
             string tooltip,
-            Color32 background,
-            Color32 foreground)
+            string modifierClass)
         {
             var button = new Button(onClick);
-            button.text = text;
+            button.text = string.Empty;
             button.tooltip = tooltip;
             button.pickingMode = PickingMode.Position;
-            button.style.flexGrow = 1f;
-            button.style.flexBasis = 0f;
-            button.style.marginLeft = 1f;
-            button.style.marginRight = 1f;
-            button.style.paddingLeft = 0f;
-            button.style.paddingRight = 0f;
-            button.style.fontSize = 10f;
-            button.style.unityTextAlign = TextAnchor.MiddleCenter;
-            button.style.unityFontStyleAndWeight = FontStyle.Bold;
-            button.style.backgroundColor = new StyleColor(background);
-            button.style.color = new StyleColor(foreground);
+            button.AddToClassList("command-button");
+            if (!string.IsNullOrEmpty(modifierClass))
+            {
+                button.AddToClassList(modifierClass);
+            }
+
+            var icon = new VisualElement();
+            icon.pickingMode = PickingMode.Ignore;
+            icon.AddToClassList("command-icon");
+            icon.AddToClassList(iconClass);
+            button.Add(icon);
+
+            var nameLabel = new Label(label);
+            nameLabel.pickingMode = PickingMode.Ignore;
+            nameLabel.AddToClassList("command-label");
+            ApplyFont(nameLabel);
+            button.Add(nameLabel);
+
+            var keyLabel = new Label(hotkey);
+            keyLabel.pickingMode = PickingMode.Ignore;
+            keyLabel.AddToClassList("hotkey-badge");
+            ApplyFont(keyLabel);
+            button.Add(keyLabel);
+
             ApplyFont(button);
             return button;
+        }
+
+        private static string GetBuildableIconClass(BuildingType type)
+        {
+            switch (type)
+            {
+                case BuildingType.Barracks:
+                    return "command-icon--barracks";
+                case BuildingType.Generator:
+                    return "command-icon--generator";
+                case BuildingType.ScienceCenter:
+                    return "command-icon--science";
+                case BuildingType.Hangar:
+                    return "command-icon--hangar";
+                case BuildingType.Refinery:
+                    return "command-icon--refinery";
+                case BuildingType.Barricade:
+                    return "command-icon--barricade";
+                case BuildingType.ListeningPost:
+                    return "command-icon--listening";
+                case BuildingType.SupplyDepot:
+                    return "command-icon--depot";
+                case BuildingType.PumpStation:
+                    return "command-icon--pump";
+                default:
+                    return "command-icon--barracks";
+            }
         }
 
         private void OnBuildPaletteClicked(int index)
@@ -646,54 +619,31 @@ namespace PvpRts.Game.Terrain
             {
                 bool locked = !_controller.IsBuildableUnlocked(i);
                 bool active = building && selected == i && !locked;
-                _buildButtons[i].style.backgroundColor = new StyleColor(
-                    active
-                        ? new Color32(145, 105, 52, 255)
-                        : locked
-                            ? new Color32(46, 43, 38, 255)
-                            : new Color32(78, 66, 46, 255));
-                _buildButtons[i].style.color = new StyleColor(
-                    locked
-                        ? new Color32(125, 120, 110, 255)
-                        : new Color32(235, 220, 190, 255));
+                _buildButtons[i].EnableInClassList("is-active", active);
+                _buildButtons[i].EnableInClassList("is-locked", locked);
             }
 
             if (_pipeButton != null)
             {
-                _pipeButton.style.backgroundColor = new StyleColor(
-                    _inputRouter.IsPipeMode
-                        ? new Color32(65, 125, 112, 255)
-                        : new Color32(52, 88, 80, 255));
+                _pipeButton.EnableInClassList("is-active", _inputRouter.IsPipeMode);
             }
 
             if (_flareButton != null)
             {
                 bool available = _controller.CanUseSignalFlare;
-                _flareButton.style.backgroundColor = new StyleColor(
-                    _inputRouter.IsFlareMode
-                        ? new Color32(130, 104, 52, 255)
-                        : available
-                            ? new Color32(86, 74, 44, 255)
-                            : new Color32(48, 46, 42, 255));
-                _flareButton.style.color = new StyleColor(
-                    available
-                        ? new Color32(255, 228, 160, 255)
-                        : new Color32(120, 115, 105, 255));
+                _flareButton.EnableInClassList(
+                    "is-active",
+                    _inputRouter.IsFlareMode && available);
+                _flareButton.EnableInClassList("is-locked", !available);
             }
 
             if (_collapseButton != null)
             {
                 bool available = _controller.CanUseCollapse;
-                _collapseButton.style.backgroundColor = new StyleColor(
-                    _inputRouter.IsCollapseMode
-                        ? new Color32(130, 74, 58, 255)
-                        : available
-                            ? new Color32(84, 56, 48, 255)
-                            : new Color32(48, 44, 42, 255));
-                _collapseButton.style.color = new StyleColor(
-                    available
-                        ? new Color32(245, 205, 185, 255)
-                        : new Color32(120, 110, 105, 255));
+                _collapseButton.EnableInClassList(
+                    "is-active",
+                    _inputRouter.IsCollapseMode && available);
+                _collapseButton.EnableInClassList("is-locked", !available);
             }
         }
 
@@ -701,124 +651,81 @@ namespace PvpRts.Game.Terrain
         {
             _matchPanel = new VisualElement();
             _matchPanel.pickingMode = PickingMode.Position;
-            _matchPanel.style.position = Position.Absolute;
-            _matchPanel.style.left = 0f;
-            _matchPanel.style.right = 0f;
-            _matchPanel.style.top = 0f;
-            _matchPanel.style.bottom = 0f;
-            _matchPanel.style.backgroundColor = new Color(0.04f, 0.038f, 0.034f, 0.78f);
-            _matchPanel.style.alignItems = Align.Center;
-            _matchPanel.style.justifyContent = Justify.Center;
+            _matchPanel.AddToClassList("match-overlay");
             root.Add(_matchPanel);
 
             var box = new VisualElement();
             box.pickingMode = PickingMode.Position;
-            box.style.width = 560f;
-            box.style.paddingLeft = 34f;
-            box.style.paddingRight = 34f;
-            box.style.paddingTop = 30f;
-            box.style.paddingBottom = 30f;
-            box.style.backgroundColor = new Color(0.08f, 0.075f, 0.068f, 0.98f);
-            box.style.borderLeftWidth = 2f;
-            box.style.borderRightWidth = 2f;
-            box.style.borderTopWidth = 2f;
-            box.style.borderBottomWidth = 2f;
-            box.style.borderLeftColor = new StyleColor(new Color32(176, 141, 87, 255));
-            box.style.borderRightColor = new StyleColor(new Color32(176, 141, 87, 255));
-            box.style.borderTopColor = new StyleColor(new Color32(176, 141, 87, 255));
-            box.style.borderBottomColor = new StyleColor(new Color32(176, 141, 87, 255));
+            box.AddToClassList("match-box");
             _matchPanel.Add(box);
 
-            _matchTitle = new Label("DigWars");
+            var inner = new VisualElement();
+            inner.pickingMode = PickingMode.Ignore;
+            inner.AddToClassList("match-box-inner");
+            box.Add(inner);
+
+            var overline = new Label("DWARVEN TUNNEL WARFARE");
+            overline.pickingMode = PickingMode.Ignore;
+            overline.AddToClassList("match-overline");
+            ApplyFont(overline);
+            inner.Add(overline);
+
+            _matchTitle = new Label("DIGWARS");
             _matchTitle.pickingMode = PickingMode.Ignore;
-            _matchTitle.style.fontSize = 46f;
-            _matchTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
-            _matchTitle.style.color = new StyleColor(new Color32(255, 185, 90, 255));
-            _matchTitle.style.unityTextAlign = TextAnchor.MiddleCenter;
+            _matchTitle.AddToClassList("match-title");
             ApplyFont(_matchTitle);
-            box.Add(_matchTitle);
+            inner.Add(_matchTitle);
 
             _matchSubtitle = new Label("1v1 · Dwarves vs Dwarves");
             _matchSubtitle.pickingMode = PickingMode.Ignore;
-            _matchSubtitle.style.fontSize = 20f;
-            _matchSubtitle.style.color = new StyleColor(new Color32(225, 210, 180, 255));
-            _matchSubtitle.style.unityTextAlign = TextAnchor.MiddleCenter;
-            _matchSubtitle.style.marginTop = 8f;
+            _matchSubtitle.AddToClassList("match-subtitle");
             ApplyFont(_matchSubtitle);
-            box.Add(_matchSubtitle);
+            inner.Add(_matchSubtitle);
+
+            var divider = new VisualElement();
+            divider.pickingMode = PickingMode.Ignore;
+            divider.AddToClassList("match-divider");
+            inner.Add(divider);
 
             var description = new Label(
-                "Mine, build, tunnel through the earth and destroy the enemy main base.");
+                "Mine, build, tunnel through the earth\n"
+                + "and destroy the enemy main base.");
             description.pickingMode = PickingMode.Ignore;
-            description.style.fontSize = 15f;
-            description.style.whiteSpace = WhiteSpace.Normal;
-            description.style.color = new StyleColor(new Color32(190, 182, 165, 255));
-            description.style.unityTextAlign = TextAnchor.MiddleCenter;
-            description.style.marginTop = 18f;
-            description.style.marginBottom = 24f;
+            description.AddToClassList("match-description");
             ApplyFont(description);
-            box.Add(description);
+            inner.Add(description);
 
-            _startButton = new Button(OnStartClicked);
-            _startButton.text = "Start Match";
-            _startButton.pickingMode = PickingMode.Position;
-            _startButton.style.height = 48f;
-            _startButton.style.fontSize = 20f;
-            _startButton.style.backgroundColor = new StyleColor(
-                new Color32(120, 86, 42, 255));
-            _startButton.style.color = new StyleColor(
-                new Color32(255, 235, 190, 255));
-            _startButton.style.borderLeftWidth = 1f;
-            _startButton.style.borderRightWidth = 1f;
-            _startButton.style.borderTopWidth = 1f;
-            _startButton.style.borderBottomWidth = 1f;
-            _startButton.style.borderLeftColor = new StyleColor(
-                new Color32(210, 170, 105, 255));
-            _startButton.style.borderRightColor = new StyleColor(
-                new Color32(210, 170, 105, 255));
-            _startButton.style.borderTopColor = new StyleColor(
-                new Color32(210, 170, 105, 255));
-            _startButton.style.borderBottomColor = new StyleColor(
-                new Color32(210, 170, 105, 255));
-            ApplyFont(_startButton);
-            box.Add(_startButton);
+            _startButton = CreateMatchButton(OnStartClicked, "START MATCH");
+            inner.Add(_startButton);
 
-            _restartButton = new Button(OnRestartClicked);
-            _restartButton.text = "Restart Match";
-            _restartButton.pickingMode = PickingMode.Position;
-            _restartButton.style.height = 48f;
-            _restartButton.style.fontSize = 20f;
-            _restartButton.style.backgroundColor = new StyleColor(
-                new Color32(120, 86, 42, 255));
-            _restartButton.style.color = new StyleColor(
-                new Color32(255, 235, 190, 255));
-            _restartButton.style.borderLeftWidth = 1f;
-            _restartButton.style.borderRightWidth = 1f;
-            _restartButton.style.borderTopWidth = 1f;
-            _restartButton.style.borderBottomWidth = 1f;
-            _restartButton.style.borderLeftColor = new StyleColor(
-                new Color32(210, 170, 105, 255));
-            _restartButton.style.borderRightColor = new StyleColor(
-                new Color32(210, 170, 105, 255));
-            _restartButton.style.borderTopColor = new StyleColor(
-                new Color32(210, 170, 105, 255));
-            _restartButton.style.borderBottomColor = new StyleColor(
-                new Color32(210, 170, 105, 255));
+            _restartButton = CreateMatchButton(OnRestartClicked, "RESTART MATCH");
             _restartButton.style.display = DisplayStyle.None;
-            ApplyFont(_restartButton);
-            box.Add(_restartButton);
+            inner.Add(_restartButton);
+
+            var controls = new VisualElement();
+            controls.pickingMode = PickingMode.Ignore;
+            controls.AddToClassList("match-controls");
+            inner.Add(controls);
 
             _matchHint = new Label();
             _matchHint.pickingMode = PickingMode.Ignore;
-            _matchHint.style.fontSize = 13f;
-            _matchHint.style.whiteSpace = WhiteSpace.Normal;
-            _matchHint.style.color = new StyleColor(new Color32(160, 154, 142, 255));
-            _matchHint.style.unityTextAlign = TextAnchor.MiddleCenter;
-            _matchHint.style.marginTop = 16f;
+            _matchHint.AddToClassList("match-hint");
             _matchHint.text =
-                "Destroy the enemy base. LMB select · RMB order · X dig · B build · P pipes · 1-6 produce.";
+                "Destroy the enemy main base.\n"
+                + "LMB select · RMB order · X dig · B build · P pipes · C collapse · F flare\n"
+                + "Build 1-9 · Produce 1-8 · Shift queues orders";
             ApplyFont(_matchHint);
-            box.Add(_matchHint);
+            controls.Add(_matchHint);
+        }
+
+        private Button CreateMatchButton(System.Action onClick, string text)
+        {
+            var button = new Button(onClick);
+            button.text = text;
+            button.pickingMode = PickingMode.Position;
+            button.AddToClassList("match-button");
+            ApplyFont(button);
+            return button;
         }
 
         private void UpdateMatchUi()
@@ -836,11 +743,9 @@ namespace PvpRts.Game.Terrain
             _resultShown = true;
             int winner = _controller.World.WinnerPlayer;
             bool victory = winner == _controller.ActiveOwnerPlayer;
-            _matchTitle.text = victory ? "Victory" : "Defeat";
-            _matchTitle.style.color = new StyleColor(
-                victory
-                    ? new Color32(150, 220, 140, 255)
-                    : new Color32(235, 100, 80, 255));
+            _matchTitle.text = victory ? "VICTORY" : "DEFEAT";
+            _matchTitle.EnableInClassList("is-victory", victory);
+            _matchTitle.EnableInClassList("is-defeat", !victory);
             _matchSubtitle.text = victory
                 ? "The enemy main base is destroyed."
                 : "Your main base has fallen.";
@@ -947,6 +852,22 @@ namespace PvpRts.Game.Terrain
             {
                 _controller.TryQueueSteamBorer();
             }
+            else if (_actionBuildingType == BuildingType.Barracks)
+            {
+                _controller.TryQueueSteamRepeater();
+            }
+        }
+
+        private void OnFifthClicked()
+        {
+            if (_actionBuildingType == BuildingType.Barracks)
+            {
+                _controller.TryQueueTunnelScout();
+            }
+            else if (_actionBuildingType == BuildingType.Hangar)
+            {
+                _controller.TryQueueRivetCannon();
+            }
         }
 
         private void OnTechBranchClicked(TechBranch branch)
@@ -970,9 +891,7 @@ namespace PvpRts.Game.Terrain
             _techBranchButtons.Clear();
 
             _techBranchBar = new VisualElement();
-            _techBranchBar.style.width = Length.Percent(100f);
-            _techBranchBar.style.flexDirection = FlexDirection.Row;
-            _techBranchBar.style.marginBottom = 4f;
+            _techBranchBar.AddToClassList("tech-branch-bar");
             _techContainer.Add(_techBranchBar);
 
             TechBranch[] branches =
@@ -989,16 +908,9 @@ namespace PvpRts.Game.Terrain
                 TechBranch branch = branches[i];
                 var branchButton = new Button(() => OnTechBranchClicked(branch));
                 branchButton.text = branchLabels[i];
+                branchButton.tooltip = branch.ToString();
                 branchButton.pickingMode = PickingMode.Position;
-                branchButton.style.width = Length.Percent(18f);
-                branchButton.style.height = 22f;
-                branchButton.style.marginLeft = Length.Percent(1f);
-                branchButton.style.marginRight = Length.Percent(1f);
-                branchButton.style.fontSize = 9f;
-                branchButton.style.backgroundColor = new StyleColor(
-                    new Color32(60, 55, 44, 255));
-                branchButton.style.color = new StyleColor(
-                    new Color32(220, 205, 175, 255));
+                branchButton.AddToClassList("tech-tab");
                 ApplyFont(branchButton);
                 _techBranchBar.Add(branchButton);
                 _techBranchButtons.Add(branchButton);
@@ -1006,41 +918,28 @@ namespace PvpRts.Game.Terrain
 
             _researchLabel = new Label();
             _researchLabel.pickingMode = PickingMode.Ignore;
-            _researchLabel.style.fontSize = 13f;
-            _researchLabel.style.color = new StyleColor(new Color32(220, 200, 160, 255));
-            _researchLabel.style.marginBottom = 6f;
+            _researchLabel.AddToClassList("research-status");
             ApplyFont(_researchLabel);
             _techContainer.Add(_researchLabel);
+
+            _techScroll = new ScrollView(ScrollViewMode.Vertical);
+            _techScroll.AddToClassList("tech-scroll");
+            _techScroll.pickingMode = PickingMode.Position;
+            _techScroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            _techScroll.verticalScrollerVisibility = ScrollerVisibility.Auto;
+
+            var grid = new VisualElement();
+            grid.AddToClassList("tech-grid");
+            _techScroll.Add(grid);
+            _techContainer.Add(_techScroll);
 
             for (int i = 0; i < count; i++)
             {
                 var button = new Button();
                 button.pickingMode = PickingMode.Position;
-                button.style.width = Length.Percent(48f);
-                button.style.height = 26f;
-                button.style.marginLeft = Length.Percent(1f);
-                button.style.marginRight = Length.Percent(1f);
-                button.style.marginTop = 1f;
-                button.style.fontSize = 9f;
-                button.style.whiteSpace = WhiteSpace.Normal;
-                button.style.backgroundColor = new StyleColor(
-                    new Color32(70, 62, 48, 255));
-                button.style.color = new StyleColor(
-                    new Color32(235, 225, 200, 255));
-                button.style.borderLeftWidth = 1f;
-                button.style.borderRightWidth = 1f;
-                button.style.borderTopWidth = 1f;
-                button.style.borderBottomWidth = 1f;
-                button.style.borderLeftColor = new StyleColor(
-                    new Color32(176, 141, 87, 255));
-                button.style.borderRightColor = new StyleColor(
-                    new Color32(176, 141, 87, 255));
-                button.style.borderTopColor = new StyleColor(
-                    new Color32(176, 141, 87, 255));
-                button.style.borderBottomColor = new StyleColor(
-                    new Color32(176, 141, 87, 255));
+                button.AddToClassList("tech-button");
                 ApplyFont(button);
-                _techContainer.Add(button);
+                grid.Add(button);
                 _techButtons.Add(button);
             }
         }
@@ -1064,6 +963,7 @@ namespace PvpRts.Game.Terrain
                 _researchLabel.text = "Research: choose a technology";
             }
 
+            int visibleTechs = 0;
             for (int i = 0; i < count; i++)
             {
                 TechDefinition tech = _controller.TechCatalog.Get(i);
@@ -1097,42 +997,39 @@ namespace PvpRts.Game.Terrain
                 Button button = _techButtons[i];
                 button.tooltip = $"{tech.Branch}: {tech.Description}";
                 button.text = $"{tech.DisplayName}\n{status}";
-                button.style.display = tech.Branch == _techBranchFilter
+                bool inBranch = tech.Branch == _techBranchFilter;
+                if (inBranch)
+                {
+                    visibleTechs++;
+                }
+
+                button.style.display = inBranch
                     ? DisplayStyle.Flex
                     : DisplayStyle.None;
-                button.style.color = new StyleColor(
-                    researched
-                        ? new Color32(130, 200, 130, 255)
-                        : available
-                            ? new Color32(240, 220, 170, 255)
-                            : new Color32(150, 150, 150, 255));
+                bool isCurrent = !researched && current == i;
+                button.EnableInClassList("is-researched", researched);
+                button.EnableInClassList("is-current", isCurrent);
+                button.EnableInClassList(
+                    "is-available",
+                    !researched && !isCurrent && available);
+                button.EnableInClassList(
+                    "is-locked",
+                    !researched && !isCurrent && !available);
+            }
+
+            if (_techScroll != null)
+            {
+                int rows = (visibleTechs + 1) / 2;
+                _techScroll.style.height =
+                    Mathf.Min(158f, rows * 48f + 4f);
             }
 
             for (int i = 0; i < _techBranchButtons.Count; i++)
             {
                 bool active = i < 5
                     && (TechBranch)(i + 1) == _techBranchFilter;
-                _techBranchButtons[i].style.backgroundColor = new StyleColor(
-                    active
-                        ? new Color32(110, 82, 44, 255)
-                        : new Color32(60, 55, 44, 255));
+                _techBranchButtons[i].EnableInClassList("is-active", active);
             }
-        }
-
-        private Label CreateTopLabel(
-            VisualElement parent,
-            string text,
-            Color32 color)
-        {
-            var label = new Label(text);
-            label.pickingMode = PickingMode.Ignore;
-            label.style.fontSize = 20f;
-            label.style.unityFontStyleAndWeight = FontStyle.Bold;
-            label.style.color = new StyleColor(color);
-            ApplyFont(label);
-            label.style.marginRight = 24f;
-            parent.Add(label);
-            return label;
         }
 
         private void ApplyFont(VisualElement element)
@@ -1269,7 +1166,7 @@ namespace PvpRts.Game.Terrain
                 hideFlags = HideFlags.DontSave
             };
             _minimapPixels = new Color32[grid.Width * grid.Height];
-            _minimap.style.backgroundImage = new StyleBackground(_minimapTexture);
+            _minimapCanvas.style.backgroundImage = new StyleBackground(_minimapTexture);
             UpdateMinimap();
         }
 
@@ -1289,13 +1186,13 @@ namespace PvpRts.Game.Terrain
             if (gold != _lastGold)
             {
                 _lastGold = gold;
-                _goldLabel.text = $"Gold: {gold}";
+                _goldLabel.text = gold.ToString();
             }
 
             if (metal != _lastMetal)
             {
                 _lastMetal = metal;
-                _metalLabel.text = $"Metal: {metal}";
+                _metalLabel.text = metal.ToString();
             }
 
             int energyProduction = _controller.GetEnergyProduction(
@@ -1308,17 +1205,17 @@ namespace PvpRts.Game.Terrain
                 _lastEnergyProduction = energyProduction;
                 _lastEnergyConsumption = energyConsumption;
                 _energyLabel.text =
-                    $"Energy: {energyProduction}/{energyConsumption}";
-                _energyLabel.style.color = energyProduction >= energyConsumption
-                    ? new StyleColor(new Color32(255, 185, 90, 255))
-                    : new StyleColor(new Color32(235, 85, 70, 255));
+                    $"{energyProduction}/{energyConsumption}";
+                _energyLabel.EnableInClassList(
+                    "is-danger",
+                    energyProduction < energyConsumption);
             }
 
             if (units != _lastUnits || cap != _lastCap)
             {
                 _lastUnits = units;
                 _lastCap = cap;
-                _unitsLabel.text = $"Units: {units}/{cap}";
+                _unitsLabel.text = $"{units}/{cap}";
             }
         }
 
@@ -1531,6 +1428,11 @@ namespace PvpRts.Game.Terrain
                 _trainButton4.style.display = DisplayStyle.None;
             }
 
+            if (_trainButton5 != null)
+            {
+                _trainButton5.style.display = DisplayStyle.None;
+            }
+
             if (view == null)
             {
                 if (_controller.HasSelectedCell)
@@ -1544,6 +1446,7 @@ namespace PvpRts.Game.Terrain
                     _trainButton2.style.display = DisplayStyle.None;
                     _trainButton3.style.display = DisplayStyle.None;
                     _trainButton4.style.display = DisplayStyle.None;
+                    _trainButton5.style.display = DisplayStyle.None;
                     _techContainer.style.display = DisplayStyle.None;
                 }
 
@@ -1553,7 +1456,7 @@ namespace PvpRts.Game.Terrain
             _detailsPanel.style.display = DisplayStyle.Flex;
             _trainButton.style.display = DisplayStyle.None;
             _detailsTitle.text = view.DisplayName;
-            _detailsRole.text = view.RoleLabel;
+            _detailsRole.text = view.RoleLabel.ToUpperInvariant();
 
             if (view is UnitView unitView)
             {
@@ -1571,20 +1474,20 @@ namespace PvpRts.Game.Terrain
             _detailsPanel.style.display = DisplayStyle.Flex;
             _trainButton.style.display = DisplayStyle.None;
             _detailsTitle.text = GetCellName(type);
-            _detailsRole.text = "Terrain";
+            _detailsRole.text = "TERRAIN";
 
             int maxHealth = _controller.SelectedCellMaxHealth;
             if (type == TerrainCellType.Bedrock)
             {
-                _detailsHp.text = "HP: ∞";
+                _detailsHp.text = "∞";
                 _hpFill.style.width = Length.Percent(100f);
-                _hpFill.style.backgroundColor = new StyleColor(
-                    new Color32(120, 120, 120, 255));
+                SetHpLevel(1f, true);
             }
             else if (maxHealth <= 0)
             {
-                _detailsHp.text = "HP: —";
+                _detailsHp.text = "—";
                 _hpFill.style.width = Length.Percent(0f);
+                SetHpLevel(0f, true);
             }
             else
             {
@@ -1697,6 +1600,11 @@ namespace PvpRts.Game.Terrain
             _trainButton2.style.display = DisplayStyle.None;
             _trainButton3.style.display = DisplayStyle.None;
             _trainButton4.style.display = DisplayStyle.None;
+            _trainButton5.style.display = DisplayStyle.None;
+            _trainButton2.EnableInClassList("is-locked", false);
+            _trainButton3.EnableInClassList("is-locked", false);
+            _trainButton4.EnableInClassList("is-locked", false);
+            _trainButton5.EnableInClassList("is-locked", false);
 
             if (!building.IsConstructed)
             {
@@ -1708,12 +1616,14 @@ namespace PvpRts.Game.Terrain
             {
                 _actionBuildingType = BuildingType.MainBase;
                 _trainButton.text = "Train Worker (50g) [1]";
+                _trainButton.EnableInClassList("is-locked", false);
                 _trainButton.style.display = DisplayStyle.Flex;
             }
             else if (building.Type == BuildingType.Barracks)
             {
                 _actionBuildingType = BuildingType.Barracks;
-                _trainButton.text = "Train Infantry (35g / 25m) [2]";
+                _trainButton.text = "Train Infantry (35g/25m) [2]";
+                _trainButton.EnableInClassList("is-locked", false);
                 _trainButton.style.display = DisplayStyle.Flex;
 
                 bool lanceUnlocked = _controller.Research != null
@@ -1721,30 +1631,43 @@ namespace PvpRts.Game.Terrain
                         _controller.ActiveOwnerPlayer,
                         SteamLanceTechIndex());
                 _trainButton2.text = lanceUnlocked
-                    ? "Train Steam Lance (60g / 45m) [5]"
+                    ? "Train Steam Lance (60g/45m) [5]"
                     : "Steam Lance (locked: research)";
-                _trainButton2.style.color = new StyleColor(
-                    lanceUnlocked
-                        ? new Color32(255, 225, 175, 255)
-                        : new Color32(150, 150, 150, 255));
+                _trainButton2.EnableInClassList("is-locked", !lanceUnlocked);
                 _trainButton2.style.display = DisplayStyle.Flex;
 
                 bool shieldbearerUnlocked = _controller.IsTechResearchedByPlayer(
                     _controller.ActiveOwnerPlayer,
                     "tech.dwarf_shieldbearer_doctrine");
                 _trainButton3.text = shieldbearerUnlocked
-                    ? "Train Shieldbearer (75g / 60m) [7]"
+                    ? "Train Shieldbearer (75g/60m) [7]"
                     : "Shieldbearer (locked: research)";
-                _trainButton3.style.color = new StyleColor(
-                    shieldbearerUnlocked
-                        ? new Color32(255, 225, 175, 255)
-                        : new Color32(150, 150, 150, 255));
+                _trainButton3.EnableInClassList("is-locked", !shieldbearerUnlocked);
                 _trainButton3.style.display = DisplayStyle.Flex;
+
+                bool repeaterUnlocked = _controller.IsTechResearchedByPlayer(
+                    _controller.ActiveOwnerPlayer,
+                    "tech.dwarf_steam_repeater");
+                _trainButton4.text = repeaterUnlocked
+                    ? "Train Steam Repeater (55g/35m) [9]"
+                    : "Steam Repeater (locked: research)";
+                _trainButton4.EnableInClassList("is-locked", !repeaterUnlocked);
+                _trainButton4.style.display = DisplayStyle.Flex;
+
+                bool scoutUnlocked = _controller.IsTechResearchedByPlayer(
+                    _controller.ActiveOwnerPlayer,
+                    "tech.dwarf_tunnel_scouts");
+                _trainButton5.text = scoutUnlocked
+                    ? "Train Tunnel Scout (40g/20m) [G]"
+                    : "Tunnel Scout (locked: research)";
+                _trainButton5.EnableInClassList("is-locked", !scoutUnlocked);
+                _trainButton5.style.display = DisplayStyle.Flex;
             }
             else if (building.Type == BuildingType.Hangar)
             {
                 _actionBuildingType = BuildingType.Hangar;
-                _trainButton.text = "Produce Drilling Machine (120g / 80m) [3]";
+                _trainButton.text = "Produce Drilling Machine (120g/80m) [3]";
+                _trainButton.EnableInClassList("is-locked", false);
                 _trainButton.style.display = DisplayStyle.Flex;
 
                 bool walkerUnlocked = _controller.Research != null
@@ -1752,12 +1675,9 @@ namespace PvpRts.Game.Terrain
                         _controller.ActiveOwnerPlayer,
                         WalkerTechIndex());
                 _trainButton2.text = walkerUnlocked
-                    ? "Produce Steam Walker (220g / 160m) [4]"
+                    ? "Produce Steam Walker (220g/160m) [4]"
                     : "Steam Walker (locked: research)";
-                _trainButton2.style.color = new StyleColor(
-                    walkerUnlocked
-                        ? new Color32(255, 225, 175, 255)
-                        : new Color32(150, 150, 150, 255));
+                _trainButton2.EnableInClassList("is-locked", !walkerUnlocked);
                 _trainButton2.style.display = DisplayStyle.Flex;
 
                 bool tankUnlocked = _controller.Research != null
@@ -1765,25 +1685,28 @@ namespace PvpRts.Game.Terrain
                         _controller.ActiveOwnerPlayer,
                         SteamTankTechIndex());
                 _trainButton3.text = tankUnlocked
-                    ? "Produce Steam Ironclad (300g / 220m) [6]"
+                    ? "Produce Steam Ironclad (300g/220m) [6]"
                     : "Steam Ironclad (locked: research)";
-                _trainButton3.style.color = new StyleColor(
-                    tankUnlocked
-                        ? new Color32(255, 225, 175, 255)
-                        : new Color32(150, 150, 150, 255));
+                _trainButton3.EnableInClassList("is-locked", !tankUnlocked);
                 _trainButton3.style.display = DisplayStyle.Flex;
 
                 bool borerUnlocked = _controller.IsTechResearchedByPlayer(
                     _controller.ActiveOwnerPlayer,
                     "tech.dwarf_steam_borer");
                 _trainButton4.text = borerUnlocked
-                    ? "Produce Steam Borer (180g / 140m) [8]"
+                    ? "Produce Steam Borer (180g/140m) [8]"
                     : "Steam Borer (locked: research)";
-                _trainButton4.style.color = new StyleColor(
-                    borerUnlocked
-                        ? new Color32(255, 225, 175, 255)
-                        : new Color32(150, 150, 150, 255));
+                _trainButton4.EnableInClassList("is-locked", !borerUnlocked);
                 _trainButton4.style.display = DisplayStyle.Flex;
+
+                bool cannonUnlocked = _controller.IsTechResearchedByPlayer(
+                    _controller.ActiveOwnerPlayer,
+                    "tech.dwarf_rivet_cannon");
+                _trainButton5.text = cannonUnlocked
+                    ? "Produce Rivet Cannon (260g/200m) [0]"
+                    : "Rivet Cannon (locked: research)";
+                _trainButton5.EnableInClassList("is-locked", !cannonUnlocked);
+                _trainButton5.style.display = DisplayStyle.Flex;
             }
             else if (building.Type == BuildingType.ScienceCenter)
             {
@@ -1961,6 +1884,15 @@ namespace PvpRts.Game.Terrain
                 return true;
             }
 
+            if (_instance._trainButton5 != null
+                && _instance._trainButton5.style.display.value
+                    == DisplayStyle.Flex
+                && _instance._trainButton5.worldBound.Contains(panelPoint))
+            {
+                _instance.OnFifthClicked();
+                return true;
+            }
+
             return false;
         }
 
@@ -1981,13 +1913,19 @@ namespace PvpRts.Game.Terrain
             float ratio = maxHealth > 0f
                 ? Mathf.Clamp01(health / maxHealth)
                 : 0f;
-            _detailsHp.text = $"HP: {health:0}/{maxHealth:0}";
+            _detailsHp.text = $"{health:0} / {maxHealth:0}";
             _hpFill.style.width = Length.Percent(ratio * 100f);
-            _hpFill.style.backgroundColor = ratio > 0.6f
-                ? new StyleColor(new Color32(90, 190, 90, 255))
-                : ratio > 0.3f
-                    ? new StyleColor(new Color32(220, 180, 70, 255))
-                    : new StyleColor(new Color32(200, 70, 60, 255));
+            SetHpLevel(ratio, false);
+        }
+
+        private void SetHpLevel(float ratio, bool neutral)
+        {
+            _hpFill.EnableInClassList("is-neutral", neutral);
+            _hpFill.EnableInClassList("is-high", !neutral && ratio > 0.6f);
+            _hpFill.EnableInClassList(
+                "is-mid",
+                !neutral && ratio <= 0.6f && ratio > 0.3f);
+            _hpFill.EnableInClassList("is-low", !neutral && ratio <= 0.3f);
         }
     }
 }

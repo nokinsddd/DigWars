@@ -315,6 +315,120 @@ namespace PvpRts.Tests.EditMode.Expansion
         }
 
         [Test]
+        public void Production_RepeaterCannonAndScout_AreProduced()
+        {
+            var grid = new TerrainGrid(20, 20, 4f, 8);
+            var world = new World(16, 16);
+            var repeater = new UnitDefinition(
+                "unit.test_steam_repeater",
+                UnitType.SteamRepeater,
+                maxHealth: 95f,
+                moveSpeedCellsPerSecond: 2.3f,
+                radiusCells: 0.45f,
+                goldCost: 55,
+                metalCost: 35,
+                productionSeconds: 1f,
+                attackDamage: 11,
+                attackRangeCells: 4,
+                attackCooldownSeconds: 0.55f);
+            var cannon = new UnitDefinition(
+                "unit.test_rivet_cannon",
+                UnitType.RivetCannon,
+                maxHealth: 500f,
+                moveSpeedCellsPerSecond: 0.9f,
+                radiusCells: 0.9f,
+                goldCost: 260,
+                metalCost: 200,
+                productionSeconds: 1f,
+                attackDamage: 85,
+                attackRangeCells: 5,
+                attackCooldownSeconds: 3.2f,
+                size: UnitSize.Large);
+            var scout = new UnitDefinition(
+                "unit.test_tunnel_scout",
+                UnitType.TunnelScout,
+                maxHealth: 75f,
+                moveSpeedCellsPerSecond: 3.2f,
+                radiusCells: 0.45f,
+                goldCost: 40,
+                metalCost: 20,
+                productionSeconds: 1f,
+                attackDamage: 12,
+                attackRangeCells: 2,
+                attackCooldownSeconds: 0.9f,
+                sightRadiusCells: 9f);
+            var units = new UnitDefinitionCatalog(new[]
+            {
+                SimTestData.WorkerDefinition(),
+                repeater,
+                cannon,
+                scout
+            });
+            var unitFactory = new UnitFactory(units);
+            var buildings = SimTestData.BuildingCatalog();
+            var buildingFactory = new BuildingFactory(buildings);
+            EntityId barracks = buildingFactory.CreateBuilding(
+                world,
+                SimTestData.BarracksId,
+                0,
+                4,
+                4,
+                isConstructed: true);
+            EntityId secondBarracks = buildingFactory.CreateBuilding(
+                world,
+                SimTestData.BarracksId,
+                0,
+                6,
+                2,
+                isConstructed: true);
+            EntityId hangar = buildingFactory.CreateBuilding(
+                world,
+                SimTestData.HangarId,
+                0,
+                10,
+                4,
+                isConstructed: true);
+            world.AddResource(0, ResourceType.Gold, 1000);
+            world.AddResource(0, ResourceType.Metal, 1000);
+            var system = new ProductionSystem(grid, units, unitFactory, unitCap: 10);
+
+            Assert.IsTrue(system.TryQueueUnit(
+                world,
+                barracks,
+                0,
+                "unit.test_steam_repeater"));
+            Assert.IsTrue(system.TryQueueUnit(
+                world,
+                secondBarracks,
+                0,
+                "unit.test_tunnel_scout"));
+            Assert.IsTrue(system.TryQueueUnit(
+                world,
+                hangar,
+                0,
+                "unit.test_rivet_cannon"));
+            for (int i = 0; i < 60; i++)
+            {
+                system.Tick(world);
+            }
+
+            bool hasRepeater = false;
+            bool hasScout = false;
+            bool hasCannon = false;
+            for (int i = 0; i < world.UnitCount; i++)
+            {
+                UnitType type = world.GetUnitAt(i).Type;
+                hasRepeater |= type == UnitType.SteamRepeater;
+                hasScout |= type == UnitType.TunnelScout;
+                hasCannon |= type == UnitType.RivetCannon;
+            }
+
+            Assert.IsTrue(hasRepeater);
+            Assert.IsTrue(hasScout);
+            Assert.IsTrue(hasCannon);
+        }
+
+        [Test]
         public void Production_ShieldbearerAndSteamBorer_AreProduced()
         {
             var grid = new TerrainGrid(20, 20, 4f, 8);

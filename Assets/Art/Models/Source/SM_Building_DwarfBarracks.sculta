@@ -1,0 +1,65 @@
+# PvpRts — Dwarf Barracks (buildings batch 1)
+# 5.0 x 5.0 x 3.0 m envelope, base pivot, front = -Y (Z-up in sculta).
+# Shared material subset: M_CastIron, M_RustPlate, M_Brass, M_AmberGlow, M_TeamAccent.
+
+# --- foundation -------------------------------------------------------------
+plinth = box(4.6, 4.6, 0.34) | bevel(all, 0.06, 2) | align_z0(0) | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+plinth_trim = box(4.3, 4.3, 0.12) | bevel(all, 0.03, 2) | align_z0(0.34) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+
+# --- main hall --------------------------------------------------------------
+main_hall = box(4.1, 3.3, 1.65) | bevel(all, 0.07, 2) | align_z0(0.46) | move(0, 0.45, 0) | mat("M_RustPlate", color=(0.541, 0.294, 0.165), metallic=0.35, roughness=0.75)
+main_band = box(4.2, 3.4, 0.14) | bevel(all, 0.03, 1) | align_z0(1.95) | move(0, 0.45, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+roof = loft([(2.11, [(-2.2, -1.35), (2.2, -1.35), (2.2, 2.25), (-2.2, 2.25)]), (2.82, [(-1.0, 0.10), (1.0, 0.10), (1.0, 0.90), (-1.0, 0.90)])]) | flat() | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+roof_ridge = box(2.1, 0.22, 0.12) | align_z0(2.76) | move(0, 0.50, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+eave_front = box(4.42, 0.12, 0.12) | align_z0(2.06) | move(0, -1.33, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+eave_l = box(0.12, 3.55, 0.12) | align_z0(2.06) | move(-2.18, 0.45, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+eave_r = box(0.12, 3.55, 0.12) | align_z0(2.06) | move(2.18, 0.45, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+
+# --- entrance porch ---------------------------------------------------------
+porch = box(2.3, 0.9, 1.9) | bevel(all, 0.06, 2) | align_z0(0.46) | move(0, -1.95, 0) | mat("M_RustPlate", color=(0.541, 0.294, 0.165), metallic=0.35, roughness=0.75)
+porch_roof = loft([(2.36, [(-1.3, -2.45), (1.3, -2.45), (1.3, -1.35), (-1.3, -1.35)]), (2.82, [(-0.6, -2.10), (0.6, -2.10), (0.6, -1.70), (-0.6, -1.70)])]) | flat() | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+porch_beam = box(2.5, 0.14, 0.16) | align_z0(2.28) | move(0, -2.36, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+step = box(2.3, 0.24, 0.16) | align_z0(0) | move(0, -2.42, 0) | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+
+door = box(1.44, 0.16, 1.54) | align_z0(0.46) | move(0, -2.30, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+door_seam = box(0.06, 0.05, 1.46) | align_z0(0.50) | move(0, -2.39, 0) | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+door_band_low = box(1.46, 0.06, 0.12) | align_z0(0.72) | move(0, -2.40, 0) | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+door_band_high = box(1.46, 0.06, 0.12) | align_z0(1.72) | move(0, -2.40, 0) | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+door_frame_l = box(0.13, 0.17, 1.70) | bevel(all, 0.02, 1) | align_z0(0.42) | move(-0.78, -2.40, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+door_frame_r = box(0.13, 0.17, 1.70) | bevel(all, 0.02, 1) | align_z0(0.42) | move(0.78, -2.40, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+door_frame_top = box(1.70, 0.17, 0.13) | bevel(all, 0.02, 1) | align_z0(2.0) | move(0, -2.40, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+
+# --- facade windows ---------------------------------------------------------
+_window = box(0.08, 0.46, 0.95) | bevel(all, 0.02, 1)
+win_l = _window | align_z0(1.02) | move(-1.70, -1.21, 0) | mat("M_AmberGlow", color=(1.000, 0.702, 0.278), metallic=0.0, roughness=0.30, emissive=(1.000, 0.550, 0.120), alpha=1.0)
+win_r = _window | align_z0(1.02) | move(1.70, -1.21, 0) | mat("M_AmberGlow", color=(1.000, 0.702, 0.278), metallic=0.0, roughness=0.30, emissive=(1.000, 0.550, 0.120), alpha=1.0)
+_swin = box(0.08, 0.52, 0.85) | bevel(all, 0.02, 1)
+swin_l = _swin | align_z0(1.08) | move(-2.06, 0.70, 0) | mat("M_AmberGlow", color=(1.000, 0.702, 0.278), metallic=0.0, roughness=0.30, emissive=(1.000, 0.550, 0.120), alpha=1.0)
+swin_r = _swin | align_z0(1.08) | move(2.06, 0.70, 0) | mat("M_AmberGlow", color=(1.000, 0.702, 0.278), metallic=0.0, roughness=0.30, emissive=(1.000, 0.550, 0.120), alpha=1.0)
+
+# --- door lamps -------------------------------------------------------------
+lamp_l = cyl(0.09, 0.14, segs=12) | rot(90, 0, 0) | move(-0.92, -2.43, 2.10) | flat() | mat("M_AmberGlow", color=(1.000, 0.702, 0.278), metallic=0.0, roughness=0.30, emissive=(1.000, 0.550, 0.120), alpha=1.0)
+lamp_r = cyl(0.09, 0.14, segs=12) | rot(90, 0, 0) | move(0.92, -2.43, 2.10) | flat() | mat("M_AmberGlow", color=(1.000, 0.702, 0.278), metallic=0.0, roughness=0.30, emissive=(1.000, 0.550, 0.120), alpha=1.0)
+
+# --- team sign and banners --------------------------------------------------
+sign_bezel = cyl(0.46, 0.12, segs=16) | rot(90, 0, 0) | move(0, -2.44, 2.28) | flat() | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+sign_face = cyl(0.32, 0.06, segs=16) | rot(90, 0, 0) | move(0, -2.52, 2.28) | flat() | mat("M_TeamAccent", color=(0.706, 0.267, 0.165), metallic=0.10, roughness=0.50)
+banner_l = box(0.22, 0.08, 0.90) | bevel(all, 0.02, 1) | align_z0(1.00) | move(-1.95, -1.18, 0) | mat("M_TeamAccent", color=(0.706, 0.267, 0.165), metallic=0.10, roughness=0.50)
+banner_r = box(0.22, 0.08, 0.90) | bevel(all, 0.02, 1) | align_z0(1.00) | move(1.95, -1.18, 0) | mat("M_TeamAccent", color=(0.706, 0.267, 0.165), metallic=0.10, roughness=0.50)
+
+# --- chimney and roof details ----------------------------------------------
+chimney = cyl(0.19, 0.75, segs=12) | align_z0(2.10) | move(1.35, 1.95, 0) | flat() | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+chimney_collar = cyl(0.25, 0.12, segs=12) | align_z0(2.72) | move(1.35, 1.95, 0) | flat() | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+chimney_cap = cone(0.19, 0.27, 0.16, segs=12) | align_z0(2.84) | move(1.35, 1.95, 0) | flat() | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+
+# --- front weapon rack ------------------------------------------------------
+rack_beam = box(0.95, 0.08, 0.10) | align_z0(1.75) | move(-2.00, -1.23, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+_axe = box(0.07, 0.07, 1.05)
+axe1 = _axe | align_z0(1.28) | move(-2.30, -1.26, 0) | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+axe2 = _axe | align_z0(1.28) | move(-2.12, -1.26, 0) | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+_axe_head = box(0.24, 0.08, 0.16)
+axe1_head = _axe_head | align_z0(2.16) | move(-2.30, -1.26, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+axe2_head = _axe_head | align_z0(2.16) | move(-2.12, -1.26, 0) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+
+# --- connected game mesh ----------------------------------------------------
+solid = union([plinth, plinth_trim, main_hall, main_band, roof, roof_ridge, eave_front, eave_l, eave_r, porch, porch_roof, porch_beam, step, door, door_seam, door_band_low, door_band_high, door_frame_l, door_frame_r, door_frame_top, win_l, win_r, swin_l, swin_r, lamp_l, lamp_r, sign_bezel, sign_face, banner_l, banner_r, chimney, chimney_collar, chimney_cap, rack_beam, axe1, axe2, axe1_head, axe2_head])

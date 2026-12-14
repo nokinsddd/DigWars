@@ -11,6 +11,9 @@ namespace PvpRts.Core.Sim
         SteamLance = 5,
         SteamTank = 6,
         Shieldbearer = 7,
-        SteamBorer = 8
+        SteamBorer = 8,
+        SteamRepeater = 9,
+        RivetCannon = 10,
+        TunnelScout = 11
     }
 }

@@ -2,7 +2,7 @@
 # 4.0 x 4.0 x 3.5 m envelope, base pivot, front = -Y (sculta Z-up)
 
 # --- foundation -------------------------------------------------------------
-plinth = box(3.8, 3.8, 0.34) | bevel(all, 0.07, 2) | align_z0(0) | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+plinth = box(3.8, 3.8, 0.34) | bevel(all, 0.07, 2) | align_z0(0) | mat("M_GunSteel", color=(0.290, 0.322, 0.345), metallic=0.85, roughness=0.40)
 trim = box(3.5, 3.5, 0.14) | bevel(all, 0.035, 2) | align_z0(0.34) | mat("M_GunSteel", color=(0.290, 0.322, 0.345), metallic=0.85, roughness=0.40)
 
 # --- main vat ---------------------------------------------------------------
@@ -22,7 +22,7 @@ porthole_bezel = cyl(0.38, 0.24, segs=16) | rot(90, 0, 0) | move(0.58, -0.94, 1.
 porthole_glass = cyl(0.26, 0.08, segs=16) | rot(90, 0, 0) | move(0.58, -1.06, 1.28) | flat() | mat("M_AmberGlow", color=(1.000, 0.702, 0.278), metallic=0.0, roughness=0.30, emissive=(1.000, 0.550, 0.120), alpha=1.0)
 _pv1 = box(0.56, 0.06, 0.07) | move(0.58, -1.11, 1.28)
 _pv2 = box(0.07, 0.06, 0.56) | move(0.58, -1.11, 1.28)
-porthole_bars = union([_pv1, _pv2]) | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
+porthole_bars = union([_pv1, _pv2]) | mat("M_GunSteel", color=(0.290, 0.322, 0.345), metallic=0.85, roughness=0.40)
 
 # --- input hopper (front-left) ----------------------------------------------
 hopper = cone(0.42, 1.05, 1.15, segs=4) | rot(0, 0, 45) | align_z0(1.57) | move(-0.80, -1.14, 0) | flat() | mat("M_RustPlate", color=(0.541, 0.294, 0.165), metallic=0.35, roughness=0.75)
@@ -31,8 +31,8 @@ _hrim2 = box(1.66, 0.13, 0.13) | move(-0.80, -0.42, 2.70)
 _hrim3 = box(0.13, 1.57, 0.13) | move(-1.52, -1.14, 2.70)
 _hrim4 = box(0.13, 1.57, 0.13) | move(-0.08, -1.14, 2.70)
 hopper_rim = union([_hrim1, _hrim2, _hrim3, _hrim4]) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
-hopper_chute = box(0.62, 0.90, 0.55) | bevel(all, 0.04, 1) | move(-0.52, -0.70, 1.35) | mat("M_CastIron", color=(0.130, 0.125, 0.115), metallic=0.6, roughness=0.65)
-ore_pile = icosphere(0.46, subdiv=1) | scale(1, 1, 0.5) | move(-0.80, -1.14, 2.76) | flat() | mat("M_Graphite", color=(0.169, 0.165, 0.153), metallic=0.2, roughness=0.80)
+hopper_chute = box(0.62, 0.90, 0.55) | bevel(all, 0.04, 1) | move(-0.52, -0.70, 1.35) | mat("M_GunSteel", color=(0.290, 0.322, 0.345), metallic=0.85, roughness=0.40)
+ore_pile = icosphere(0.46, subdiv=1) | scale(1, 1, 0.5) | move(-0.80, -1.14, 2.76) | flat() | mat("M_GunSteel", color=(0.290, 0.322, 0.345), metallic=0.85, roughness=0.40)
 ore_nugget_1 = icosphere(0.15, subdiv=0) | move(-0.96, -1.04, 2.90) | flat() | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
 ore_nugget_2 = icosphere(0.14, subdiv=0) | move(-0.66, -1.26, 2.86) | flat() | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
 
@@ -50,9 +50,12 @@ pipe_collar = torus(0.19, 0.055, segs=16, rings=8) | move(0, 0.28, 2.53) | mat("
 # --- outlet nozzle (right) + red valve wheel (left) -------------------------
 outlet_pipe = cyl(0.15, 0.46, segs=12) | rot(90, 0, 0) | move(1.22, 1.70, 0.85) | flat() | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
 outlet_flange = cyl(0.24, 0.10, segs=16) | rot(90, 0, 0) | move(1.22, 1.88, 0.85) | flat() | mat("M_GunSteel", color=(0.290, 0.322, 0.345), metallic=0.85, roughness=0.40)
-valve_wheel = torus(0.20, 0.055, segs=16, rings=8) | rot(0, 90, 0) | move(-1.44, 0.08, 1.25) | mat("M_SignalRed", color=(0.753, 0.224, 0.169), metallic=0.10, roughness=0.50)
+valve_wheel = torus(0.20, 0.055, segs=16, rings=8) | rot(0, 90, 0) | move(-1.44, 0.08, 1.25) | mat("M_TeamAccent", color=(0.706, 0.267, 0.165), metallic=0.10, roughness=0.50)
 valve_hub = cyl(0.10, 0.18, segs=12) | rot(0, 90, 0) | move(-1.42, 0.08, 1.25) | flat() | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
 
 # --- team accent ------------------------------------------------------------
 team_plate = box(1.35, 0.08, 0.24) | bevel(all, 0.03, 1) | move(0.75, -1.91, 0.17) | mat("M_TeamAccent", color=(0.706, 0.267, 0.165), metallic=0.10, roughness=0.50)
 team_emblem = box(0.20, 0.06, 0.20) | rot(0, 45, 0) | move(0.75, -1.965, 0.17) | mat("M_Brass", color=(0.690, 0.553, 0.341), metallic=0.90, roughness=0.32)
+
+# --- connected game mesh (single watertight shell, 5 shared materials) ---
+solid = union([plinth, trim, vat_skirt, vat, vat_band_low, vat_band_high, vat_dome, dome_ring, top_port_bezel, top_port_glow, porthole_bezel, porthole_glass, porthole_bars, hopper, hopper_rim, hopper_chute, ore_pile, ore_nugget_1, ore_nugget_2, settler, settler_band, settler_top, settler_gauge_frame, settler_gauge_glow, transfer_pipe, pipe_collar, outlet_pipe, outlet_flange, valve_wheel, valve_hub, team_plate, team_emblem])

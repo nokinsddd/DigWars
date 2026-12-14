@@ -182,6 +182,12 @@ namespace PvpRts.Game.Terrain
 
                     var instance = new Material(source);
                     instance.name = source.name + " (Instance)";
+                    if (instance.HasProperty("_EmissionMap")
+                        && instance.GetTexture("_EmissionMap") != null)
+                    {
+                        instance.EnableKeyword("_EMISSION");
+                    }
+
                     if (source.name == "M_TeamAccent")
                     {
                         Color teamColor = TerrainPreviewPalette.GetSpawnColor(ownerPlayer);

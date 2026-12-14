@@ -82,7 +82,8 @@ namespace PvpRts.Core.Sim
             else if (type == UnitType.DrillingMachine
                 || type == UnitType.SteamWalker
                 || type == UnitType.SteamTank
-                || type == UnitType.SteamBorer)
+                || type == UnitType.SteamBorer
+                || type == UnitType.RivetCannon)
             {
                 multiplier += _vehicleSpeedBonus[player];
             }
@@ -100,14 +101,18 @@ namespace PvpRts.Core.Sim
         {
             ValidatePlayer(player);
             float reduction = 0f;
-            if (type == UnitType.Infantry || type == UnitType.Shieldbearer)
+            if (type == UnitType.Infantry
+                || type == UnitType.Shieldbearer
+                || type == UnitType.SteamRepeater
+                || type == UnitType.TunnelScout)
             {
                 reduction = _infantryDamageReduction[player];
             }
             else if (type == UnitType.DrillingMachine
                 || type == UnitType.SteamWalker
                 || type == UnitType.SteamTank
-                || type == UnitType.SteamBorer)
+                || type == UnitType.SteamBorer
+                || type == UnitType.RivetCannon)
             {
                 reduction = _vehicleDamageReduction[player];
             }
