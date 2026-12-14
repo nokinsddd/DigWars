@@ -8,6 +8,9 @@ namespace PvpRts.Core.Sim
     /// Бой: подход к цели, автоматическая атака в радиусе, урон, смерть и победа.
     public sealed class CombatSystem : ISimSystem
     {
+        private const int MaxAutoAcquireRange = 6;
+        private const float AutoAttackRetrySeconds = 1f;
+
         private readonly TerrainGrid _grid;
         private readonly TerrainPathfinder _pathfinder;
         private readonly UnitDefinitionCatalog _units;
@@ -72,10 +75,20 @@ namespace PvpRts.Core.Sim
                     continue;
                 }
 
-                if (unit.AttackCooldown > 0f)
+                if (unit.AttackCooldown > 0f || unit.AutoAttackRetry > 0f)
                 {
                     ref UnitState cooling = ref world.GetUnitRef(unit.Id);
-                    cooling.AttackCooldown -= SimulationTime.TickSeconds;
+                    if (cooling.AttackCooldown > 0f)
+                    {
+                        cooling.AttackCooldown -= SimulationTime.TickSeconds;
+                    }
+
+                    if (cooling.AutoAttackRetry > 0f)
+                    {
+                        cooling.AutoAttackRetry = Math.Max(
+                            0f,
+                            cooling.AutoAttackRetry - SimulationTime.TickSeconds);
+                    }
                 }
             }
 
@@ -387,6 +400,16 @@ namespace PvpRts.Core.Sim
             UnitState unit,
             UnitDefinition definition)
         {
+            if (unit.AutoAttackRetry > 0f)
+            {
+                if (unit.Activity == UnitActivity.Attacking)
+                {
+                    ResetCombatActivity(world, unit.Id);
+                }
+
+                return;
+            }
+
             int attackRange = world.Modifiers.GetAttackRange(
                 unit.OwnerPlayer,
                 definition.AttackRangeCells);
@@ -396,11 +419,40 @@ namespace PvpRts.Core.Sim
                     attackRange,
                     out EntityId target))
             {
-                if (unit.Activity == UnitActivity.Attacking)
+                int sightRange = (int)Math.Ceiling(
+                    definition.SightRadiusCells
+                    + world.Modifiers.GetSightRadiusBonus(unit.OwnerPlayer));
+                int acquireRange = Math.Max(
+                    attackRange + 1,
+                    Math.Min(MaxAutoAcquireRange, sightRange));
+                if (!TryFindNearestEnemyInRange(
+                        world,
+                        unit,
+                        acquireRange,
+                        out EntityId acquireTarget)
+                    || !TryGetTargetInfo(
+                        world,
+                        acquireTarget,
+                        out TargetInfo acquireInfo))
                 {
-                    ResetCombatActivity(world, unit.Id);
+                    if (unit.Activity == UnitActivity.Attacking)
+                    {
+                        ResetCombatActivity(world, unit.Id);
+                    }
+
+                    return;
                 }
 
+                ref UnitState attackerRef = ref world.GetUnitRef(unit.Id);
+                attackerRef.Order = new UnitOrder(
+                    UnitOrderType.Attack,
+                    acquireInfo.CellX,
+                    acquireInfo.CellY,
+                    default,
+                    acquireTarget);
+                attackerRef.Activity = UnitActivity.Idle;
+                attackerRef.TargetCellX = acquireInfo.CellX;
+                attackerRef.TargetCellY = acquireInfo.CellY;
                 return;
             }
 
@@ -663,6 +715,7 @@ namespace PvpRts.Core.Sim
             unit.TargetCellY = 0;
             unit.MoveProgress = 0f;
             unit.AttackCooldown = 0f;
+            unit.AutoAttackRetry = AutoAttackRetrySeconds;
             _paths.Clear(id);
             UnitPathHelper.UpdateWorldPosition(ref unit, _grid, _paths.ReadOnlyPath(id));
         }

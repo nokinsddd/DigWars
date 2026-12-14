@@ -157,6 +157,57 @@ namespace PvpRts.Tests.EditMode.Sim
             Assert.IsTrue(world.IsAlive(attacker));
         }
         [Test]
+        public void IdleInfantry_AutoChasesEnemyWithinSight()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 16);
+            var catalog = SimTestData.CombatCatalog();
+            EntityId attacker = world.CreateUnit(
+                SimTestData.InfantryState(cellX: 2, cellY: 2));
+            EntityId target = world.CreateUnit(
+                SimTestData.WorkerState(ownerPlayer: 1, cellX: 5, cellY: 2));
+            var system = new CombatSystem(
+                grid,
+                new TerrainPathfinder(grid),
+                catalog);
+
+            for (int i = 0; i < 400; i++)
+            {
+                system.Tick(world);
+            }
+
+            Assert.IsFalse(world.IsAlive(target));
+            Assert.IsTrue(world.IsAlive(attacker));
+            Assert.Greater(world.GetUnitRef(attacker).CellX, 2);
+        }
+
+        [Test]
+        public void IdleInfantry_DoesNotChaseEnemyOutsideSight()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 16);
+            var catalog = SimTestData.CombatCatalog();
+            EntityId attacker = world.CreateUnit(
+                SimTestData.InfantryState(cellX: 2, cellY: 2));
+            EntityId target = world.CreateUnit(
+                SimTestData.WorkerState(ownerPlayer: 1, cellX: 12, cellY: 2));
+            var system = new CombatSystem(
+                grid,
+                new TerrainPathfinder(grid),
+                catalog);
+
+            for (int i = 0; i < 40; i++)
+            {
+                system.Tick(world);
+            }
+
+            Assert.IsTrue(world.IsAlive(target));
+            Assert.AreEqual(2, world.GetUnitRef(attacker).CellX);
+            Assert.AreEqual(2, world.GetUnitRef(attacker).CellY);
+            Assert.IsFalse(world.GetUnitRef(attacker).Order.HasOrder);
+        }
+
+        [Test]
         public void Attack_DamageModifier_AppliesToDamage()
         {
             var grid = new TerrainGrid(16, 16, 4f, 8);

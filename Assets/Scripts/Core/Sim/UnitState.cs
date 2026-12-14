@@ -31,6 +31,7 @@ namespace PvpRts.Core.Sim
         public float MoveSegmentLengthCells;
         public float DigProgress;
         public float AttackCooldown;
+        public float AutoAttackRetry;
         public float WorldX;
         public float WorldZ;
         public bool IsTunneling;

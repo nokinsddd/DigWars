@@ -41,6 +41,7 @@ namespace PvpRts.Core.Sim
                 unitRef.AssignedDigOrder = UnitOrder.None;
                 unitRef.DigTargetType = TerrainCellType.Empty;
                 unitRef.IsHauling = false;
+                unitRef.AutoAttackRetry = 0f;
                 return;
             }
 
@@ -69,6 +70,7 @@ namespace PvpRts.Core.Sim
                 ? order
                 : UnitOrder.None;
             unitRef.DigTargetType = TerrainCellType.Empty;
+            unitRef.AutoAttackRetry = 0f;
             unitRef.Order = order;
         }
 
