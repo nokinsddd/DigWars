@@ -111,6 +111,33 @@ namespace PvpRts.Core.Tech
             }
         }
 
+        /// Мгновенно открывает технологию и применяет её эффекты (dev-инструмент).
+        /// Не требует Science Center, стоимости и предварительных технологий.
+        public bool UnlockInstantly(World world, int player, int techIndex)
+        {
+            if (world == null)
+            {
+                throw new ArgumentNullException(nameof(world));
+            }
+
+            ValidatePlayer(player);
+            if ((uint)techIndex >= (uint)_techs.Count
+                || IsResearched(player, techIndex))
+            {
+                return false;
+            }
+
+            _researched[player * _techs.Count + techIndex] = true;
+            if (_currentTech[player] == techIndex)
+            {
+                _currentTech[player] = -1;
+                _progress[player] = 0f;
+            }
+
+            ApplyEffects(world, player, _techs.Get(techIndex));
+            return true;
+        }
+
         public bool CanStartResearch(World world, int player, int techIndex)
         {
             ValidatePlayer(player);

@@ -160,6 +160,7 @@ namespace PvpRts.Game.Terrain
         private EntityView _primaryView;
         private int _activeOwnerPlayer;
         private bool _initialized;
+        private SimulationDevConsole _devConsole;
 
         public World World
         {
@@ -216,6 +217,19 @@ namespace PvpRts.Game.Terrain
         public bool HasAi
         {
             get { return _aiSystem != null; }
+        }
+
+        public SimulationDevConsole DevConsole
+        {
+            get
+            {
+                if (_devConsole == null)
+                {
+                    _devConsole = new SimulationDevConsole(this);
+                }
+
+                return _devConsole;
+            }
         }
 
         public void StartMatch()
@@ -3171,6 +3185,7 @@ namespace PvpRts.Game.Terrain
             }
 
             _bootstrap.Initialize();
+            Time.timeScale = 1f;
 
             if (_workerDefinition == null
                 || _infantryDefinition == null
@@ -3667,6 +3682,663 @@ namespace PvpRts.Game.Terrain
                         $"Spawned unit {id.Index} (P{spawn.PlayerIndex + 1}) at ({cellX}, {cellY})");
                 }
             }
+        }
+
+        internal bool DevIsReady
+        {
+            get
+            {
+                return _initialized
+                    && _bootstrap != null
+                    && World != null
+                    && Grid != null
+                    && _catalog != null
+                    && _buildingCatalog != null;
+            }
+        }
+
+        internal UnitDefinitionCatalog DevUnitCatalog
+        {
+            get { return _catalog; }
+        }
+
+        internal BuildingDefinitionCatalog DevBuildingCatalog
+        {
+            get { return _buildingCatalog; }
+        }
+
+        internal int DevPlayerCount
+        {
+            get { return _map != null && _map.Spawns != null ? _map.Spawns.Count : 0; }
+        }
+
+        internal bool DevIsPaused
+        {
+            get { return _bootstrap != null && _bootstrap.IsPaused; }
+        }
+
+        internal int DevGetOpponentPlayer(int player)
+        {
+            if (_map != null && _map.Spawns != null)
+            {
+                for (int i = 0; i < _map.Spawns.Count; i++)
+                {
+                    if (_map.Spawns[i].PlayerIndex != player)
+                    {
+                        return _map.Spawns[i].PlayerIndex;
+                    }
+                }
+            }
+
+            return player == 0 ? 1 : 0;
+        }
+
+        internal bool DevTryGetPlayerAnchorCell(
+            int player,
+            out int cellX,
+            out int cellY)
+        {
+            cellX = 0;
+            cellY = 0;
+            if (!DevIsReady)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < World.BuildingCount; i++)
+            {
+                BuildingState building = World.GetBuildingAt(i);
+                if (building.IsAlive
+                    && building.OwnerPlayer == player
+                    && building.Type == BuildingType.MainBase)
+                {
+                    cellX = building.CellX;
+                    cellY = building.CellY;
+                    return true;
+                }
+            }
+
+            if (_map.Spawns != null)
+            {
+                for (int i = 0; i < _map.Spawns.Count; i++)
+                {
+                    if (_map.Spawns[i].PlayerIndex == player)
+                    {
+                        cellX = _map.Spawns[i].CellX;
+                        cellY = _map.Spawns[i].CellY;
+                        return true;
+                    }
+                }
+            }
+
+            cellX = Grid.Width / 2;
+            cellY = Grid.Height / 2;
+            return true;
+        }
+
+        internal bool DevTrySpawnUnit(
+            string unitId,
+            int player,
+            int preferredX,
+            int preferredY,
+            int maxRadius,
+            out EntityId unitEntity,
+            out int cellX,
+            out int cellY)
+        {
+            unitEntity = EntityId.Invalid;
+            cellX = preferredX;
+            cellY = preferredY;
+            if (!DevIsReady || _factory == null || World.Occupancy == null)
+            {
+                return false;
+            }
+
+            int definitionIndex = _catalog.IndexOf(unitId);
+            if (definitionIndex < 0)
+            {
+                return false;
+            }
+
+            UnitDefinition definition = _catalog.Get(definitionIndex);
+            if (!World.Occupancy.FindNearestFreeCell(
+                    definition,
+                    preferredX,
+                    preferredY,
+                    maxRadius,
+                    out cellX,
+                    out cellY))
+            {
+                return false;
+            }
+
+            unitEntity = _factory.CreateUnit(
+                World,
+                definition.Id,
+                player,
+                cellX,
+                cellY);
+            ref UnitState unit = ref World.GetUnitRef(unitEntity);
+            unit.WorldX = Grid.CellToWorldX(cellX, cellY);
+            unit.WorldZ = Grid.CellToWorldZ(cellX, cellY);
+            World.Occupancy.Register(definition, cellX, cellY);
+            return true;
+        }
+
+        internal bool DevIsFootprintFree(
+            BuildingDefinition definition,
+            int originX,
+            int originY)
+        {
+            if (!DevIsReady || definition == null)
+            {
+                return false;
+            }
+
+            int footprintCount = BuildingFootprint.GetCellCount(definition);
+            for (int i = 0; i < footprintCount; i++)
+            {
+                BuildingFootprint.GetCell(
+                    definition,
+                    originX,
+                    originY,
+                    i,
+                    out int footprintX,
+                    out int footprintY);
+                if (!Grid.IsWalkable(footprintX, footprintY)
+                    || HasBuildingAtCell(footprintX, footprintY)
+                    || HasUnitAtCell(footprintX, footprintY)
+                    || (World.Pipes != null
+                        && World.Pipes.HasAnyPipe(footprintX, footprintY)))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        internal bool DevTryFindBuildingCell(
+            BuildingDefinition definition,
+            int preferredX,
+            int preferredY,
+            int maxRadius,
+            out int cellX,
+            out int cellY)
+        {
+            cellX = preferredX;
+            cellY = preferredY;
+            if (!DevIsReady || definition == null)
+            {
+                return false;
+            }
+
+            if (Grid.InBounds(preferredX, preferredY)
+                && DevIsFootprintFree(definition, preferredX, preferredY))
+            {
+                return true;
+            }
+
+            for (int radius = 1; radius <= maxRadius; radius++)
+            {
+                for (int dy = -radius; dy <= radius; dy++)
+                {
+                    for (int dx = -radius; dx <= radius; dx++)
+                    {
+                        if (TerrainHex.Distance(0, 0, dx, dy) != radius)
+                        {
+                            continue;
+                        }
+
+                        int candidateX = preferredX + dx;
+                        int candidateY = preferredY + dy;
+                        if (Grid.InBounds(candidateX, candidateY)
+                            && DevIsFootprintFree(
+                                definition,
+                                candidateX,
+                                candidateY))
+                        {
+                            cellX = candidateX;
+                            cellY = candidateY;
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        internal EntityId DevCreateBuilding(
+            string buildingId,
+            int player,
+            int cellX,
+            int cellY)
+        {
+            if (!DevIsReady || _buildingFactory == null)
+            {
+                return EntityId.Invalid;
+            }
+
+            int definitionIndex = _buildingCatalog.IndexOf(buildingId);
+            if (definitionIndex < 0)
+            {
+                return EntityId.Invalid;
+            }
+
+            BuildingDefinition definition = _buildingCatalog.Get(definitionIndex);
+            if (!DevIsFootprintFree(definition, cellX, cellY))
+            {
+                return EntityId.Invalid;
+            }
+
+            EntityId id = _buildingFactory.CreateBuilding(
+                World,
+                definition.Id,
+                player,
+                cellX,
+                cellY,
+                isConstructed: true);
+            ref BuildingState building = ref World.GetBuildingRef(id);
+            building.IsConstructed = true;
+            building.ConstructionProgress = 1f;
+            building.IsPowered = true;
+            RebuildDevSpatialState();
+            if (!_buildingViewById.ContainsKey(id))
+            {
+                AddBuildingView(id, definition.Type, player, cellX, cellY);
+            }
+
+            return id;
+        }
+
+        internal int DevCompleteBuildings(int player)
+        {
+            if (!DevIsReady)
+            {
+                return 0;
+            }
+
+            int completed = 0;
+            for (int i = 0; i < World.BuildingCount; i++)
+            {
+                BuildingState snapshot = World.GetBuildingAt(i);
+                if (!snapshot.IsAlive
+                    || snapshot.OwnerPlayer != player
+                    || snapshot.IsConstructed)
+                {
+                    continue;
+                }
+
+                ref BuildingState building = ref World.GetBuildingRef(snapshot.Id);
+                building.IsConstructed = true;
+                building.ConstructionProgress = 1f;
+                completed++;
+            }
+
+            return completed;
+        }
+
+        internal void RebuildDevSpatialState()
+        {
+            if (World == null)
+            {
+                return;
+            }
+
+            if (World.Occupancy != null && _catalog != null && _buildingCatalog != null)
+            {
+                World.Occupancy.Rebuild(World, _catalog, _buildingCatalog);
+            }
+
+            if (World.Pipes != null && _buildingCatalog != null)
+            {
+                World.Pipes.Rebuild(World, _buildingCatalog);
+            }
+        }
+
+        internal int DevRevealAll(int player)
+        {
+            if (!DevIsReady || _fog == null)
+            {
+                return 0;
+            }
+
+            return _fog.RevealAll(player);
+        }
+
+        internal bool DevTogglePause()
+        {
+            if (_bootstrap == null)
+            {
+                return false;
+            }
+
+            _bootstrap.SetPaused(!_bootstrap.IsPaused);
+            return _bootstrap.IsPaused;
+        }
+
+        internal int DevStepTicks(int ticks)
+        {
+            if (_bootstrap == null || _bootstrap.Pipeline == null)
+            {
+                return 0;
+            }
+
+            int count = Mathf.Clamp(ticks, 1, 2000);
+            for (int i = 0; i < count; i++)
+            {
+                _bootstrap.Pipeline.Tick();
+            }
+
+            return count;
+        }
+
+        internal bool DevTryFocusCell(int cellX, int cellY)
+        {
+            if (_camera == null || Grid == null || !Grid.InBounds(cellX, cellY))
+            {
+                return false;
+            }
+
+            Transform cameraTransform = _camera.transform;
+            Vector3 forward = cameraTransform.forward;
+            if (forward.y >= -0.0001f)
+            {
+                return false;
+            }
+
+            float groundDistance = cameraTransform.position.y / -forward.y;
+            Vector3 focus = cameraTransform.position + forward * groundDistance;
+            Vector3 offset = cameraTransform.position - focus;
+            Vector3 target = new Vector3(
+                Grid.CellToWorldX(cellX, cellY),
+                0f,
+                Grid.CellToWorldZ(cellX, cellY));
+            cameraTransform.position = target + offset;
+            return true;
+        }
+
+        internal bool DevSetCameraSize(float size)
+        {
+            if (_camera == null || !_camera.orthographic)
+            {
+                return false;
+            }
+
+            _camera.orthographicSize = Mathf.Clamp(size, 15f, 1200f);
+            return true;
+        }
+
+        internal float DevGetCameraSize()
+        {
+            return _camera != null && _camera.orthographic
+                ? _camera.orthographicSize
+                : 0f;
+        }
+
+        internal bool DevEndMatch(int winnerPlayer)
+        {
+            if (!DevIsReady || World.IsMatchOver)
+            {
+                return false;
+            }
+
+            if (winnerPlayer < 0 || winnerPlayer >= DevPlayerCount)
+            {
+                return false;
+            }
+
+            World.EndMatch(winnerPlayer);
+            World.Events.Publish(SimEvent.MatchEnded(winnerPlayer));
+            return true;
+        }
+
+        internal void DevDamageSelected(
+            float amount,
+            out int hits,
+            out int destroyed,
+            out bool matchEnded)
+        {
+            hits = 0;
+            destroyed = 0;
+            matchEnded = false;
+            if (!DevIsReady || amount <= 0f || _selectedViews.Count == 0)
+            {
+                return;
+            }
+
+            var ids = new List<EntityId>(_selectedViews.Count);
+            for (int i = 0; i < _selectedViews.Count; i++)
+            {
+                EntityView view = _selectedViews[i];
+                if (view != null && !ids.Contains(view.Id))
+                {
+                    ids.Add(view.Id);
+                }
+            }
+
+            for (int i = 0; i < ids.Count; i++)
+            {
+                EntityId id = ids[i];
+                if (World.TryGetUnit(id, out UnitState unit) && unit.IsAlive)
+                {
+                    ref UnitState target = ref World.GetUnitRef(id);
+                    target.Health = Mathf.Max(0f, target.Health - amount);
+                    World.Events.Publish(
+                        SimEvent.UnitDamaged(id, Mathf.Max(1, Mathf.RoundToInt(amount))));
+                    hits++;
+                    if (target.Health <= 0f)
+                    {
+                        int owner = target.OwnerPlayer;
+                        int cellX = target.CellX;
+                        int cellY = target.CellY;
+                        World.DestroyEntity(id);
+                        World.Events.Publish(
+                            SimEvent.UnitDied(id, owner, cellX, cellY));
+                        destroyed++;
+                    }
+                }
+                else if (World.TryGetBuilding(id, out BuildingState building)
+                    && building.IsAlive)
+                {
+                    ref BuildingState target = ref World.GetBuildingRef(id);
+                    target.Health = Mathf.Max(0f, target.Health - amount);
+                    World.Events.Publish(
+                        SimEvent.BuildingDamaged(id, Mathf.Max(1, Mathf.RoundToInt(amount))));
+                    hits++;
+                    if (target.Health <= 0f)
+                    {
+                        int winner = building.OwnerPlayer == _activeOwnerPlayer
+                            ? DevGetOpponentPlayer(_activeOwnerPlayer)
+                            : _activeOwnerPlayer;
+                        bool wasBase = building.Type == BuildingType.MainBase;
+                        if (DevDestroyBuildingInternal(id, winner))
+                        {
+                            destroyed++;
+                            matchEnded |= wasBase && World.IsMatchOver;
+                        }
+                    }
+                }
+            }
+
+            RebuildDevSpatialState();
+        }
+
+        internal void DevKillSelected(
+            out int units,
+            out int buildings,
+            out bool matchEnded)
+        {
+            units = 0;
+            buildings = 0;
+            matchEnded = false;
+            if (!DevIsReady || _selectedViews.Count == 0)
+            {
+                return;
+            }
+
+            var ids = new List<EntityId>(_selectedViews.Count);
+            for (int i = 0; i < _selectedViews.Count; i++)
+            {
+                EntityView view = _selectedViews[i];
+                if (view != null && !ids.Contains(view.Id))
+                {
+                    ids.Add(view.Id);
+                }
+            }
+
+            for (int i = 0; i < ids.Count; i++)
+            {
+                EntityId id = ids[i];
+                if (DevKillUnitInternal(id))
+                {
+                    units++;
+                }
+                else if (World.TryGetBuilding(id, out BuildingState building)
+                    && building.IsAlive)
+                {
+                    int winner = building.OwnerPlayer == _activeOwnerPlayer
+                        ? DevGetOpponentPlayer(_activeOwnerPlayer)
+                        : _activeOwnerPlayer;
+                    bool wasBase = building.Type == BuildingType.MainBase;
+                    if (DevDestroyBuildingInternal(id, winner))
+                    {
+                        buildings++;
+                        matchEnded |= wasBase && World.IsMatchOver;
+                    }
+                }
+            }
+
+            RebuildDevSpatialState();
+        }
+
+        internal void DevKillEnemies(
+            out int units,
+            out int buildings,
+            out bool matchEnded)
+        {
+            units = 0;
+            buildings = 0;
+            matchEnded = false;
+            if (!DevIsReady)
+            {
+                return;
+            }
+
+            var unitIds = new List<EntityId>();
+            var buildingIds = new List<EntityId>();
+            for (int i = 0; i < World.UnitCount; i++)
+            {
+                UnitState unit = World.GetUnitAt(i);
+                if (unit.IsAlive && unit.OwnerPlayer != _activeOwnerPlayer)
+                {
+                    unitIds.Add(unit.Id);
+                }
+            }
+
+            for (int i = 0; i < World.BuildingCount; i++)
+            {
+                BuildingState building = World.GetBuildingAt(i);
+                if (building.IsAlive && building.OwnerPlayer != _activeOwnerPlayer)
+                {
+                    buildingIds.Add(building.Id);
+                }
+            }
+
+            for (int i = 0; i < unitIds.Count; i++)
+            {
+                if (DevKillUnitInternal(unitIds[i]))
+                {
+                    units++;
+                }
+            }
+
+            for (int i = 0; i < buildingIds.Count; i++)
+            {
+                bool wasBase = World.TryGetBuilding(
+                        buildingIds[i],
+                        out BuildingState building)
+                    && building.Type == BuildingType.MainBase;
+                if (DevDestroyBuildingInternal(buildingIds[i], _activeOwnerPlayer))
+                {
+                    buildings++;
+                    matchEnded |= wasBase && World.IsMatchOver;
+                }
+            }
+
+            RebuildDevSpatialState();
+        }
+
+        internal int DevKillAllUnits()
+        {
+            if (!DevIsReady)
+            {
+                return 0;
+            }
+
+            var unitIds = new List<EntityId>();
+            for (int i = 0; i < World.UnitCount; i++)
+            {
+                UnitState unit = World.GetUnitAt(i);
+                if (unit.IsAlive)
+                {
+                    unitIds.Add(unit.Id);
+                }
+            }
+
+            int killed = 0;
+            for (int i = 0; i < unitIds.Count; i++)
+            {
+                if (DevKillUnitInternal(unitIds[i]))
+                {
+                    killed++;
+                }
+            }
+
+            if (killed > 0)
+            {
+                RebuildDevSpatialState();
+            }
+
+            return killed;
+        }
+
+        private bool DevKillUnitInternal(EntityId id)
+        {
+            if (!World.TryGetUnit(id, out UnitState unit) || !unit.IsAlive)
+            {
+                return false;
+            }
+
+            int owner = unit.OwnerPlayer;
+            int cellX = unit.CellX;
+            int cellY = unit.CellY;
+            World.DestroyEntity(id);
+            World.Events.Publish(SimEvent.UnitDied(id, owner, cellX, cellY));
+            return true;
+        }
+
+        private bool DevDestroyBuildingInternal(EntityId id, int winnerOnBase)
+        {
+            if (!World.TryGetBuilding(id, out BuildingState building)
+                || !building.IsAlive)
+            {
+                return false;
+            }
+
+            BuildingType type = building.Type;
+            int cellX = building.CellX;
+            int cellY = building.CellY;
+            World.DestroyEntity(id);
+            World.Events.Publish(
+                SimEvent.BuildingDestroyed(id, type, cellX, cellY));
+            if (type == BuildingType.MainBase && !World.IsMatchOver)
+            {
+                DevEndMatch(winnerOnBase);
+            }
+
+            return true;
         }
 
         private void CreateTeamMaterials()

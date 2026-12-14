@@ -46,6 +46,22 @@ namespace PvpRts.Game.Terrain
         private Vector2 _selectionEndScreen;
         private bool _draggingMap;
         private Vector3 _dragGroundPoint;
+        private float _backspaceRepeatTimer;
+
+        private static readonly Key[] ConsoleTextKeys =
+        {
+            Key.A, Key.B, Key.C, Key.D, Key.E, Key.F, Key.G, Key.H, Key.I,
+            Key.J, Key.K, Key.L, Key.M, Key.N, Key.O, Key.P, Key.Q, Key.R,
+            Key.S, Key.T, Key.U, Key.V, Key.W, Key.X, Key.Y, Key.Z,
+            Key.Digit0, Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4,
+            Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9,
+            Key.Space, Key.Minus, Key.Equals, Key.LeftBracket, Key.RightBracket,
+            Key.Backslash, Key.Semicolon, Key.Quote, Key.Comma, Key.Period,
+            Key.Slash, Key.Numpad0, Key.Numpad1, Key.Numpad2, Key.Numpad3,
+            Key.Numpad4, Key.Numpad5, Key.Numpad6, Key.Numpad7, Key.Numpad8,
+            Key.Numpad9, Key.NumpadDivide, Key.NumpadMultiply, Key.NumpadMinus,
+            Key.NumpadPlus, Key.NumpadPeriod
+        };
 
         public bool IsDigMode
         {
@@ -286,6 +302,30 @@ namespace PvpRts.Game.Terrain
             }
 
             _pointerOverUi = SimulationHud.IsPointerOverUi(mouse.position.ReadValue());
+            if (keyboard.backquoteKey.wasPressedThisFrame)
+            {
+                if (_controller.DevConsole.IsOpen)
+                {
+                    _controller.DevConsole.Close();
+                }
+                else
+                {
+                    ExitModes();
+                    _controller.DevConsole.Open();
+                }
+            }
+
+            if (_controller.DevConsole.IsOpen)
+            {
+                if (_pointerOverUi && mouse.leftButton.wasPressedThisFrame)
+                {
+                    SimulationHud.TryHandleUiClick(mouse.position.ReadValue());
+                }
+
+                HandleDevConsoleInput(keyboard, mouse);
+                return;
+            }
+
             UpdateCamera(keyboard, mouse);
             if (_pointerOverUi && mouse.leftButton.wasPressedThisFrame)
             {
@@ -566,6 +606,154 @@ namespace PvpRts.Game.Terrain
             if (mouse.rightButton.wasPressedThisFrame)
             {
                 HandleRightClick(mouse, keyboard);
+            }
+        }
+
+        private void HandleDevConsoleInput(Keyboard keyboard, Mouse mouse)
+        {
+            SimulationDevConsole console = _controller.DevConsole;
+            if (keyboard.escapeKey.wasPressedThisFrame)
+            {
+                console.Close();
+                _backspaceRepeatTimer = 0f;
+                return;
+            }
+
+            if (keyboard.enterKey.wasPressedThisFrame
+                || keyboard.numpadEnterKey.wasPressedThisFrame)
+            {
+                console.Submit();
+                _backspaceRepeatTimer = 0f;
+                return;
+            }
+
+            if (keyboard.upArrowKey.wasPressedThisFrame)
+            {
+                console.HistoryPrevious();
+            }
+
+            if (keyboard.downArrowKey.wasPressedThisFrame)
+            {
+                console.HistoryNext();
+            }
+
+            if (keyboard.pageUpKey.wasPressedThisFrame)
+            {
+                console.Scroll(SimulationDevConsole.VisibleLineCount - 1);
+            }
+
+            if (keyboard.pageDownKey.wasPressedThisFrame)
+            {
+                console.Scroll(-(SimulationDevConsole.VisibleLineCount - 1));
+            }
+
+            float scroll = mouse.scroll.ReadValue().y;
+            if (scroll > 0.01f)
+            {
+                console.Scroll(3);
+            }
+            else if (scroll < -0.01f)
+            {
+                console.Scroll(-3);
+            }
+
+            if (keyboard.backspaceKey.wasPressedThisFrame)
+            {
+                console.Backspace();
+                _backspaceRepeatTimer = 0.35f;
+            }
+            else if (keyboard.backspaceKey.isPressed)
+            {
+                _backspaceRepeatTimer -= Time.unscaledDeltaTime;
+                if (_backspaceRepeatTimer <= 0f)
+                {
+                    console.Backspace();
+                    _backspaceRepeatTimer = 0.04f;
+                }
+            }
+            else
+            {
+                _backspaceRepeatTimer = 0f;
+            }
+
+            bool shift = keyboard.leftShiftKey.isPressed
+                || keyboard.rightShiftKey.isPressed;
+            for (int i = 0; i < ConsoleTextKeys.Length; i++)
+            {
+                Key key = ConsoleTextKeys[i];
+                if (!keyboard[key].wasPressedThisFrame)
+                {
+                    continue;
+                }
+
+                char character = ToConsoleChar(key, shift);
+                if (character != '\0')
+                {
+                    console.InsertChar(character);
+                }
+            }
+        }
+
+        private static char ToConsoleChar(Key key, bool shift)
+        {
+            if (key >= Key.A && key <= Key.Z)
+            {
+                char letter = (char)('a' + (key - Key.A));
+                return shift ? char.ToUpperInvariant(letter) : letter;
+            }
+
+            if (key >= Key.Digit1 && key <= Key.Digit9)
+            {
+                int index = key - Key.Digit1;
+                const string shiftedDigits = "!@#$%^&*(";
+                return shift
+                    ? shiftedDigits[index]
+                    : (char)('1' + index);
+            }
+
+            if (key >= Key.Numpad0 && key <= Key.Numpad9)
+            {
+                return (char)('0' + (key - Key.Numpad0));
+            }
+
+            switch (key)
+            {
+                case Key.Digit0:
+                    return shift ? ')' : '0';
+                case Key.Space:
+                    return ' ';
+                case Key.Minus:
+                    return shift ? '_' : '-';
+                case Key.Equals:
+                    return shift ? '+' : '=';
+                case Key.LeftBracket:
+                    return shift ? '{' : '[';
+                case Key.RightBracket:
+                    return shift ? '}' : ']';
+                case Key.Backslash:
+                    return shift ? '|' : '\\';
+                case Key.Semicolon:
+                    return shift ? ':' : ';';
+                case Key.Quote:
+                    return shift ? '"' : '\'';
+                case Key.Comma:
+                    return shift ? '<' : ',';
+                case Key.Period:
+                    return shift ? '>' : '.';
+                case Key.Slash:
+                    return shift ? '?' : '/';
+                case Key.NumpadDivide:
+                    return '/';
+                case Key.NumpadMultiply:
+                    return '*';
+                case Key.NumpadMinus:
+                    return '-';
+                case Key.NumpadPlus:
+                    return '+';
+                case Key.NumpadPeriod:
+                    return '.';
+                default:
+                    return '\0';
             }
         }
 

@@ -90,6 +90,23 @@ namespace PvpRts.Tests.EditMode.Visibility
         }
 
         [Test]
+        public void RevealAll_MarksEveryCellExploredForOnlyThatPlayer()
+        {
+            var grid = new TerrainGrid(8, 8, 4f, 4);
+            var fog = new FogOfWar(grid);
+            int version = fog.GetChunkVersion(0, 0, 0);
+
+            int changed = fog.RevealAll(0);
+
+            Assert.AreEqual(grid.CellCount, changed);
+            Assert.AreEqual(FogState.Explored, fog.GetState(0, 0, 0));
+            Assert.AreEqual(FogState.Explored, fog.GetState(0, 7, 7));
+            Assert.AreEqual(FogState.Unexplored, fog.GetState(1, 0, 0));
+            Assert.Greater(fog.GetChunkVersion(0, 0, 0), version);
+            Assert.AreEqual(0, fog.RevealAll(0));
+        }
+
+        [Test]
         public void ApplyVisibility_IsPerPlayer()
         {
             var grid = new TerrainGrid(8, 8, 4f, 4);

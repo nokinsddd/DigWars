@@ -90,6 +90,33 @@ namespace PvpRts.Tests.EditMode.Tech
             Assert.AreEqual(-1, system.GetCurrentTechIndex(0));
         }
 
+        [Test]
+        public void UnlockInstantly_UnlocksWithoutCenterOrPrerequisites_AppliesEffects()
+        {
+            var world = new World(16, 8);
+            var system = CreateSystem();
+
+            Assert.IsTrue(system.UnlockInstantly(world, 0, 1));
+
+            Assert.IsTrue(system.IsResearched(0, 1));
+            Assert.IsFalse(system.IsResearched(0, 0));
+            Assert.AreEqual(20, world.Modifiers.GetCargoCapacity(0, 10));
+            Assert.IsFalse(system.UnlockInstantly(world, 0, 1));
+            Assert.AreEqual(-1, system.GetCurrentTechIndex(0));
+        }
+
+        [Test]
+        public void UnlockInstantly_InvalidPlayerOrIndex_IsRejected()
+        {
+            var world = new World(16, 8);
+            var system = CreateSystem();
+
+            Assert.IsFalse(system.UnlockInstantly(world, 0, -1));
+            Assert.IsFalse(system.UnlockInstantly(world, 0, 99));
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => system.UnlockInstantly(world, 99, 0));
+        }
+
         private static ResearchSystem CreateSystem()
         {
             var techs = new TechCatalog(new[]

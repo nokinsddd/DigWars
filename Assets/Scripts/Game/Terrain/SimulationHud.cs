@@ -73,6 +73,11 @@ namespace PvpRts.Game.Terrain
         private Button _pipeButton;
         private Button _flareButton;
         private Button _collapseButton;
+        private VisualElement _devConsolePanel;
+        private Label _devConsoleTitle;
+        private Label _devConsoleOutput;
+        private Label _devConsoleInput;
+        private int _lastDevConsoleVersion = -1;
 
         private Texture2D _minimapTexture;
         private Color32[] _minimapPixels;
@@ -179,6 +184,7 @@ namespace PvpRts.Game.Terrain
             }
 
             UpdateModeUi();
+            UpdateDevConsoleUi();
         }
 
         private void BuildUi()
@@ -199,6 +205,120 @@ namespace PvpRts.Game.Terrain
             BuildDetailsPanel(root);
             BuildCommandBar(root);
             BuildMatchPanel(root);
+            BuildDevConsole(root);
+        }
+
+        private void BuildDevConsole(VisualElement root)
+        {
+            _devConsolePanel = new VisualElement();
+            _devConsolePanel.pickingMode = PickingMode.Position;
+            _devConsolePanel.style.position = Position.Absolute;
+            _devConsolePanel.style.left = 16f;
+            _devConsolePanel.style.top = 58f;
+            _devConsolePanel.style.width = 720f;
+            _devConsolePanel.style.display = DisplayStyle.None;
+            _devConsolePanel.style.flexDirection = FlexDirection.Column;
+            _devConsolePanel.style.paddingLeft = 10f;
+            _devConsolePanel.style.paddingRight = 10f;
+            _devConsolePanel.style.paddingTop = 8f;
+            _devConsolePanel.style.paddingBottom = 10f;
+            _devConsolePanel.style.backgroundColor = new Color(0.045f, 0.043f, 0.038f, 0.95f);
+            _devConsolePanel.style.borderLeftWidth = 2f;
+            _devConsolePanel.style.borderRightWidth = 2f;
+            _devConsolePanel.style.borderTopWidth = 2f;
+            _devConsolePanel.style.borderBottomWidth = 2f;
+            _devConsolePanel.style.borderLeftColor = new StyleColor(new Color32(176, 141, 87, 255));
+            _devConsolePanel.style.borderRightColor = new StyleColor(new Color32(74, 60, 39, 255));
+            _devConsolePanel.style.borderTopColor = new StyleColor(new Color32(176, 141, 87, 255));
+            _devConsolePanel.style.borderBottomColor = new StyleColor(new Color32(74, 60, 39, 255));
+            ApplyFont(_devConsolePanel);
+
+            _devConsoleTitle = new Label(
+                "DEV CONSOLE  ·  ~ close  ·  Enter run  ·  PgUp/PgDn or wheel scroll");
+            _devConsoleTitle.pickingMode = PickingMode.Ignore;
+            _devConsoleTitle.style.fontSize = 12f;
+            _devConsoleTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
+            _devConsoleTitle.style.color = new StyleColor(new Color32(255, 179, 71, 255));
+            _devConsoleTitle.style.marginBottom = 5f;
+            ApplyFont(_devConsoleTitle);
+            _devConsolePanel.Add(_devConsoleTitle);
+
+            _devConsoleOutput = new Label();
+            _devConsoleOutput.pickingMode = PickingMode.Ignore;
+            _devConsoleOutput.style.height = 286f;
+            _devConsoleOutput.style.fontSize = 14f;
+            _devConsoleOutput.style.color = new StyleColor(new Color32(225, 217, 198, 255));
+            _devConsoleOutput.style.backgroundColor = new Color(0.025f, 0.024f, 0.022f, 0.92f);
+            _devConsoleOutput.style.paddingLeft = 8f;
+            _devConsoleOutput.style.paddingRight = 8f;
+            _devConsoleOutput.style.paddingTop = 6f;
+            _devConsoleOutput.style.paddingBottom = 6f;
+            _devConsoleOutput.style.marginBottom = 6f;
+            _devConsoleOutput.style.whiteSpace = WhiteSpace.Normal;
+            _devConsoleOutput.style.overflow = Overflow.Hidden;
+            ApplyFont(_devConsoleOutput);
+            _devConsolePanel.Add(_devConsoleOutput);
+
+            var inputRow = new VisualElement();
+            inputRow.pickingMode = PickingMode.Ignore;
+            inputRow.style.flexDirection = FlexDirection.Row;
+            inputRow.style.alignItems = Align.Center;
+            inputRow.style.backgroundColor = new Color(0.09f, 0.085f, 0.075f, 0.92f);
+            inputRow.style.paddingLeft = 8f;
+            inputRow.style.paddingRight = 8f;
+            inputRow.style.paddingTop = 5f;
+            inputRow.style.paddingBottom = 5f;
+
+            var prompt = new Label(">");
+            prompt.pickingMode = PickingMode.Ignore;
+            prompt.style.fontSize = 15f;
+            prompt.style.unityFontStyleAndWeight = FontStyle.Bold;
+            prompt.style.color = new StyleColor(new Color32(255, 179, 71, 255));
+            prompt.style.marginRight = 8f;
+            ApplyFont(prompt);
+            inputRow.Add(prompt);
+
+            _devConsoleInput = new Label();
+            _devConsoleInput.pickingMode = PickingMode.Ignore;
+            _devConsoleInput.style.flexGrow = 1f;
+            _devConsoleInput.style.fontSize = 15f;
+            _devConsoleInput.style.color = new StyleColor(new Color32(247, 239, 217, 255));
+            _devConsoleInput.style.whiteSpace = WhiteSpace.NoWrap;
+            _devConsoleInput.style.overflow = Overflow.Hidden;
+            ApplyFont(_devConsoleInput);
+            inputRow.Add(_devConsoleInput);
+
+            _devConsolePanel.Add(inputRow);
+            root.Add(_devConsolePanel);
+        }
+
+        private void UpdateDevConsoleUi()
+        {
+            if (_devConsolePanel == null || _controller == null)
+            {
+                return;
+            }
+
+            SimulationDevConsole console = _controller.DevConsole;
+            if (console.Version == _lastDevConsoleVersion)
+            {
+                return;
+            }
+
+            _lastDevConsoleVersion = console.Version;
+            _devConsolePanel.style.display = console.IsOpen
+                ? DisplayStyle.Flex
+                : DisplayStyle.None;
+            if (!console.IsOpen)
+            {
+                return;
+            }
+
+            _devConsoleTitle.text = console.IsScrolledBack
+                ? "DEV CONSOLE  ·  ~ close  ·  Enter run  ·  PgDn/wheel down for latest"
+                : "DEV CONSOLE  ·  ~ close  ·  Enter run  ·  PgUp/PgDn or wheel scroll";
+            _devConsoleOutput.text = console.VisibleOutput;
+            _devConsoleInput.text = console.InputText + "_";
         }
 
         private void BuildTopBar(VisualElement root)
@@ -893,7 +1013,7 @@ namespace PvpRts.Game.Terrain
                 "Destroy the enemy main base.\n"
                 + "LMB select · RMB order · X dig · B build · P pipes · C collapse · F flare\n"
                 + "Build 1-9 · Produce 1-8 · T worker mode · Shift queues orders\n"
-                + "Q/E rotate · MMB drag or screen edges pan · Wheel zoom";
+                + "Q/E rotate · MMB drag or screen edges pan · Wheel zoom · ~ dev console";
             ApplyFont(_matchHint);
             controls.Add(_matchHint);
         }
@@ -2056,7 +2176,8 @@ namespace PvpRts.Game.Terrain
             }
 
             Vector2 panelPoint = ToPanelPoint(screenPoint);
-            return Contains(_instance._topBar, panelPoint)
+            return Contains(_instance._devConsolePanel, panelPoint)
+                || Contains(_instance._topBar, panelPoint)
                 || Contains(_instance._minimap, panelPoint)
                 || Contains(_instance._modePanel, panelPoint)
                 || Contains(_instance._detailsPanel, panelPoint)
@@ -2072,6 +2193,11 @@ namespace PvpRts.Game.Terrain
             }
 
             Vector2 panelPoint = ToPanelPoint(screenPoint);
+            if (Contains(_instance._devConsolePanel, panelPoint))
+            {
+                return true;
+            }
+
             if (Contains(_instance._matchPanel, panelPoint))
             {
                 if (_instance._startButton != null

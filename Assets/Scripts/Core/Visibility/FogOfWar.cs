@@ -115,6 +115,28 @@ namespace PvpRts.Core.Visibility
             return true;
         }
 
+        /// Открывает всю карту игроку как разведанную (dev-инструмент).
+        /// Возвращает число клеток, сменивших состояние.
+        public int RevealAll(int player)
+        {
+            ValidatePlayer(player);
+            int offset = player * _cellCount;
+            int changed = 0;
+            for (int cell = 0; cell < _cellCount; cell++)
+            {
+                if (_states[offset + cell] != (byte)FogState.Unexplored)
+                {
+                    continue;
+                }
+
+                _states[offset + cell] = (byte)FogState.Explored;
+                InvalidateChunk(player, cell);
+                changed++;
+            }
+
+            return changed;
+        }
+
         public int GetChunkVersion(int player, int chunkX, int chunkY)
         {
             ValidatePlayer(player);
