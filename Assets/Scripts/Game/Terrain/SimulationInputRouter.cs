@@ -17,6 +17,8 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private float _zoomStep = 30f;
         [SerializeField] private float _minZoom = 15f;
         [SerializeField] private float _maxZoom = 1200f;
+        [SerializeField] private float _rotationSpeed = 90f;
+        [SerializeField] private float _edgeScrollPixels = 14f;
 
         private bool _digMode;
         private bool _buildMode;
@@ -42,6 +44,8 @@ namespace PvpRts.Game.Terrain
         private bool _pointerOverUi;
         private Vector2 _selectionStartScreen;
         private Vector2 _selectionEndScreen;
+        private bool _draggingMap;
+        private Vector3 _dragGroundPoint;
 
         public bool IsDigMode
         {
@@ -281,8 +285,8 @@ namespace PvpRts.Game.Terrain
                 return;
             }
 
-            UpdateCamera(keyboard, mouse);
             _pointerOverUi = SimulationHud.IsPointerOverUi(mouse.position.ReadValue());
+            UpdateCamera(keyboard, mouse);
             if (_pointerOverUi && mouse.leftButton.wasPressedThisFrame)
             {
                 SimulationHud.TryHandleUiClick(mouse.position.ReadValue());
@@ -501,6 +505,11 @@ namespace PvpRts.Game.Terrain
             if (keyboard.hKey.wasPressedThisFrame)
             {
                 _controller.IssueStop();
+            }
+
+            if (keyboard.tKey.wasPressedThisFrame)
+            {
+                _controller.ToggleSelectedWorkerBehavior();
             }
 
             if (keyboard.escapeKey.wasPressedThisFrame)
@@ -1116,6 +1125,9 @@ namespace PvpRts.Game.Terrain
 
         private void UpdateCamera(Keyboard keyboard, Mouse mouse)
         {
+            UpdateCameraRotation(keyboard);
+            UpdateMiddleMousePan(mouse);
+
             Vector2 input = Vector2.zero;
             if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed)
             {
@@ -1137,28 +1149,43 @@ namespace PvpRts.Game.Terrain
                 input.x -= 1f;
             }
 
-            Vector3 forward = _camera.transform.forward;
-            forward.y = 0f;
-            forward.Normalize();
-            Vector3 right = _camera.transform.right;
-            right.y = 0f;
-            right.Normalize();
-
-            Vector3 offset = (forward * input.y + right * input.x)
-                * (_panSpeed * Time.deltaTime);
-            Vector3 position = _camera.transform.position + offset;
-
-            Vector3 cameraForward = _camera.transform.forward;
-            if (cameraForward.y < -0.0001f)
+            Vector2 mousePosition = mouse.position.ReadValue();
+            float edge = Mathf.Max(1f, _edgeScrollPixels);
+            if (mousePosition.x >= 0f
+                && mousePosition.x <= Screen.width
+                && mousePosition.y >= 0f
+                && mousePosition.y <= Screen.height)
             {
-                float groundDistance = position.y / -cameraForward.y;
-                Vector3 focus = position + cameraForward * groundDistance;
-                float limit = _controller.MapSize;
-                focus.x = Mathf.Clamp(focus.x, -limit, limit);
-                focus.z = Mathf.Clamp(focus.z, -limit, limit);
-                position = focus - cameraForward * groundDistance;
+                if (mousePosition.x <= edge)
+                {
+                    input.x -= 1f;
+                }
+                else if (mousePosition.x >= Screen.width - edge)
+                {
+                    input.x += 1f;
+                }
+
+                if (mousePosition.y <= edge)
+                {
+                    input.y -= 1f;
+                }
+                else if (mousePosition.y >= Screen.height - edge)
+                {
+                    input.y += 1f;
+                }
             }
 
+            if (input.sqrMagnitude > 1f)
+            {
+                input.Normalize();
+            }
+
+            Vector3 forward = GroundForward();
+            Vector3 right = GroundRight();
+            Vector3 offset = (forward * input.y + right * input.x)
+                * (_panSpeed * Time.deltaTime);
+            Vector3 position = ClampCameraPosition(
+                _camera.transform.position + offset);
             _camera.transform.position = position;
 
             float scroll = mouse.scroll.ReadValue().y;
@@ -1169,6 +1196,131 @@ namespace PvpRts.Game.Terrain
                     _minZoom,
                     _maxZoom);
             }
+        }
+
+        private void UpdateCameraRotation(Keyboard keyboard)
+        {
+            float direction = 0f;
+            if (keyboard.qKey.isPressed)
+            {
+                direction -= 1f;
+            }
+
+            if (keyboard.eKey.isPressed)
+            {
+                direction += 1f;
+            }
+
+            if (Mathf.Abs(direction) < 0.01f)
+            {
+                return;
+            }
+
+            Vector3 forward = _camera.transform.forward;
+            if (forward.y >= -0.0001f)
+            {
+                return;
+            }
+
+            float groundDistance = _camera.transform.position.y / -forward.y;
+            Vector3 focus = _camera.transform.position + forward * groundDistance;
+            Vector3 offset = _camera.transform.position - focus;
+            offset = Quaternion.AngleAxis(
+                direction * _rotationSpeed * Time.deltaTime,
+                Vector3.up) * offset;
+            _camera.transform.position = focus + offset;
+            _camera.transform.LookAt(focus);
+        }
+
+        private void UpdateMiddleMousePan(Mouse mouse)
+        {
+            if (mouse.middleButton.wasPressedThisFrame)
+            {
+                _draggingMap = TryGetGroundPlanePoint(
+                    mouse.position.ReadValue(),
+                    out _dragGroundPoint);
+            }
+
+            if (!mouse.middleButton.isPressed)
+            {
+                _draggingMap = false;
+                return;
+            }
+
+            if (!_draggingMap)
+            {
+                return;
+            }
+
+            if (!TryGetGroundPlanePoint(
+                    mouse.position.ReadValue(),
+                    out Vector3 currentGroundPoint))
+            {
+                return;
+            }
+
+            Vector3 delta = _dragGroundPoint - currentGroundPoint;
+            delta.y = 0f;
+            if (delta.sqrMagnitude <= 0.000001f)
+            {
+                return;
+            }
+
+            Vector3 position = ClampCameraPosition(
+                _camera.transform.position + delta);
+            _camera.transform.position = position;
+        }
+
+        private Vector3 GroundForward()
+        {
+            Vector3 forward = _camera.transform.forward;
+            forward.y = 0f;
+            forward.Normalize();
+            return forward;
+        }
+
+        private Vector3 GroundRight()
+        {
+            Vector3 right = _camera.transform.right;
+            right.y = 0f;
+            right.Normalize();
+            return right;
+        }
+
+        private Vector3 ClampCameraPosition(Vector3 position)
+        {
+            Vector3 cameraForward = _camera.transform.forward;
+            if (cameraForward.y >= -0.0001f)
+            {
+                return position;
+            }
+
+            float groundDistance = position.y / -cameraForward.y;
+            Vector3 focus = position + cameraForward * groundDistance;
+            float limit = _controller.MapSize;
+            focus.x = Mathf.Clamp(focus.x, -limit, limit);
+            focus.z = Mathf.Clamp(focus.z, -limit, limit);
+            return focus - cameraForward * groundDistance;
+        }
+
+        private bool TryGetGroundPlanePoint(Vector2 screenPoint, out Vector3 point)
+        {
+            Ray ray = _camera.ScreenPointToRay(screenPoint);
+            if (ray.direction.y >= -0.0001f)
+            {
+                point = default;
+                return false;
+            }
+
+            float distance = -ray.origin.y / ray.direction.y;
+            if (distance < 0f)
+            {
+                point = default;
+                return false;
+            }
+
+            point = ray.origin + ray.direction * distance;
+            return true;
         }
     }
 }

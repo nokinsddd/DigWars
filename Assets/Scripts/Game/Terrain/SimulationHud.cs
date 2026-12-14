@@ -43,6 +43,7 @@ namespace PvpRts.Game.Terrain
         private Button _trainButton3;
         private Button _trainButton4;
         private Button _trainButton5;
+        private Button _behaviorButton;
         private VisualElement _techContainer;
         private ScrollView _techScroll;
         private VisualElement _techBranchBar;
@@ -549,6 +550,10 @@ namespace PvpRts.Game.Terrain
             _detailsPanel.Add(_trainButton4);
             _trainButton5 = CreateDetailActionButton(OnFifthClicked, "Produce Rivet Cannon [0]");
             _detailsPanel.Add(_trainButton5);
+            _behaviorButton = CreateDetailActionButton(
+                OnBehaviorClicked,
+                "Worker mode: Auto work [T]");
+            _detailsPanel.Add(_behaviorButton);
 
             _techContainer = new VisualElement();
             _techContainer.pickingMode = PickingMode.Ignore;
@@ -882,7 +887,8 @@ namespace PvpRts.Game.Terrain
             _matchHint.text =
                 "Destroy the enemy main base.\n"
                 + "LMB select · RMB order · X dig · B build · P pipes · C collapse · F flare\n"
-                + "Build 1-9 · Produce 1-8 · Shift queues orders";
+                + "Build 1-9 · Produce 1-8 · T worker mode · Shift queues orders\n"
+                + "Q/E rotate · MMB drag or screen edges pan · Wheel zoom";
             ApplyFont(_matchHint);
             controls.Add(_matchHint);
         }
@@ -1057,6 +1063,14 @@ namespace PvpRts.Game.Terrain
             else if (_actionBuildingType == BuildingType.Hangar)
             {
                 _controller.TryQueueRivetCannon();
+            }
+        }
+
+        private void OnBehaviorClicked()
+        {
+            if (_controller != null)
+            {
+                _controller.ToggleSelectedWorkerBehavior();
             }
         }
 
@@ -1612,6 +1626,11 @@ namespace PvpRts.Game.Terrain
                 _trainButton5.style.display = DisplayStyle.None;
             }
 
+            if (_behaviorButton != null)
+            {
+                _behaviorButton.style.display = DisplayStyle.None;
+            }
+
             if (!_matchStarted
                 || (_inputRouter != null && _inputRouter.IsBuildMode))
             {
@@ -1666,6 +1685,7 @@ namespace PvpRts.Game.Terrain
             if (_trainButton3 != null) _trainButton3.style.display = DisplayStyle.None;
             if (_trainButton4 != null) _trainButton4.style.display = DisplayStyle.None;
             if (_trainButton5 != null) _trainButton5.style.display = DisplayStyle.None;
+            if (_behaviorButton != null) _behaviorButton.style.display = DisplayStyle.None;
             if (_techContainer != null) _techContainer.style.display = DisplayStyle.None;
         }
 
@@ -1736,15 +1756,29 @@ namespace PvpRts.Game.Terrain
             string extra;
             if (view is WorkerUnitView)
             {
+                bool manual = unit.BehaviorMode == WorkerBehaviorMode.Manual;
                 extra =
                     $"Activity: {unit.Activity}\n"
-                    + $"Cargo: {unit.CargoAmount}/{definition.CargoCapacity} {unit.CargoType}";
+                    + $"Cargo: {unit.CargoAmount}/{definition.CargoCapacity} {unit.CargoType}\n"
+                    + $"Mode: {(manual ? "Manual — only ordered work" : "Auto — finds work")}";
+                if (_behaviorButton != null)
+                {
+                    _behaviorButton.text = manual
+                        ? "Worker mode: Manual only [T]"
+                        : "Worker mode: Auto work [T]";
+                    _behaviorButton.EnableInClassList("is-locked", false);
+                    _behaviorButton.style.display = DisplayStyle.Flex;
+                }
             }
             else
             {
                 extra =
                     $"Damage: {definition.AttackDamage}  Range: {definition.AttackRangeCells}\n"
                     + $"Cooldown: {definition.AttackCooldownSeconds:0.0}s";
+                if (_behaviorButton != null)
+                {
+                    _behaviorButton.style.display = DisplayStyle.None;
+                }
             }
 
             if (queued > 0)
@@ -2133,6 +2167,15 @@ namespace PvpRts.Game.Terrain
                 && _instance._trainButton5.worldBound.Contains(panelPoint))
             {
                 _instance.OnFifthClicked();
+                return true;
+            }
+
+            if (_instance._behaviorButton != null
+                && _instance._behaviorButton.style.display.value
+                    == DisplayStyle.Flex
+                && _instance._behaviorButton.worldBound.Contains(panelPoint))
+            {
+                _instance.OnBehaviorClicked();
                 return true;
             }
 

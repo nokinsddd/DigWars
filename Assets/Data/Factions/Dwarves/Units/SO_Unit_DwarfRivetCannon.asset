@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: unit.dwarf_rivet_cannon
   _type: 10
   _maxHealth: 500
-  _moveSpeedCellsPerSecond: 0.9
+  _moveSpeedCellsPerSecond: 0.6
   _radiusCells: 0.9
   _cargoCapacity: 0
   _canDig: 0

@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: unit.dwarf_infantry
   _type: 2
   _maxHealth: 120
-  _moveSpeedCellsPerSecond: 2.2
+  _moveSpeedCellsPerSecond: 1.45
   _radiusCells: 0.5
   _cargoCapacity: 0
   _canDig: 0

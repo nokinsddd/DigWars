@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: unit.dwarf_steam_tank
   _type: 6
   _maxHealth: 900
-  _moveSpeedCellsPerSecond: 1.1
+  _moveSpeedCellsPerSecond: 0.7
   _radiusCells: 0.8
   _cargoCapacity: 0
   _canDig: 0

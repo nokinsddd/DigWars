@@ -37,6 +37,7 @@ namespace PvpRts.Core.Sim
         public ResourceType CargoType;
         public int CargoAmount;
         public bool IsHauling;
+        public WorkerBehaviorMode BehaviorMode;
 
         public bool IsAlive
         {

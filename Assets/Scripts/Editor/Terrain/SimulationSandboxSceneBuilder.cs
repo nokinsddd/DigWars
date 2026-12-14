@@ -361,6 +361,12 @@ namespace PvpRts.Editor.Terrain
                 canDig.boolValue = true;
             }
 
+            SerializedProperty moveSpeed = serialized.FindProperty("_moveSpeedCellsPerSecond");
+            if (moveSpeed != null)
+            {
+                moveSpeed.floatValue = 1.6f;
+            }
+
             SerializedProperty goldCost = serialized.FindProperty("_goldCost");
             if (goldCost != null)
             {
@@ -429,7 +435,7 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_id").stringValue = "unit.dwarf_infantry";
             serialized.FindProperty("_type").intValue = (int)UnitType.Infantry;
             serialized.FindProperty("_maxHealth").floatValue = 120f;
-            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 2.2f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 1.45f;
             serialized.FindProperty("_radiusCells").floatValue = 0.5f;
             serialized.FindProperty("_cargoCapacity").intValue = 0;
             serialized.FindProperty("_canDig").boolValue = false;
@@ -624,7 +630,7 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_id").stringValue = "unit.dwarf_shieldbearer";
             serialized.FindProperty("_type").intValue = (int)UnitType.Shieldbearer;
             serialized.FindProperty("_maxHealth").floatValue = 260f;
-            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 1.8f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 1.2f;
             serialized.FindProperty("_radiusCells").floatValue = 0.6f;
             serialized.FindProperty("_cargoCapacity").intValue = 0;
             serialized.FindProperty("_canDig").boolValue = false;
@@ -653,7 +659,7 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_id").stringValue = "unit.dwarf_steam_borer";
             serialized.FindProperty("_type").intValue = (int)UnitType.SteamBorer;
             serialized.FindProperty("_maxHealth").floatValue = 450f;
-            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 1.0f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 0.65f;
             serialized.FindProperty("_radiusCells").floatValue = 1.0f;
             serialized.FindProperty("_cargoCapacity").intValue = 120;
             serialized.FindProperty("_canDig").boolValue = true;
@@ -684,7 +690,7 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_type").intValue =
                 (int)UnitType.SteamRepeater;
             serialized.FindProperty("_maxHealth").floatValue = 95f;
-            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 2.3f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 1.5f;
             serialized.FindProperty("_radiusCells").floatValue = 0.45f;
             serialized.FindProperty("_cargoCapacity").intValue = 0;
             serialized.FindProperty("_canDig").boolValue = false;
@@ -715,7 +721,7 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_type").intValue =
                 (int)UnitType.RivetCannon;
             serialized.FindProperty("_maxHealth").floatValue = 500f;
-            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 0.9f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 0.6f;
             serialized.FindProperty("_radiusCells").floatValue = 0.9f;
             serialized.FindProperty("_cargoCapacity").intValue = 0;
             serialized.FindProperty("_canDig").boolValue = false;
@@ -746,7 +752,7 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_type").intValue =
                 (int)UnitType.TunnelScout;
             serialized.FindProperty("_maxHealth").floatValue = 75f;
-            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 3.2f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 2.1f;
             serialized.FindProperty("_radiusCells").floatValue = 0.45f;
             serialized.FindProperty("_cargoCapacity").intValue = 0;
             serialized.FindProperty("_canDig").boolValue = false;
@@ -788,7 +794,7 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_type").intValue =
                 (int)UnitType.DrillingMachine;
             serialized.FindProperty("_maxHealth").floatValue = 250f;
-            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 1.5f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 1.0f;
             serialized.FindProperty("_radiusCells").floatValue = 0.6f;
             serialized.FindProperty("_cargoCapacity").intValue = 60;
             serialized.FindProperty("_canDig").boolValue = true;
@@ -829,7 +835,7 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_type").intValue =
                 (int)UnitType.SteamWalker;
             serialized.FindProperty("_maxHealth").floatValue = 600f;
-            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 1.2f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 0.8f;
             serialized.FindProperty("_radiusCells").floatValue = 0.8f;
             serialized.FindProperty("_cargoCapacity").intValue = 0;
             serialized.FindProperty("_canDig").boolValue = false;
@@ -858,7 +864,7 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_id").stringValue = "unit.dwarf_steam_lance";
             serialized.FindProperty("_type").intValue = (int)UnitType.SteamLance;
             serialized.FindProperty("_maxHealth").floatValue = 100f;
-            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 1.5f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 1.0f;
             serialized.FindProperty("_radiusCells").floatValue = 0.5f;
             serialized.FindProperty("_cargoCapacity").intValue = 0;
             serialized.FindProperty("_canDig").boolValue = false;
@@ -887,7 +893,7 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_id").stringValue = "unit.dwarf_steam_tank";
             serialized.FindProperty("_type").intValue = (int)UnitType.SteamTank;
             serialized.FindProperty("_maxHealth").floatValue = 900f;
-            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 1.1f;
+            serialized.FindProperty("_moveSpeedCellsPerSecond").floatValue = 0.7f;
             serialized.FindProperty("_radiusCells").floatValue = 0.8f;
             serialized.FindProperty("_cargoCapacity").intValue = 0;
             serialized.FindProperty("_canDig").boolValue = false;

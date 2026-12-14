@@ -110,6 +110,23 @@ namespace PvpRts.Tests.EditMode.Sim
         }
 
         [Test]
+        public void Tick_ManualWorker_DoesNotAutoAssign()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            grid.SetCell(3, 2, TerrainCellType.Earth);
+            var world = new World(8, 8);
+            UnitState state = SimTestData.WorkerState(cellX: 2, cellY: 2);
+            state.BehaviorMode = WorkerBehaviorMode.Manual;
+            EntityId id = world.CreateUnit(state);
+            var system = CreateSystem(grid);
+            system.DesignateCells(0, new List<int> { grid.IndexOf(3, 2) });
+
+            system.Tick(world);
+
+            Assert.IsFalse(world.GetUnitRef(id).Order.HasOrder);
+        }
+
+        [Test]
         public void Tick_TwoWorkersTakeDifferentCells()
         {
             var grid = new TerrainGrid(16, 16, 4f, 8);

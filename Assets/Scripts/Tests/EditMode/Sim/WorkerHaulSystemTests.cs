@@ -293,6 +293,97 @@ namespace PvpRts.Tests.EditMode.Sim
         }
 
         [Test]
+        public void Tick_ManualWorker_MidTask_ResumesAssignedCellAfterUnload()
+        {
+            var grid = new TerrainGrid(24, 24, 4f, 8);
+            grid.SetCell(10, 5, TerrainCellType.GoldVein);
+            var world = new World(64, 64);
+            var buildings = SimTestData.BuildingCatalog();
+            var factory = new BuildingFactory(buildings);
+            factory.CreateBuilding(world, SimTestData.RefineryId, 0, 5, 5);
+            var pathfinder = new TerrainPathfinder(grid);
+            var planner = new TerrainDigPlanner(grid, pathfinder);
+            var designations = new DigDesignationSystem(
+                grid,
+                planner,
+                SimTestData.WorkerCatalog(),
+                SimTestData.MiningRates());
+            designations.DesignateCells(
+                0,
+                new List<int> { grid.IndexOf(10, 5) });
+            EntityId worker = world.CreateUnit(
+                SimTestData.WorkerState(cellX: 4, cellY: 5));
+            ref UnitState unitRef = ref world.GetUnitRef(worker);
+            unitRef.BehaviorMode = WorkerBehaviorMode.Manual;
+            unitRef.CargoType = ResourceType.Gold;
+            unitRef.CargoAmount = 10;
+            unitRef.IsHauling = true;
+            unitRef.AssignedDigOrder = new UnitOrder(
+                UnitOrderType.Dig,
+                10,
+                5);
+            var haul = new WorkerHaulSystem(
+                grid,
+                pathfinder,
+                buildings,
+                SimTestData.WorkerCatalog(),
+                designations);
+
+            haul.Tick(world);
+
+            UnitState unit = world.GetUnitRef(worker);
+            Assert.AreEqual(0, unit.CargoAmount);
+            Assert.AreEqual(UnitOrderType.Dig, unit.Order.Type);
+            Assert.AreEqual(10, unit.Order.CellX);
+            Assert.AreEqual(5, unit.Order.CellY);
+        }
+
+        [Test]
+        public void Tick_ManualWorker_FinishedTask_DoesNotTakeNewWork()
+        {
+            var grid = new TerrainGrid(24, 24, 4f, 8);
+            grid.SetCell(7, 5, TerrainCellType.Earth);
+            var world = new World(64, 64);
+            var buildings = SimTestData.BuildingCatalog();
+            var factory = new BuildingFactory(buildings);
+            factory.CreateBuilding(world, SimTestData.RefineryId, 0, 5, 5);
+            var pathfinder = new TerrainPathfinder(grid);
+            var planner = new TerrainDigPlanner(grid, pathfinder);
+            var designations = new DigDesignationSystem(
+                grid,
+                planner,
+                SimTestData.WorkerCatalog(),
+                SimTestData.MiningRates());
+            designations.DesignateCells(
+                0,
+                new List<int> { grid.IndexOf(7, 5) });
+            EntityId worker = world.CreateUnit(
+                SimTestData.WorkerState(cellX: 4, cellY: 5));
+            ref UnitState unitRef = ref world.GetUnitRef(worker);
+            unitRef.BehaviorMode = WorkerBehaviorMode.Manual;
+            unitRef.CargoType = ResourceType.Gold;
+            unitRef.CargoAmount = 5;
+            unitRef.IsHauling = true;
+            unitRef.AssignedDigOrder = new UnitOrder(
+                UnitOrderType.Dig,
+                10,
+                5);
+            var haul = new WorkerHaulSystem(
+                grid,
+                pathfinder,
+                buildings,
+                SimTestData.WorkerCatalog(),
+                designations);
+
+            haul.Tick(world);
+
+            UnitState unit = world.GetUnitRef(worker);
+            Assert.AreEqual(0, unit.CargoAmount);
+            Assert.IsFalse(unit.Order.HasOrder);
+            Assert.AreEqual(UnitOrderType.None, unit.AssignedDigOrder.Type);
+        }
+
+        [Test]
         public void Tick_NoOrderWithCargo_StartsHaulOrder()
         {
             var grid = new TerrainGrid(16, 16, 4f, 8);

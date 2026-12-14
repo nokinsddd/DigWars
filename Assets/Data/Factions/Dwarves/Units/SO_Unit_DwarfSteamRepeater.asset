@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: unit.dwarf_steam_repeater
   _type: 9
   _maxHealth: 95
-  _moveSpeedCellsPerSecond: 2.3
+  _moveSpeedCellsPerSecond: 1.5
   _radiusCells: 0.45
   _cargoCapacity: 0
   _canDig: 0

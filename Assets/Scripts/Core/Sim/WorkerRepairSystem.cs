@@ -28,7 +28,8 @@ namespace PvpRts.Core.Sim
                 if (!worker.IsAlive
                     || worker.Order.HasOrder
                     || worker.CargoAmount > 0
-                    || worker.Activity != UnitActivity.Idle)
+                    || worker.Activity != UnitActivity.Idle
+                    || worker.BehaviorMode == WorkerBehaviorMode.Manual)
                 {
                     continue;
                 }

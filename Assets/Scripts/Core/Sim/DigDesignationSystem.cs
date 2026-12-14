@@ -341,7 +341,8 @@ namespace PvpRts.Core.Sim
             if (!world.TryGetUnit(unitId, out UnitState unit)
                 || !unit.IsAlive
                 || unit.Order.HasOrder
-                || unit.CargoAmount > 0)
+                || unit.CargoAmount > 0
+                || unit.BehaviorMode == WorkerBehaviorMode.Manual)
             {
                 return false;
             }
@@ -362,7 +363,8 @@ namespace PvpRts.Core.Sim
                 unit.OwnerPlayer,
                 definition.CargoCapacity);
             if (!definition.CanDig
-                || unit.CargoAmount >= cargoCapacity)
+                || unit.CargoAmount >= cargoCapacity
+                || unit.BehaviorMode == WorkerBehaviorMode.Manual)
             {
                 return false;
             }
@@ -402,6 +404,7 @@ namespace PvpRts.Core.Sim
                 UnitState unit = units[i];
                 if (!unit.IsAlive
                     || unit.Order.HasOrder
+                    || unit.BehaviorMode == WorkerBehaviorMode.Manual
                     || !_catalog.Get(unit.DefinitionIndex).CanDig)
                 {
                     continue;
@@ -434,6 +437,19 @@ namespace PvpRts.Core.Sim
 
         private void HandleLostDigTarget(World world, UnitState unit)
         {
+            if (unit.BehaviorMode == WorkerBehaviorMode.Manual)
+            {
+                ref UnitState manual = ref world.GetUnitRef(unit.Id);
+                manual.Order = UnitOrder.None;
+                manual.PreviousOrder = UnitOrder.None;
+                manual.AssignedDigOrder = UnitOrder.None;
+                manual.Activity = UnitActivity.Idle;
+                manual.DigTargetType = TerrainCellType.Empty;
+                manual.DigCellX = -1;
+                manual.DigCellY = -1;
+                return;
+            }
+
             if (TryFindNearestDesignatedVeinCell(unit, out int targetX, out int targetY)
                 && TryAssignUnit(world, unit.Id, targetX, targetY))
             {

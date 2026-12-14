@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: unit.dwarf_steam_lance
   _type: 5
   _maxHealth: 100
-  _moveSpeedCellsPerSecond: 1.5
+  _moveSpeedCellsPerSecond: 1
   _radiusCells: 0.5
   _cargoCapacity: 0
   _canDig: 0

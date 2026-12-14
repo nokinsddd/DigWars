@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: unit.dwarf_drilling_machine
   _type: 3
   _maxHealth: 250
-  _moveSpeedCellsPerSecond: 1.5
+  _moveSpeedCellsPerSecond: 1
   _radiusCells: 0.6
   _cargoCapacity: 60
   _canDig: 1

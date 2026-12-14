@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: unit.dwarf_shieldbearer
   _type: 7
   _maxHealth: 260
-  _moveSpeedCellsPerSecond: 1.8
+  _moveSpeedCellsPerSecond: 1.2
   _radiusCells: 0.6
   _cargoCapacity: 0
   _canDig: 0

@@ -230,6 +230,7 @@ namespace PvpRts.Core.Sim
                     unitRef.DigCellY = -1;
                     if (_designations != null)
                     {
+                        WorkerBehaviorMode mode = unitRef.BehaviorMode;
                         bool resumed = false;
                         UnitOrder assigned = unitRef.AssignedDigOrder;
                         if (assigned.Type == UnitOrderType.Dig)
@@ -245,7 +246,12 @@ namespace PvpRts.Core.Sim
                         {
                             world.GetUnitRef(unit.Id).AssignedDigOrder =
                                 UnitOrder.None;
-                            _designations.TryAssignNearestTask(world, unit.Id);
+                            if (mode == WorkerBehaviorMode.Autonomous)
+                            {
+                                _designations.TryAssignNearestTask(
+                                    world,
+                                    unit.Id);
+                            }
                         }
                     }
                 }

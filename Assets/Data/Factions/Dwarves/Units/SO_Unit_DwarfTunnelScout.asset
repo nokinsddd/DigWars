@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: unit.dwarf_tunnel_scout
   _type: 11
   _maxHealth: 75
-  _moveSpeedCellsPerSecond: 3.2
+  _moveSpeedCellsPerSecond: 2.1
   _radiusCells: 0.45
   _cargoCapacity: 0
   _canDig: 0

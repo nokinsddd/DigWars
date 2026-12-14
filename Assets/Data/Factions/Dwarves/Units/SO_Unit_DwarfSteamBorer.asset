@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: unit.dwarf_steam_borer
   _type: 8
   _maxHealth: 450
-  _moveSpeedCellsPerSecond: 1
+  _moveSpeedCellsPerSecond: 0.65
   _radiusCells: 1
   _cargoCapacity: 120
   _canDig: 1

@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: unit.dwarf_steam_walker
   _type: 4
   _maxHealth: 600
-  _moveSpeedCellsPerSecond: 1.2
+  _moveSpeedCellsPerSecond: 0.8
   _radiusCells: 0.8
   _cargoCapacity: 0
   _canDig: 0

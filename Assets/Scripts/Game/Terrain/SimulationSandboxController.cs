@@ -1136,6 +1136,56 @@ namespace PvpRts.Game.Terrain
                 "Tunnel Scout");
         }
 
+        public bool ToggleSelectedWorkerBehavior()
+        {
+            if (_selectedViews.Count == 0 || _catalog == null)
+            {
+                return false;
+            }
+
+            bool determined = false;
+            WorkerBehaviorMode target = WorkerBehaviorMode.Autonomous;
+            int changed = 0;
+            for (int i = 0; i < _selectedViews.Count; i++)
+            {
+                if (!(_selectedViews[i] is UnitView view)
+                    || !World.TryGetUnit(view.UnitId, out UnitState unit)
+                    || !unit.IsAlive
+                    || unit.OwnerPlayer != _activeOwnerPlayer)
+                {
+                    continue;
+                }
+
+                UnitDefinition definition = _catalog.Get(unit.DefinitionIndex);
+                if (definition.Type != UnitType.Worker)
+                {
+                    continue;
+                }
+
+                if (!determined)
+                {
+                    target = unit.BehaviorMode == WorkerBehaviorMode.Autonomous
+                        ? WorkerBehaviorMode.Manual
+                        : WorkerBehaviorMode.Autonomous;
+                    determined = true;
+                }
+
+                ref UnitState unitRef = ref World.GetUnitRef(view.UnitId);
+                unitRef.BehaviorMode = target;
+                changed++;
+            }
+
+            if (changed == 0)
+            {
+                SimulationDebug.Warn("Worker mode: no workers selected");
+                return false;
+            }
+
+            SimulationDebug.Log(
+                $"Worker mode -> {target} ({changed} worker(s))");
+            return true;
+        }
+
         public bool IsTechResearchedByPlayer(int player, string techId)
         {
             if (_researchSystem == null || _techCatalog == null)

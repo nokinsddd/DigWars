@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: unit.dwarf_miner
   _type: 1
   _maxHealth: 100
-  _moveSpeedCellsPerSecond: 2.5
+  _moveSpeedCellsPerSecond: 1.6
   _radiusCells: 0.5
   _cargoCapacity: 30
   _canDig: 1
