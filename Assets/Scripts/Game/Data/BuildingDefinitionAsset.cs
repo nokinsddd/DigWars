@@ -21,6 +21,7 @@ namespace PvpRts.Game.Data
         [SerializeField] private float _sightRadiusCells = 5f;
         [SerializeField] private float _auraRadiusCells;
         [SerializeField] private float _auraRefinerySpeedBonus;
+        [SerializeField] private int[] _footprintDirections = new int[0];
 
         public string Id
         {
@@ -43,7 +44,8 @@ namespace PvpRts.Game.Data
                 _energyConsumption,
                 _sightRadiusCells,
                 _auraRadiusCells,
-                _auraRefinerySpeedBonus);
+                _auraRefinerySpeedBonus,
+                _footprintDirections);
         }
     }
 }

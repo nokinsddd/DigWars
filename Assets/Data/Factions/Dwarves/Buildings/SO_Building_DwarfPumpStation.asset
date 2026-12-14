@@ -26,3 +26,4 @@ MonoBehaviour:
   _sightRadiusCells: 4
   _auraRadiusCells: 6
   _auraRefinerySpeedBonus: 0.25
+  _footprintDirections: 

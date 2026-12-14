@@ -74,7 +74,14 @@ namespace PvpRts.Core.Sim
                     continue;
                 }
 
-                if (IsAdjacent(snapshot.CellX, snapshot.CellY, building.CellX, building.CellY))
+                BuildingDefinition buildingDefinition =
+                    _buildings.Get(building.DefinitionIndex);
+                if (BuildingFootprint.GetDistance(
+                        buildingDefinition,
+                        building.CellX,
+                        building.CellY,
+                        snapshot.CellX,
+                        snapshot.CellY) <= 1)
                 {
                     ref UnitState builder = ref world.GetUnitRef(snapshot.Id);
                     builder.Activity = UnitActivity.Building;
@@ -114,39 +121,58 @@ namespace PvpRts.Core.Sim
                 : null;
             path.Clear();
 
+            BuildingDefinition buildingDefinition =
+                _buildings.Get(building.DefinitionIndex);
             int bestLength = int.MaxValue;
-            for (int direction = 0; direction < TerrainHex.NeighborCount; direction++)
+            int footprintCount = BuildingFootprint.GetCellCount(buildingDefinition);
+            for (int footprintIndex = 0; footprintIndex < footprintCount; footprintIndex++)
             {
-                _grid.GetNeighbor(
+                BuildingFootprint.GetCell(
+                    buildingDefinition,
                     building.CellX,
                     building.CellY,
-                    direction,
-                    out int standX,
-                    out int standY);
-                if (!_grid.IsWalkable(standX, standY))
+                    footprintIndex,
+                    out int footprintX,
+                    out int footprintY);
+                for (int direction = 0; direction < TerrainHex.NeighborCount; direction++)
                 {
-                    continue;
-                }
+                    _grid.GetNeighbor(
+                        footprintX,
+                        footprintY,
+                        direction,
+                        out int standX,
+                        out int standY);
+                    if (!_grid.IsWalkable(standX, standY)
+                        || BuildingFootprint.ContainsCell(
+                            buildingDefinition,
+                            building.CellX,
+                            building.CellY,
+                            standX,
+                            standY))
+                    {
+                        continue;
+                    }
 
-                if (!_pathfinder.FindPath(
-                        unit.CellX,
-                        unit.CellY,
-                        standX,
-                        standY,
-                        _pathBuffer,
-                        blocked))
-                {
-                    continue;
-                }
+                    if (!_pathfinder.FindPath(
+                            unit.CellX,
+                            unit.CellY,
+                            standX,
+                            standY,
+                            _pathBuffer,
+                            blocked))
+                    {
+                        continue;
+                    }
 
-                if (_pathBuffer.Count >= bestLength)
-                {
-                    continue;
-                }
+                    if (_pathBuffer.Count >= bestLength)
+                    {
+                        continue;
+                    }
 
-                bestLength = _pathBuffer.Count;
-                path.Clear();
-                path.AddRange(_pathBuffer);
+                    bestLength = _pathBuffer.Count;
+                    path.Clear();
+                    path.AddRange(_pathBuffer);
+                }
             }
 
             if (path.Count == 0)

@@ -230,7 +230,9 @@ namespace PvpRts.Core.Sim
             return true;
         }
 
-        public void Rebuild(World world)
+        public void Rebuild(
+            World world,
+            BuildingDefinitionCatalog buildingCatalog = null)
         {
             if (world == null)
             {
@@ -254,14 +256,37 @@ namespace PvpRts.Core.Sim
                     continue;
                 }
 
-                int cell = _grid.IndexOf(building.CellX, building.CellY);
-                _anyBuilding[cell] = true;
-                if (building.Type == BuildingType.MainBase
+                BuildingDefinition definition = GetDefinition(
+                    buildingCatalog,
+                    building);
+                bool isNetwork = building.Type == BuildingType.MainBase
                     || building.Type == BuildingType.Refinery
-                    || building.Type == BuildingType.PumpStation)
+                    || building.Type == BuildingType.PumpStation;
+                int footprintCount = definition != null
+                    ? BuildingFootprint.GetCellCount(definition)
+                    : 1;
+                for (int footprintIndex = 0;
+                    footprintIndex < footprintCount;
+                    footprintIndex++)
                 {
-                    _networkBuilding[cell] = true;
-                    _buildingOwner[cell] = building.OwnerPlayer;
+                    GetFootprintCell(
+                        definition,
+                        building,
+                        footprintIndex,
+                        out int footprintX,
+                        out int footprintY);
+                    if (!_grid.InBounds(footprintX, footprintY))
+                    {
+                        continue;
+                    }
+
+                    int cell = _grid.IndexOf(footprintX, footprintY);
+                    _anyBuilding[cell] = true;
+                    if (isNetwork)
+                    {
+                        _networkBuilding[cell] = true;
+                        _buildingOwner[cell] = building.OwnerPlayer;
+                    }
                 }
             }
 
@@ -284,15 +309,37 @@ namespace PvpRts.Core.Sim
                         continue;
                     }
 
-                    int cell = _grid.IndexOf(building.CellX, building.CellY);
-                    if (_visited[cell])
+                    BuildingDefinition definition = GetDefinition(
+                        buildingCatalog,
+                        building);
+                    int footprintCount = definition != null
+                        ? BuildingFootprint.GetCellCount(definition)
+                        : 1;
+                    for (int footprintIndex = 0;
+                        footprintIndex < footprintCount;
+                        footprintIndex++)
                     {
-                        continue;
-                    }
+                        GetFootprintCell(
+                            definition,
+                            building,
+                            footprintIndex,
+                            out int footprintX,
+                            out int footprintY);
+                        if (!_grid.InBounds(footprintX, footprintY))
+                        {
+                            continue;
+                        }
 
-                    _visited[cell] = true;
-                    _connected[cell] = true;
-                    _queue[tail++] = cell;
+                        int cell = _grid.IndexOf(footprintX, footprintY);
+                        if (_visited[cell])
+                        {
+                            continue;
+                        }
+
+                        _visited[cell] = true;
+                        _connected[cell] = true;
+                        _queue[tail++] = cell;
+                    }
                 }
 
                 while (head < tail)
@@ -328,6 +375,42 @@ namespace PvpRts.Core.Sim
                     }
                 }
             }
+        }
+
+        private static BuildingDefinition GetDefinition(
+            BuildingDefinitionCatalog catalog,
+            BuildingState building)
+        {
+            if (catalog == null
+                || (uint)building.DefinitionIndex >= (uint)catalog.Count)
+            {
+                return null;
+            }
+
+            return catalog.Get(building.DefinitionIndex);
+        }
+
+        private static void GetFootprintCell(
+            BuildingDefinition definition,
+            BuildingState building,
+            int index,
+            out int cellX,
+            out int cellY)
+        {
+            if (definition == null)
+            {
+                cellX = building.CellX;
+                cellY = building.CellY;
+                return;
+            }
+
+            BuildingFootprint.GetCell(
+                definition,
+                building.CellX,
+                building.CellY,
+                index,
+                out cellX,
+                out cellY);
         }
 
         private static void ValidatePlayer(int player)

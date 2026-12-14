@@ -103,6 +103,12 @@ namespace PvpRts.Editor.Terrain
             UnitDefinitionAsset steamRepeater = EnsureSteamRepeaterDefinition();
             UnitDefinitionAsset rivetCannon = EnsureRivetCannonDefinition();
             UnitDefinitionAsset tunnelScout = EnsureTunnelScoutDefinition();
+            EnsureMainBaseDefinition();
+            EnsureRefineryDefinition();
+            EnsureBarracksDefinition();
+            EnsureGeneratorDefinition();
+            EnsureScienceCenterDefinition();
+            EnsureHangarDefinition();
             EnsureWorkerDefinition();
             EnsureInfantryDefinition();
             EnsureDrillingMachineDefinition();
@@ -454,7 +460,8 @@ namespace PvpRts.Editor.Terrain
                 goldCost: 0,
                 metalCost: 0,
                 buildSeconds: 0f,
-                energyProduction: 40);
+                energyProduction: 40,
+                footprintDirections: new[] { 0, 1, 2, 3, 4, 5 });
         }
 
         private static BuildingDefinitionAsset EnsureRefineryDefinition()
@@ -486,7 +493,8 @@ namespace PvpRts.Editor.Terrain
                 goldCost: 30,
                 metalCost: 80,
                 buildSeconds: 15f,
-                energyConsumption: 10);
+                energyConsumption: 10,
+                footprintDirections: new[] { 0, 1 });
         }
 
         private static BuildingDefinitionAsset EnsureGeneratorDefinition()
@@ -535,7 +543,8 @@ namespace PvpRts.Editor.Terrain
                 goldCost: 200,
                 metalCost: 100,
                 buildSeconds: 25f,
-                energyConsumption: 10);
+                energyConsumption: 10,
+                footprintDirections: new[] { 0, 1, 2 });
         }
 
         private static BuildingDefinitionAsset EnsureBarricadeDefinition()
@@ -1443,7 +1452,8 @@ namespace PvpRts.Editor.Terrain
             int energyConsumption = 0,
             float sightRadiusCells = -1f,
             float auraRadiusCells = 0f,
-            float auraRefinerySpeedBonus = 0f)
+            float auraRefinerySpeedBonus = 0f,
+            int[] footprintDirections = null)
         {
             BuildingDefinitionAsset definition =
                 AssetDatabase.LoadAssetAtPath<BuildingDefinitionAsset>(path);
@@ -1472,6 +1482,21 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_auraRadiusCells").floatValue = auraRadiusCells;
             serialized.FindProperty("_auraRefinerySpeedBonus").floatValue =
                 auraRefinerySpeedBonus;
+            SerializedProperty footprintProperty =
+                serialized.FindProperty("_footprintDirections");
+            if (footprintProperty != null)
+            {
+                int directionCount = footprintDirections != null
+                    ? footprintDirections.Length
+                    : 0;
+                footprintProperty.arraySize = directionCount;
+                for (int i = 0; i < directionCount; i++)
+                {
+                    footprintProperty.GetArrayElementAtIndex(i).intValue =
+                        footprintDirections[i];
+                }
+            }
+
             if (sightRadiusCells >= 0f)
             {
                 serialized.FindProperty("_sightRadiusCells").floatValue =

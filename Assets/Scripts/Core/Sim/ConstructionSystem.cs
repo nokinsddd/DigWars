@@ -35,16 +35,32 @@ namespace PvpRts.Core.Sim
             }
 
             int definitionIndex = _catalog.IndexOf(definitionId);
-            if (definitionIndex < 0
-                || !_grid.IsWalkable(cellX, cellY)
-                || HasBuildingAt(world, cellX, cellY)
-                || HasUnitAt(world, cellX, cellY)
-                || (world.Pipes != null && world.Pipes.HasAnyPipe(cellX, cellY)))
+            if (definitionIndex < 0)
             {
                 return false;
             }
 
             BuildingDefinition definition = _catalog.Get(definitionIndex);
+            int footprintCount = BuildingFootprint.GetCellCount(definition);
+            for (int i = 0; i < footprintCount; i++)
+            {
+                BuildingFootprint.GetCell(
+                    definition,
+                    cellX,
+                    cellY,
+                    i,
+                    out int footprintX,
+                    out int footprintY);
+                if (!_grid.IsWalkable(footprintX, footprintY)
+                    || HasBuildingAt(world, footprintX, footprintY)
+                    || HasUnitAt(world, footprintX, footprintY)
+                    || (world.Pipes != null
+                        && world.Pipes.HasAnyPipe(footprintX, footprintY)))
+                {
+                    return false;
+                }
+            }
+
             GetCosts(world, player, definition, out int goldCost, out int metalCost);
             return world.GetResource(player, ResourceType.Gold) >= goldCost
                 && world.GetResource(player, ResourceType.Metal) >= metalCost;
@@ -83,12 +99,23 @@ namespace PvpRts.Core.Sim
             return true;
         }
 
-        private static bool HasBuildingAt(World world, int cellX, int cellY)
+        private bool HasBuildingAt(World world, int cellX, int cellY)
         {
             for (int i = 0; i < world.BuildingCount; i++)
             {
                 BuildingState building = world.GetBuildingAt(i);
-                if (building.CellX == cellX && building.CellY == cellY)
+                if (!building.IsAlive)
+                {
+                    continue;
+                }
+
+                BuildingDefinition definition = _catalog.Get(building.DefinitionIndex);
+                if (BuildingFootprint.ContainsCell(
+                        definition,
+                        building.CellX,
+                        building.CellY,
+                        cellX,
+                        cellY))
                 {
                     return true;
                 }

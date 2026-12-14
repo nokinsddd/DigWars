@@ -26,7 +26,10 @@ namespace PvpRts.Core.Sim
             _structures = new bool[grid.CellCount];
         }
 
-        public void Rebuild(World world, UnitDefinitionCatalog catalog)
+        public void Rebuild(
+            World world,
+            UnitDefinitionCatalog catalog,
+            BuildingDefinitionCatalog buildingCatalog = null)
         {
             if (world == null)
             {
@@ -54,9 +57,45 @@ namespace PvpRts.Core.Sim
                     continue;
                 }
 
-                int cell = building.CellY * _grid.Width + building.CellX;
-                _structures[cell] = true;
-                UpdateMasks(cell);
+                BuildingDefinition definition = null;
+                if (buildingCatalog != null
+                    && (uint)building.DefinitionIndex < (uint)buildingCatalog.Count)
+                {
+                    definition = buildingCatalog.Get(building.DefinitionIndex);
+                }
+
+                int cellCount = definition != null
+                    ? BuildingFootprint.GetCellCount(definition)
+                    : 1;
+                for (int footprintIndex = 0; footprintIndex < cellCount; footprintIndex++)
+                {
+                    int cellX;
+                    int cellY;
+                    if (definition != null)
+                    {
+                        BuildingFootprint.GetCell(
+                            definition,
+                            building.CellX,
+                            building.CellY,
+                            footprintIndex,
+                            out cellX,
+                            out cellY);
+                    }
+                    else
+                    {
+                        cellX = building.CellX;
+                        cellY = building.CellY;
+                    }
+
+                    if (!_grid.InBounds(cellX, cellY))
+                    {
+                        continue;
+                    }
+
+                    int cell = cellY * _grid.Width + cellX;
+                    _structures[cell] = true;
+                    UpdateMasks(cell);
+                }
             }
 
             ReadOnlySpan<UnitState> units = world.Units;

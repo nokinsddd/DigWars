@@ -315,6 +315,117 @@ namespace PvpRts.Tests.EditMode.Expansion
         }
 
         [Test]
+        public void BuildingFootprint_Directions_BlockAllFootprintCells()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 16);
+            world.InitializeOccupancy(grid);
+            var mainBase = new BuildingDefinition(
+                "building.test_base",
+                BuildingType.MainBase,
+                maxHealth: 2000f,
+                footprintDirections: new[] { 0, 1, 2, 3, 4, 5 });
+            var barracks = new BuildingDefinition(
+                "building.test_barracks",
+                BuildingType.Barracks,
+                maxHealth: 600f,
+                footprintDirections: new[] { 0, 1 });
+            var hangar = new BuildingDefinition(
+                "building.test_hangar",
+                BuildingType.Hangar,
+                maxHealth: 700f,
+                footprintDirections: new[] { 0, 1, 2 });
+
+            Assert.AreEqual(7, BuildingFootprint.GetCellCount(mainBase));
+            Assert.AreEqual(3, BuildingFootprint.GetCellCount(barracks));
+            Assert.AreEqual(4, BuildingFootprint.GetCellCount(hangar));
+
+            var catalog = new BuildingDefinitionCatalog(new[]
+            {
+                mainBase,
+                barracks,
+                hangar
+            });
+            var factory = new BuildingFactory(catalog);
+            factory.CreateBuilding(
+                world,
+                "building.test_base",
+                0,
+                8,
+                8,
+                isConstructed: true);
+            world.Occupancy.Rebuild(
+                world,
+                SimTestData.WorkerCatalog(),
+                catalog);
+
+            bool[] blocked = world.Occupancy.GetBlockedMask(UnitSize.Small);
+            for (int i = 0; i < BuildingFootprint.GetCellCount(mainBase); i++)
+            {
+                BuildingFootprint.GetCell(
+                    mainBase,
+                    8,
+                    8,
+                    i,
+                    out int x,
+                    out int y);
+                Assert.IsTrue(blocked[grid.IndexOf(x, y)]);
+            }
+
+            BuildingFootprint.GetCell(mainBase, 8, 8, 1, out int nx, out int ny);
+            Assert.IsFalse(blocked[grid.IndexOf(nx + 2, ny)]);
+        }
+
+        [Test]
+        public void Construction_MultiCellFootprint_RejectsOverlap()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 16);
+            var barracks = new BuildingDefinition(
+                "building.test_barracks",
+                BuildingType.Barracks,
+                maxHealth: 600f,
+                goldCost: 10,
+                metalCost: 10,
+                buildSeconds: 1f,
+                footprintDirections: new[] { 0, 1 });
+            var catalog = new BuildingDefinitionCatalog(new[] { barracks });
+            var factory = new BuildingFactory(catalog);
+            var construction = new ConstructionSystem(grid, catalog, factory);
+            world.AddResource(0, ResourceType.Gold, 100);
+            world.AddResource(0, ResourceType.Metal, 100);
+
+            Assert.IsTrue(construction.TryPlaceBuilding(
+                world,
+                "building.test_barracks",
+                0,
+                5,
+                5,
+                out EntityId first));
+            Assert.IsFalse(construction.CanPlaceBuilding(
+                world,
+                "building.test_barracks",
+                0,
+                5,
+                5));
+            BuildingFootprint.GetCell(barracks, 5, 5, 1, out int secondX, out int secondY);
+            Assert.IsFalse(construction.CanPlaceBuilding(
+                world,
+                "building.test_barracks",
+                0,
+                secondX,
+                secondY));
+            Assert.IsTrue(construction.TryPlaceBuilding(
+                world,
+                "building.test_barracks",
+                0,
+                11,
+                11,
+                out EntityId secondPlacement));
+            Assert.AreNotEqual(first, secondPlacement);
+        }
+
+        [Test]
         public void Production_RepeaterCannonAndScout_AreProduced()
         {
             var grid = new TerrainGrid(20, 20, 4f, 8);

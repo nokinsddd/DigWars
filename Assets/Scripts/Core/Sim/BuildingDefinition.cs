@@ -19,6 +19,11 @@ namespace PvpRts.Core.Sim
         public float SightRadiusCells { get; }
         public float AuraRadiusCells { get; }
         public float AuraRefinerySpeedBonus { get; }
+        public int[] FootprintDirections { get; }
+        public int FootprintCellCount
+        {
+            get { return 1 + FootprintDirections.Length; }
+        }
 
         public BuildingDefinition(
             string id,
@@ -34,7 +39,8 @@ namespace PvpRts.Core.Sim
             int energyConsumption = 0,
             float sightRadiusCells = 5f,
             float auraRadiusCells = 0f,
-            float auraRefinerySpeedBonus = 0f)
+            float auraRefinerySpeedBonus = 0f,
+            int[] footprintDirections = null)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -111,6 +117,7 @@ namespace PvpRts.Core.Sim
                 throw new ArgumentOutOfRangeException(nameof(auraRefinerySpeedBonus));
             }
 
+            int[] directions = CopyFootprintDirections(footprintDirections);
             Id = id;
             Type = type;
             MaxHealth = maxHealth;
@@ -125,6 +132,40 @@ namespace PvpRts.Core.Sim
             SightRadiusCells = sightRadiusCells;
             AuraRadiusCells = auraRadiusCells;
             AuraRefinerySpeedBonus = auraRefinerySpeedBonus;
+            FootprintDirections = directions;
+        }
+
+        private static int[] CopyFootprintDirections(int[] source)
+        {
+            if (source == null || source.Length == 0)
+            {
+                return new int[0];
+            }
+
+            var copy = new int[source.Length];
+            for (int i = 0; i < source.Length; i++)
+            {
+                int direction = source[i];
+                if (direction < 0
+                    || direction >= PvpRts.Core.Terrain.TerrainHex.NeighborCount)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(source));
+                }
+
+                for (int j = 0; j < i; j++)
+                {
+                    if (copy[j] == direction)
+                    {
+                        throw new ArgumentException(
+                            "Building footprint directions must be unique.",
+                            nameof(source));
+                    }
+                }
+
+                copy[i] = direction;
+            }
+
+            return copy;
         }
     }
 }

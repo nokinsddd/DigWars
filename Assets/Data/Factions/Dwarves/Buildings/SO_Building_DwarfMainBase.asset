@@ -24,3 +24,6 @@ MonoBehaviour:
   _energyProduction: 40
   _energyConsumption: 0
   _sightRadiusCells: 8
+  _auraRadiusCells: 0
+  _auraRefinerySpeedBonus: 0
+  _footprintDirections: 000000000100000002000000030000000400000005000000i

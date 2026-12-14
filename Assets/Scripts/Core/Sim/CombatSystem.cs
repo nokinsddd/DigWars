@@ -128,9 +128,10 @@ namespace PvpRts.Core.Sim
                 unit.OwnerPlayer,
                 definition.AttackRangeCells);
             int attackDamage = GetAttackDamage(world, unit, definition);
-            int distance = TerrainHex.Distance(
-                unit.CellX,
-                unit.CellY,
+            int distance = GetDistanceToTarget(
+                world,
+                unit,
+                unit.Order.Target,
                 target.CellX,
                 target.CellY);
             if (distance <= attackRange)
@@ -158,7 +159,13 @@ namespace PvpRts.Core.Sim
                 || unit.TargetCellY != target.CellY;
 
             if (needsPlan
-                && !TryPlanApproach(world, unit.Id, target.CellX, target.CellY, path))
+                && !TryPlanApproach(
+                    world,
+                    unit.Id,
+                    unit.Order.Target,
+                    target.CellX,
+                    target.CellY,
+                    path))
             {
                 ClearAttackOrder(world, unit.Id);
                 return;
@@ -167,6 +174,7 @@ namespace PvpRts.Core.Sim
             AdvanceMovement(
                 world,
                 unit.Id,
+                unit.Order.Target,
                 path,
                 target.CellX,
                 target.CellY,
@@ -176,6 +184,7 @@ namespace PvpRts.Core.Sim
         private bool TryPlanApproach(
             World world,
             EntityId id,
+            EntityId targetId,
             int targetX,
             int targetY,
             List<TerrainPathStep> path)
@@ -188,8 +197,20 @@ namespace PvpRts.Core.Sim
                 : null;
             path.Clear();
 
+            BuildingDefinition targetBuildingDefinition = null;
+            BuildingState targetBuilding = default;
+            if (_buildings != null
+                && world.TryGetBuilding(targetId, out targetBuilding)
+                && targetBuilding.IsAlive)
+            {
+                targetBuildingDefinition = _buildings.Get(
+                    targetBuilding.DefinitionIndex);
+            }
+
             int bestLength = int.MaxValue;
-            if (_pathfinder.FindPath(
+            if ((targetBuildingDefinition == null
+                    || targetBuildingDefinition.FootprintCellCount <= 1)
+                && _pathfinder.FindPath(
                     unit.CellX,
                     unit.CellY,
                     targetX,
@@ -203,15 +224,92 @@ namespace PvpRts.Core.Sim
                 path.AddRange(_pathBuffer);
             }
 
+            if (targetBuildingDefinition != null
+                && targetBuildingDefinition.FootprintCellCount > 1)
+            {
+                int footprintCount = BuildingFootprint.GetCellCount(
+                    targetBuildingDefinition);
+                for (int footprintIndex = 0;
+                    footprintIndex < footprintCount;
+                    footprintIndex++)
+                {
+                    BuildingFootprint.GetCell(
+                        targetBuildingDefinition,
+                        targetBuilding.CellX,
+                        targetBuilding.CellY,
+                        footprintIndex,
+                        out int footprintX,
+                        out int footprintY);
+                    TryPlanStandAround(
+                        ref unit,
+                        footprintX,
+                        footprintY,
+                        targetBuildingDefinition,
+                        targetBuilding,
+                        blocked,
+                        path,
+                        ref bestLength);
+                }
+            }
+            else
+            {
+                TryPlanStandAround(
+                    ref unit,
+                    targetX,
+                    targetY,
+                    null,
+                    default,
+                    blocked,
+                    path,
+                    ref bestLength);
+            }
+
+            if (path.Count <= 1)
+            {
+                return false;
+            }
+
+            unit.TargetCellX = targetX;
+            unit.TargetCellY = targetY;
+            unit.Activity = UnitActivity.MovingToAttack;
+            UnitPathHelper.BeginPath(
+                ref unit,
+                _grid,
+                path,
+                keepWorldPosition);
+            return true;
+        }
+
+        private void TryPlanStandAround(
+            ref UnitState unit,
+            int aroundX,
+            int aroundY,
+            BuildingDefinition footprintDefinition,
+            in BuildingState footprintBuilding,
+            bool[] blocked,
+            List<TerrainPathStep> path,
+            ref int bestLength)
+        {
             for (int direction = 0; direction < TerrainHex.NeighborCount; direction++)
             {
                 _grid.GetNeighbor(
-                    targetX,
-                    targetY,
+                    aroundX,
+                    aroundY,
                     direction,
                     out int standX,
                     out int standY);
                 if (!_grid.IsWalkable(standX, standY))
+                {
+                    continue;
+                }
+
+                if (footprintDefinition != null
+                    && BuildingFootprint.ContainsCell(
+                        footprintDefinition,
+                        footprintBuilding.CellX,
+                        footprintBuilding.CellY,
+                        standX,
+                        standY))
                 {
                     continue;
                 }
@@ -233,26 +331,12 @@ namespace PvpRts.Core.Sim
                 path.Clear();
                 path.AddRange(_pathBuffer);
             }
-
-            if (path.Count <= 1)
-            {
-                return false;
-            }
-
-            unit.TargetCellX = targetX;
-            unit.TargetCellY = targetY;
-            unit.Activity = UnitActivity.MovingToAttack;
-            UnitPathHelper.BeginPath(
-                ref unit,
-                _grid,
-                path,
-                keepWorldPosition);
-            return true;
         }
 
         private void AdvanceMovement(
             World world,
             EntityId id,
+            EntityId targetId,
             List<TerrainPathStep> path,
             int targetX,
             int targetY,
@@ -278,9 +362,10 @@ namespace PvpRts.Core.Sim
             int attackRange = world.Modifiers.GetAttackRange(
                 unit.OwnerPlayer,
                 definition.AttackRangeCells);
-            int distance = TerrainHex.Distance(
-                unit.CellX,
-                unit.CellY,
+            int distance = GetDistanceToTarget(
+                world,
+                unit,
+                targetId,
                 targetX,
                 targetY);
             if (distance <= attackRange)
@@ -357,9 +442,10 @@ namespace PvpRts.Core.Sim
                     continue;
                 }
 
-                int distance = TerrainHex.Distance(
-                    unit.CellX,
-                    unit.CellY,
+                int distance = GetDistanceToTarget(
+                    world,
+                    unit,
+                    candidate.Id,
                     candidate.CellX,
                     candidate.CellY);
                 if (distance <= range
@@ -397,6 +483,35 @@ namespace PvpRts.Core.Sim
             }
 
             return target.IsValid;
+        }
+
+        private int GetDistanceToTarget(
+            World world,
+            in UnitState unit,
+            EntityId targetId,
+            int targetX,
+            int targetY)
+        {
+            if (_buildings != null
+                && world.TryGetBuilding(targetId, out BuildingState building)
+                && building.IsAlive
+                && (uint)building.DefinitionIndex < (uint)_buildings.Count)
+            {
+                BuildingDefinition definition = _buildings.Get(
+                    building.DefinitionIndex);
+                return BuildingFootprint.GetDistance(
+                    definition,
+                    building.CellX,
+                    building.CellY,
+                    unit.CellX,
+                    unit.CellY);
+            }
+
+            return TerrainHex.Distance(
+                unit.CellX,
+                unit.CellY,
+                targetX,
+                targetY);
         }
 
         private int GetAttackDamage(

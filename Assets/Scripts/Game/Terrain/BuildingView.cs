@@ -43,7 +43,8 @@ namespace PvpRts.Game.Terrain
             int ownerPlayer,
             Material material,
             Material selectionMaterial,
-            GameObject modelPrefab = null)
+            GameObject modelPrefab = null,
+            float targetWorldDiameter = 0f)
         {
             if (modelPrefab != null)
             {
@@ -53,7 +54,8 @@ namespace PvpRts.Game.Terrain
                     type,
                     ownerPlayer,
                     selectionMaterial,
-                    modelPrefab);
+                    modelPrefab,
+                    targetWorldDiameter);
             }
 
             PrimitiveType primitive = type == BuildingType.Refinery
@@ -125,7 +127,8 @@ namespace PvpRts.Game.Terrain
             BuildingType type,
             int ownerPlayer,
             Material selectionMaterial,
-            GameObject modelPrefab)
+            GameObject modelPrefab,
+            float targetWorldDiameter)
         {
             var buildingObject = new GameObject($"{type} {buildingId.Index}");
             buildingObject.transform.SetParent(parent, false);
@@ -212,6 +215,25 @@ namespace PvpRts.Game.Terrain
                 renderer.sharedMaterials = instances;
             }
 
+            float modelScale = 1f;
+            if (targetWorldDiameter > 0f && hasBounds)
+            {
+                float boundsDiameter = Mathf.Max(
+                    localBounds.size.x,
+                    localBounds.size.z);
+                if (boundsDiameter > 0.001f)
+                {
+                    modelScale = targetWorldDiameter / boundsDiameter;
+                }
+            }
+
+            if (Mathf.Abs(modelScale - 1f) > 0.001f)
+            {
+                buildingObject.transform.localScale =
+                    Vector3.one * modelScale;
+                view._baseScale = Vector3.one * modelScale;
+            }
+
             float halfX = hasBounds ? Mathf.Abs(localBounds.extents.x) + 0.06f : 1.95f;
             float halfZ = hasBounds ? Mathf.Abs(localBounds.extents.z) + 0.06f : 1.95f;
             float outlineY = hasBounds ? localBounds.min.y + 0.08f : 0.08f;
@@ -291,15 +313,15 @@ namespace PvpRts.Game.Terrain
             switch (type)
             {
                 case BuildingType.MainBase:
-                    return new Vector3(6f, 4f, 6f);
+                    return new Vector3(18f, 6f, 18f);
                 case BuildingType.Refinery:
                     return new Vector3(4f, 1.5f, 4f);
                 case BuildingType.Barracks:
-                    return new Vector3(5f, 3f, 5f);
+                    return new Vector3(12f, 4f, 12f);
                 case BuildingType.ScienceCenter:
                     return new Vector3(5f, 3.5f, 5f);
                 case BuildingType.Hangar:
-                    return new Vector3(6f, 4f, 6f);
+                    return new Vector3(15f, 5f, 15f);
                 case BuildingType.Barricade:
                     return new Vector3(4.6f, 1.6f, 2.2f);
                 case BuildingType.ListeningPost:

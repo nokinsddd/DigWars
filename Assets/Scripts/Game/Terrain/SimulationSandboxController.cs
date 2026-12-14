@@ -559,6 +559,15 @@ namespace PvpRts.Game.Terrain
                 return;
             }
 
+            if (TryGetBuildingAtCell(cellX, cellY, out BuildingState footprintBuilding)
+                && _buildingViewById.TryGetValue(
+                    footprintBuilding.Id,
+                    out BuildingView footprintView))
+            {
+                SelectEntity(footprintView);
+                return;
+            }
+
             ClearSelection();
             _selectedCellX = cellX;
             _selectedCellY = cellY;
@@ -1435,22 +1444,32 @@ namespace PvpRts.Game.Terrain
 
         public void ShowBuildPreview(BuildingType type, Vector3 worldPoint)
         {
-            BuildingDefinitionAsset definition = GetBuildableDefinition(type);
-            if (definition == null
+            BuildingDefinitionAsset definitionAsset = GetBuildableDefinition(type);
+            if (definitionAsset == null
                 || _constructionSystem == null
-                || !TryGetCell(worldPoint, out int cellX, out int cellY)
-                || !IsExploredCell(_activeOwnerPlayer, cellX, cellY))
+                || !TryGetCell(worldPoint, out int cellX, out int cellY))
+            {
+                HideBuildPreview();
+                return;
+            }
+
+            BuildingDefinition definition = definitionAsset.ToDefinition();
+            if (!AreFootprintCellsExplored(
+                    _activeOwnerPlayer,
+                    definition,
+                    cellX,
+                    cellY))
             {
                 HideBuildPreview();
                 return;
             }
 
             EnsureBuildPreview(type);
-            bool hasModel = GetBuildingModelPrefab(type) != null;
+            Vector3 center = GetFootprintCenterWorld(definition, cellX, cellY);
             _buildPreview.transform.position = new Vector3(
-                _map.Grid.CellToWorldX(cellX, cellY),
-                hasModel ? 0f : GetBuildingHeight(type),
-                _map.Grid.CellToWorldZ(cellX, cellY));
+                center.x,
+                GetBuildingHeight(type),
+                center.z);
 
             bool valid = IsBuildingUnlocked(type, _activeOwnerPlayer)
                 && _constructionSystem.CanPlaceBuilding(
@@ -1497,10 +1516,15 @@ namespace PvpRts.Game.Terrain
                 return false;
             }
 
-            if (!IsExploredCell(player, cellX, cellY))
+            BuildingDefinition placedDefinition = definition.ToDefinition();
+            if (!AreFootprintCellsExplored(
+                    player,
+                    placedDefinition,
+                    cellX,
+                    cellY))
             {
                 SimulationDebug.Warn(
-                    $"BUILD ignored: cell ({cellX}, {cellY}) is not explored");
+                    $"BUILD ignored: footprint at ({cellX}, {cellY}) is not explored");
                 return false;
             }
 
@@ -1533,15 +1557,9 @@ namespace PvpRts.Game.Terrain
                 return false;
             }
 
-            for (int i = 0; i < World.BuildingCount; i++)
+            if (TryGetBuildingAtCell(cellX, cellY, out BuildingState targetBuilding))
             {
-                BuildingState building = World.GetBuildingAt(i);
-                if (building.IsAlive
-                    && building.CellX == cellX
-                    && building.CellY == cellY)
-                {
-                    return IssueAttack(building.Id, queued);
-                }
+                return IssueAttack(targetBuilding.Id, queued);
             }
 
             return false;
@@ -1624,16 +1642,10 @@ namespace PvpRts.Game.Terrain
                 return false;
             }
 
-            for (int i = 0; i < World.BuildingCount; i++)
+            if (TryGetBuildingAtCell(cellX, cellY, out BuildingState building)
+                && building.OwnerPlayer == _activeOwnerPlayer)
             {
-                BuildingState building = World.GetBuildingAt(i);
-                if (building.IsAlive
-                    && building.OwnerPlayer == _activeOwnerPlayer
-                    && building.CellX == cellX
-                    && building.CellY == cellY)
-                {
-                    return TryAssignBuildingToSelectedWorkers(building.Id);
-                }
+                return TryAssignBuildingToSelectedWorkers(building.Id);
             }
 
             return false;
@@ -1686,16 +1698,11 @@ namespace PvpRts.Game.Terrain
             int cellY,
             out BuildingState building)
         {
-            for (int i = 0; i < World.BuildingCount; i++)
+            if (TryGetBuildingAtCell(cellX, cellY, out BuildingState candidate)
+                && !candidate.IsConstructed)
             {
-                BuildingState candidate = World.GetBuildingAt(i);
-                if (candidate.CellX == cellX
-                    && candidate.CellY == cellY
-                    && !candidate.IsConstructed)
-                {
-                    building = candidate;
-                    return true;
-                }
+                building = candidate;
+                return true;
             }
 
             building = default;
@@ -1967,18 +1974,124 @@ namespace PvpRts.Game.Terrain
 
         private bool HasBuildingAtCell(int cellX, int cellY)
         {
+            return TryGetBuildingAtCell(cellX, cellY, out _);
+        }
+
+        private bool TryGetBuildingAtCell(
+            int cellX,
+            int cellY,
+            out BuildingState target)
+        {
             for (int i = 0; i < World.BuildingCount; i++)
             {
                 BuildingState building = World.GetBuildingAt(i);
-                if (building.IsAlive
-                    && building.CellX == cellX
-                    && building.CellY == cellY)
+                if (!building.IsAlive
+                    || _buildingCatalog == null
+                    || (uint)building.DefinitionIndex
+                        >= (uint)_buildingCatalog.Count)
                 {
+                    continue;
+                }
+
+                BuildingDefinition definition = _buildingCatalog.Get(
+                    building.DefinitionIndex);
+                if (BuildingFootprint.ContainsCell(
+                        definition,
+                        building.CellX,
+                        building.CellY,
+                        cellX,
+                        cellY))
+                {
+                    target = building;
                     return true;
                 }
             }
 
+            target = default;
             return false;
+        }
+
+        private bool AreFootprintCellsExplored(
+            int player,
+            BuildingDefinition definition,
+            int cellX,
+            int cellY)
+        {
+            int footprintCount = BuildingFootprint.GetCellCount(definition);
+            for (int i = 0; i < footprintCount; i++)
+            {
+                BuildingFootprint.GetCell(
+                    definition,
+                    cellX,
+                    cellY,
+                    i,
+                    out int footprintX,
+                    out int footprintY);
+                if (!IsExploredCell(player, footprintX, footprintY))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private Vector3 GetFootprintCenterWorld(
+            BuildingDefinition definition,
+            int cellX,
+            int cellY)
+        {
+            int footprintCount = BuildingFootprint.GetCellCount(definition);
+            float sumX = 0f;
+            float sumZ = 0f;
+            for (int i = 0; i < footprintCount; i++)
+            {
+                BuildingFootprint.GetCell(
+                    definition,
+                    cellX,
+                    cellY,
+                    i,
+                    out int footprintX,
+                    out int footprintY);
+                sumX += _map.Grid.CellToWorldX(footprintX, footprintY);
+                sumZ += _map.Grid.CellToWorldZ(footprintX, footprintY);
+            }
+
+            return new Vector3(
+                sumX / footprintCount,
+                0f,
+                sumZ / footprintCount);
+        }
+
+        private float GetFootprintDiameter(
+            BuildingDefinition definition,
+            int cellX,
+            int cellY)
+        {
+            int footprintCount = BuildingFootprint.GetCellCount(definition);
+            float minX = float.MaxValue;
+            float maxX = float.MinValue;
+            float minZ = float.MaxValue;
+            float maxZ = float.MinValue;
+            for (int i = 0; i < footprintCount; i++)
+            {
+                BuildingFootprint.GetCell(
+                    definition,
+                    cellX,
+                    cellY,
+                    i,
+                    out int footprintX,
+                    out int footprintY);
+                float x = _map.Grid.CellToWorldX(footprintX, footprintY);
+                float z = _map.Grid.CellToWorldZ(footprintX, footprintY);
+                minX = Mathf.Min(minX, x);
+                maxX = Mathf.Max(maxX, x);
+                minZ = Mathf.Min(minZ, z);
+                maxZ = Mathf.Max(maxZ, z);
+            }
+
+            return Mathf.Max(maxX - minX, maxZ - minZ)
+                + _map.Grid.CellSize * 1.35f;
         }
 
         private bool HasUnitAtCell(int cellX, int cellY)
@@ -2993,7 +3106,7 @@ namespace PvpRts.Game.Terrain
                 _techCatalog,
                 _buildingCatalog);
             _researchSystem.SetSurveyMap(grid, _fog);
-            _occupancySystem = new OccupancySystem(grid, _catalog);
+            _occupancySystem = new OccupancySystem(grid, _catalog, _buildingCatalog);
             if (_playerCount > 1)
             {
                 _aiSystem = new DwarfSkirmishAi(
@@ -3019,7 +3132,7 @@ namespace PvpRts.Game.Terrain
 
             _bootstrap.Pipeline.AddSystem(_researchSystem);
             _bootstrap.Pipeline.AddSystem(_occupancySystem);
-            _bootstrap.Pipeline.AddSystem(new PipeSystem(grid));
+            _bootstrap.Pipeline.AddSystem(new PipeSystem(grid, _buildingCatalog));
             _bootstrap.Pipeline.AddSystem(_energySystem);
             _bootstrap.Pipeline.AddSystem(_productionSystem);
             _bootstrap.Pipeline.AddSystem(_designationSystem);
@@ -3063,7 +3176,7 @@ namespace PvpRts.Game.Terrain
             _pipeView.Initialize(transform);
 
             SpawnBuildings(_map);
-            World.Occupancy.Rebuild(World, _catalog);
+            World.Occupancy.Rebuild(World, _catalog, _buildingCatalog);
             SpawnUnits(_map);
 
             if (_unitViews.Count > 0)
@@ -3092,21 +3205,43 @@ namespace PvpRts.Game.Terrain
                     spawn.CellY);
                 AddBuildingView(baseId, BuildingType.MainBase, spawn.PlayerIndex, spawn.CellX, spawn.CellY);
 
+                BuildingDefinition baseDefinition = _buildingCatalog.Get(
+                    _buildingCatalog.IndexOf(_mainBaseDefinition.Id));
                 int refineryX = spawn.CellX;
                 int refineryY = spawn.CellY;
-                for (int direction = 0; direction < TerrainHex.NeighborCount; direction++)
+                bool foundRefineryCell = false;
+                for (int radius = 2; radius <= 4 && !foundRefineryCell; radius++)
                 {
-                    grid.GetNeighbor(
-                        spawn.CellX,
-                        spawn.CellY,
-                        direction,
-                        out int neighborX,
-                        out int neighborY);
-                    if (grid.IsWalkable(neighborX, neighborY))
+                    for (int dy = -radius; dy <= radius && !foundRefineryCell; dy++)
                     {
-                        refineryX = neighborX;
-                        refineryY = neighborY;
-                        break;
+                        for (int dx = -radius; dx <= radius && !foundRefineryCell; dx++)
+                        {
+                            if (TerrainHex.Distance(0, 0, dx, dy) != radius)
+                            {
+                                continue;
+                            }
+
+                            int candidateX = spawn.CellX + dx;
+                            int candidateY = spawn.CellY + dy;
+                            if (!grid.IsWalkable(candidateX, candidateY))
+                            {
+                                continue;
+                            }
+
+                            if (BuildingFootprint.GetDistance(
+                                    baseDefinition,
+                                    spawn.CellX,
+                                    spawn.CellY,
+                                    candidateX,
+                                    candidateY) != 1)
+                            {
+                                continue;
+                            }
+
+                            refineryX = candidateX;
+                            refineryY = candidateY;
+                            foundRefineryCell = true;
+                        }
                     }
                 }
 
@@ -3133,8 +3268,10 @@ namespace PvpRts.Game.Terrain
             switch (type)
             {
                 case BuildingType.MainBase:
-                    return 2f;
+                    return 3f;
                 case BuildingType.Hangar:
+                    return 2.5f;
+                case BuildingType.Barracks:
                     return 2f;
                 case BuildingType.ScienceCenter:
                     return 1.75f;
@@ -3196,7 +3333,30 @@ namespace PvpRts.Game.Terrain
             Material material = CreateColoredMaterial(color);
             _buildingMaterials.Add(material);
 
+            BuildingDefinition definition = null;
+            int definitionIndex = _buildingCatalog.IndexOf(
+                GetBuildableDefinition(type) != null
+                    ? GetBuildableDefinition(type).Id
+                    : _mainBaseDefinition.Id);
+            if (type == BuildingType.MainBase)
+            {
+                definitionIndex = _buildingCatalog.IndexOf(_mainBaseDefinition.Id);
+            }
+            else if (type == BuildingType.Refinery && definitionIndex < 0)
+            {
+                definitionIndex = _buildingCatalog.IndexOf(_refineryDefinition.Id);
+            }
+
+            if ((uint)definitionIndex < (uint)_buildingCatalog.Count)
+            {
+                definition = _buildingCatalog.Get(definitionIndex);
+            }
+
             GameObject modelPrefab = GetBuildingModelPrefab(type);
+            float modelDiameter = definition != null
+                && definition.FootprintCellCount > 1
+                ? GetFootprintDiameter(definition, cellX, cellY)
+                : 0f;
             BuildingView view = BuildingView.Create(
                 transform,
                 id,
@@ -3204,11 +3364,18 @@ namespace PvpRts.Game.Terrain
                 ownerPlayer,
                 material,
                 _selectionMaterial,
-                modelPrefab);
+                modelPrefab,
+                modelDiameter);
+            Vector3 center = definition != null
+                ? GetFootprintCenterWorld(definition, cellX, cellY)
+                : new Vector3(
+                    _map.Grid.CellToWorldX(cellX, cellY),
+                    0f,
+                    _map.Grid.CellToWorldZ(cellX, cellY));
             view.transform.position = new Vector3(
-                _map.Grid.CellToWorldX(cellX, cellY),
+                center.x,
                 modelPrefab != null ? 0f : GetBuildingHeight(type),
-                _map.Grid.CellToWorldZ(cellX, cellY));
+                center.z);
             _buildingViews.Add(view);
             _buildingViewById[id] = view;
 

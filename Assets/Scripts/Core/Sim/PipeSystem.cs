@@ -7,10 +7,14 @@ namespace PvpRts.Core.Sim
     public sealed class PipeSystem : ISimSystem
     {
         private readonly TerrainGrid _grid;
+        private readonly BuildingDefinitionCatalog _buildings;
 
-        public PipeSystem(TerrainGrid grid)
+        public PipeSystem(
+            TerrainGrid grid,
+            BuildingDefinitionCatalog buildings = null)
         {
             _grid = grid ?? throw new ArgumentNullException(nameof(grid));
+            _buildings = buildings;
         }
 
         public void Tick(World world)
@@ -25,7 +29,7 @@ namespace PvpRts.Core.Sim
                 world.InitializePipes(_grid);
             }
 
-            world.Pipes.Rebuild(world);
+            world.Pipes.Rebuild(world, _buildings);
         }
     }
 }
