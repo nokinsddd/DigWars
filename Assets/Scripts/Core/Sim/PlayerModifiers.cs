@@ -15,6 +15,16 @@ namespace PvpRts.Core.Sim
         private readonly int[] _attackRangeBonus = new int[PlayerCapacity];
         private readonly int[] _pipeCostReduction = new int[PlayerCapacity];
         private readonly float[] _refinerySpeedBonus = new float[PlayerCapacity];
+        private readonly float[] _moveSpeedBonus = new float[PlayerCapacity];
+        private readonly float[] _workerSpeedBonus = new float[PlayerCapacity];
+        private readonly int[] _sightRadiusBonus = new int[PlayerCapacity];
+        private readonly float[] _infantryDamageReduction = new float[PlayerCapacity];
+        private readonly float[] _vehicleDamageReduction = new float[PlayerCapacity];
+        private readonly int[] _steamLanceDamageBonus = new int[PlayerCapacity];
+        private readonly float[] _buildingDamageBonus = new float[PlayerCapacity];
+        private readonly float[] _energyProductionBonus = new float[PlayerCapacity];
+        private readonly float[] _refineryCostReduction = new float[PlayerCapacity];
+        private readonly float[] _buildSpeedBonus = new float[PlayerCapacity];
 
         public float GetMiningSpeedMultiplier(int player)
         {
@@ -53,6 +63,72 @@ namespace PvpRts.Core.Sim
             return 1f + _refinerySpeedBonus[player];
         }
 
+        public float GetMoveSpeedMultiplier(int player, UnitType type)
+        {
+            ValidatePlayer(player);
+            float multiplier = 1f + _moveSpeedBonus[player];
+            if (type == UnitType.Worker)
+            {
+                multiplier += _workerSpeedBonus[player];
+            }
+
+            return multiplier;
+        }
+
+        public int GetSightRadiusBonus(int player)
+        {
+            ValidatePlayer(player);
+            return _sightRadiusBonus[player];
+        }
+
+        public float GetDamageTakenMultiplier(int player, UnitType type)
+        {
+            ValidatePlayer(player);
+            float reduction = 0f;
+            if (type == UnitType.Infantry)
+            {
+                reduction = _infantryDamageReduction[player];
+            }
+            else if (type == UnitType.DrillingMachine
+                || type == UnitType.SteamWalker
+                || type == UnitType.SteamTank)
+            {
+                reduction = _vehicleDamageReduction[player];
+            }
+
+            return Math.Max(0.1f, 1f - reduction);
+        }
+
+        public int GetSteamLanceDamageBonus(int player)
+        {
+            ValidatePlayer(player);
+            return _steamLanceDamageBonus[player];
+        }
+
+        public float GetBuildingDamageMultiplier(int player)
+        {
+            ValidatePlayer(player);
+            return 1f + _buildingDamageBonus[player];
+        }
+
+        public float GetEnergyProductionMultiplier(int player)
+        {
+            ValidatePlayer(player);
+            return 1f + _energyProductionBonus[player];
+        }
+
+        public float GetRefineryCostMultiplier(int player)
+        {
+            ValidatePlayer(player);
+            return Math.Max(0.5f, 1f - _refineryCostReduction[player]);
+        }
+
+        public float GetBuildSpeedMultiplier(int player)
+        {
+            ValidatePlayer(player);
+            return 1f + _buildSpeedBonus[player];
+        }
+
         public void Apply(int player, TechEffectType type, float value)
         {
             ValidatePlayer(player);
@@ -80,6 +156,36 @@ namespace PvpRts.Core.Sim
                     break;
                 case TechEffectType.RefinerySpeedMultiplier:
                     _refinerySpeedBonus[player] += value;
+                    break;
+                case TechEffectType.MoveSpeedMultiplier:
+                    _moveSpeedBonus[player] += value;
+                    break;
+                case TechEffectType.WorkerSpeedMultiplier:
+                    _workerSpeedBonus[player] += value;
+                    break;
+                case TechEffectType.SightRadiusBonus:
+                    _sightRadiusBonus[player] += Round(value);
+                    break;
+                case TechEffectType.InfantryDamageReduction:
+                    _infantryDamageReduction[player] += value;
+                    break;
+                case TechEffectType.VehicleDamageReduction:
+                    _vehicleDamageReduction[player] += value;
+                    break;
+                case TechEffectType.SteamLanceDamageBonus:
+                    _steamLanceDamageBonus[player] += Round(value);
+                    break;
+                case TechEffectType.BuildingDamageBonus:
+                    _buildingDamageBonus[player] += value;
+                    break;
+                case TechEffectType.EnergyProductionMultiplier:
+                    _energyProductionBonus[player] += value;
+                    break;
+                case TechEffectType.RefineryCostReduction:
+                    _refineryCostReduction[player] += value;
+                    break;
+                case TechEffectType.BuildSpeedMultiplier:
+                    _buildSpeedBonus[player] += value;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type));

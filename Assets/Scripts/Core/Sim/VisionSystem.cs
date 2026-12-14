@@ -66,7 +66,11 @@ namespace PvpRts.Core.Sim
                 }
 
                 UnitDefinition definition = _units.Get(unit.DefinitionIndex);
-                MarkCircle(unit.CellX, unit.CellY, definition.SightRadiusCells);
+                MarkCircle(
+                    unit.CellX,
+                    unit.CellY,
+                    definition.SightRadiusCells
+                        + world.Modifiers.GetSightRadiusBonus(player));
             }
         }
 
@@ -86,7 +90,11 @@ namespace PvpRts.Core.Sim
                 }
 
                 BuildingDefinition definition = _buildings.Get(building.DefinitionIndex);
-                MarkCircle(building.CellX, building.CellY, definition.SightRadiusCells);
+                MarkCircle(
+                    building.CellX,
+                    building.CellY,
+                    definition.SightRadiusCells
+                        + world.Modifiers.GetSightRadiusBonus(player));
             }
         }
 

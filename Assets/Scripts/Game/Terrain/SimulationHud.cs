@@ -40,8 +40,11 @@ namespace PvpRts.Game.Terrain
         private Button _trainButton2;
         private Button _trainButton3;
         private VisualElement _techContainer;
+        private VisualElement _techBranchBar;
         private Label _researchLabel;
         private readonly List<Button> _techButtons = new List<Button>();
+        private readonly List<Button> _techBranchButtons = new List<Button>();
+        private TechBranch _techBranchFilter = TechBranch.Drilling;
         private BuildingType _actionBuildingType;
         private VisualElement _matchPanel;
         private Label _matchTitle;
@@ -440,6 +443,8 @@ namespace PvpRts.Game.Terrain
             _techContainer = new VisualElement();
             _techContainer.pickingMode = PickingMode.Ignore;
             _techContainer.style.display = DisplayStyle.None;
+            _techContainer.style.flexDirection = FlexDirection.Row;
+            _techContainer.style.flexWrap = Wrap.Wrap;
             _detailsPanel.Add(_techContainer);
 
             _researchLabel = new Label();
@@ -448,6 +453,7 @@ namespace PvpRts.Game.Terrain
             _researchLabel.style.color = new StyleColor(new Color32(220, 200, 160, 255));
             _researchLabel.style.marginTop = 10f;
             _researchLabel.style.marginBottom = 6f;
+            _researchLabel.style.width = Length.Percent(100f);
             ApplyFont(_researchLabel);
             _techContainer.Add(_researchLabel);
 
@@ -830,6 +836,12 @@ namespace PvpRts.Game.Terrain
             }
         }
 
+        private void OnTechBranchClicked(TechBranch branch)
+        {
+            _techBranchFilter = branch;
+            UpdateResearchUi();
+        }
+
         private void EnsureTechButtons()
         {
             int count = _controller.TechCatalog != null
@@ -842,6 +854,42 @@ namespace PvpRts.Game.Terrain
 
             _techContainer.Clear();
             _techButtons.Clear();
+            _techBranchButtons.Clear();
+
+            _techBranchBar = new VisualElement();
+            _techBranchBar.style.width = Length.Percent(100f);
+            _techBranchBar.style.flexDirection = FlexDirection.Row;
+            _techBranchBar.style.marginBottom = 4f;
+            _techContainer.Add(_techBranchBar);
+
+            TechBranch[] branches =
+            {
+                TechBranch.Drilling,
+                TechBranch.Siege,
+                TechBranch.Industry,
+                TechBranch.Tunneling,
+                TechBranch.Command
+            };
+            string[] branchLabels = { "Drill", "Siege", "Ind", "Tunnel", "Cmd" };
+            for (int i = 0; i < branches.Length; i++)
+            {
+                TechBranch branch = branches[i];
+                var branchButton = new Button(() => OnTechBranchClicked(branch));
+                branchButton.text = branchLabels[i];
+                branchButton.pickingMode = PickingMode.Position;
+                branchButton.style.width = Length.Percent(18f);
+                branchButton.style.height = 22f;
+                branchButton.style.marginLeft = Length.Percent(1f);
+                branchButton.style.marginRight = Length.Percent(1f);
+                branchButton.style.fontSize = 9f;
+                branchButton.style.backgroundColor = new StyleColor(
+                    new Color32(60, 55, 44, 255));
+                branchButton.style.color = new StyleColor(
+                    new Color32(220, 205, 175, 255));
+                ApplyFont(branchButton);
+                _techBranchBar.Add(branchButton);
+                _techBranchButtons.Add(branchButton);
+            }
 
             _researchLabel = new Label();
             _researchLabel.pickingMode = PickingMode.Ignore;
@@ -855,9 +903,13 @@ namespace PvpRts.Game.Terrain
             {
                 var button = new Button();
                 button.pickingMode = PickingMode.Position;
+                button.style.width = Length.Percent(48f);
                 button.style.height = 26f;
-                button.style.marginTop = 2f;
-                button.style.fontSize = 11f;
+                button.style.marginLeft = Length.Percent(1f);
+                button.style.marginRight = Length.Percent(1f);
+                button.style.marginTop = 1f;
+                button.style.fontSize = 9f;
+                button.style.whiteSpace = WhiteSpace.Normal;
                 button.style.backgroundColor = new StyleColor(
                     new Color32(70, 62, 48, 255));
                 button.style.color = new StyleColor(
@@ -930,14 +982,27 @@ namespace PvpRts.Game.Terrain
                 }
 
                 Button button = _techButtons[i];
-                button.tooltip = tech.Description;
-                button.text = $"{tech.Branch}: {tech.DisplayName} ({status})";
+                button.tooltip = $"{tech.Branch}: {tech.Description}";
+                button.text = $"{tech.DisplayName}\n{status}";
+                button.style.display = tech.Branch == _techBranchFilter
+                    ? DisplayStyle.Flex
+                    : DisplayStyle.None;
                 button.style.color = new StyleColor(
                     researched
                         ? new Color32(130, 200, 130, 255)
                         : available
                             ? new Color32(240, 220, 170, 255)
                             : new Color32(150, 150, 150, 255));
+            }
+
+            for (int i = 0; i < _techBranchButtons.Count; i++)
+            {
+                bool active = i < 5
+                    && (TechBranch)(i + 1) == _techBranchFilter;
+                _techBranchButtons[i].style.backgroundColor = new StyleColor(
+                    active
+                        ? new Color32(110, 82, 44, 255)
+                        : new Color32(60, 55, 44, 255));
             }
         }
 
@@ -1650,9 +1715,20 @@ namespace PvpRts.Game.Terrain
                 && _instance._techContainer.style.display.value
                     == DisplayStyle.Flex)
             {
+                for (int i = 0; i < _instance._techBranchButtons.Count; i++)
+                {
+                    if (_instance._techBranchButtons[i].worldBound.Contains(panelPoint))
+                    {
+                        _instance.OnTechBranchClicked((TechBranch)(i + 1));
+                        return true;
+                    }
+                }
+
                 for (int i = 0; i < _instance._techButtons.Count; i++)
                 {
-                    if (_instance._techButtons[i].worldBound.Contains(panelPoint))
+                    if (_instance._techButtons[i].style.display.value
+                            != DisplayStyle.None
+                        && _instance._techButtons[i].worldBound.Contains(panelPoint))
                     {
                         _instance._controller.TryStartResearch(i);
                         return true;

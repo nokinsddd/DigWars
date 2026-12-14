@@ -30,6 +30,10 @@ namespace PvpRts.Editor.Terrain
             "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfBarracks.asset";
         private const string GeneratorDefinitionPath =
             "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfGenerator.asset";
+        private const string GeneratorModelPrefabPath =
+            "Assets/Prefabs/Buildings/PF_Building_DwarfGenerator.prefab";
+        private const string RefineryModelPrefabPath =
+            "Assets/Prefabs/Buildings/PF_Building_DwarfRefinery.prefab";
         private const string ScienceCenterDefinitionPath =
             "Assets/Data/Factions/Dwarves/Buildings/SO_Building_DwarfScienceCenter.asset";
         private const string HangarDefinitionPath =
@@ -96,6 +100,9 @@ namespace PvpRts.Editor.Terrain
                 EnsureBarracksDefinition(),
                 EnsureEconomySettings());
             controller.SetGeneratorDefinition(EnsureGeneratorDefinition());
+            controller.SetBuildingModelPrefabs(
+                AssetDatabase.LoadAssetAtPath<GameObject>(GeneratorModelPrefabPath),
+                AssetDatabase.LoadAssetAtPath<GameObject>(RefineryModelPrefabPath));
             controller.SetAdvancedDefinitions(
                 EnsureScienceCenterDefinition(),
                 EnsureHangarDefinition(),
@@ -579,7 +586,7 @@ namespace PvpRts.Editor.Terrain
 
             var serialized = new SerializedObject(tree);
             SerializedProperty techs = serialized.FindProperty("_techs");
-            techs.arraySize = 9;
+            techs.arraySize = 22;
             SetTech(
                 techs,
                 0,
@@ -697,6 +704,175 @@ namespace PvpRts.Editor.Terrain
                 "tech.dwarf_efficient_refining",
                 TechEffectType.None,
                 0f);
+            SetTech(
+                techs,
+                9,
+                "tech.dwarf_reinforced_drill_bits",
+                "Reinforced Drill Bits",
+                "Hardened bits extract ore faster.",
+                TechBranch.Drilling,
+                120,
+                60,
+                35f,
+                "tech.dwarf_steam_drills",
+                TechEffectType.MiningSpeedMultiplier,
+                0.2f);
+            SetTech(
+                techs,
+                10,
+                "tech.dwarf_steam_winch",
+                "Steam Winch",
+                "A steam winch increases worker cargo capacity.",
+                TechBranch.Drilling,
+                150,
+                75,
+                45f,
+                "tech.dwarf_cargo_racks",
+                TechEffectType.CargoCapacityBonus,
+                10f);
+            SetTech(
+                techs,
+                11,
+                "tech.dwarf_tunnel_braces",
+                "Tunnel Braces",
+                "Reinforced braces let troops move faster through the mine.",
+                TechBranch.Tunneling,
+                100,
+                50,
+                30f,
+                null,
+                TechEffectType.MoveSpeedMultiplier,
+                0.15f);
+            SetTech(
+                techs,
+                12,
+                "tech.dwarf_ventilation_shaft",
+                "Ventilation Shaft",
+                "Air shafts extend sight in the tunnels.",
+                TechBranch.Tunneling,
+                100,
+                50,
+                30f,
+                null,
+                TechEffectType.SightRadiusBonus,
+                1f);
+            SetTech(
+                techs,
+                13,
+                "tech.dwarf_plated_greatcoats",
+                "Plated Greatcoats",
+                "Armoured greatcoats reduce infantry damage taken.",
+                TechBranch.Siege,
+                120,
+                80,
+                35f,
+                "tech.dwarf_rifled_bores",
+                TechEffectType.InfantryDamageReduction,
+                0.2f);
+            SetTech(
+                techs,
+                14,
+                "tech.dwarf_overpressure_lances",
+                "Overpressure Lances",
+                "Higher steam pressure increases Steam Lance damage.",
+                TechBranch.Siege,
+                150,
+                100,
+                45f,
+                "tech.dwarf_steam_lance",
+                TechEffectType.SteamLanceDamageBonus,
+                10f);
+            SetTech(
+                techs,
+                15,
+                "tech.dwarf_boiler_discipline",
+                "Boiler Discipline",
+                "Trained crews keep vehicles fighting through damage.",
+                TechBranch.Siege,
+                150,
+                100,
+                45f,
+                "tech.dwarf_steam_walker",
+                TechEffectType.VehicleDamageReduction,
+                0.15f);
+            SetTech(
+                techs,
+                16,
+                "tech.dwarf_rivet_charges",
+                "Rivet Charges",
+                "Shaped rivet charges damage buildings more effectively.",
+                TechBranch.Siege,
+                150,
+                100,
+                45f,
+                "tech.dwarf_long_barrels",
+                TechEffectType.BuildingDamageBonus,
+                0.25f);
+            SetTech(
+                techs,
+                17,
+                "tech.dwarf_auxiliary_boilers",
+                "Auxiliary Boilers",
+                "Auxiliary boilers increase generator output.",
+                TechBranch.Industry,
+                120,
+                80,
+                35f,
+                "tech.dwarf_reinforced_pipes",
+                TechEffectType.EnergyProductionMultiplier,
+                0.25f);
+            SetTech(
+                techs,
+                18,
+                "tech.dwarf_modular_refineries",
+                "Modular Refineries",
+                "Standardised refinery modules cost less to build.",
+                TechBranch.Industry,
+                150,
+                100,
+                45f,
+                "tech.dwarf_reinforced_pipes",
+                TechEffectType.RefineryCostReduction,
+                0.2f);
+            SetTech(
+                techs,
+                19,
+                "tech.dwarf_high_pressure_mains",
+                "High-Pressure Mains",
+                "High-pressure mains speed up refinery conversion.",
+                TechBranch.Industry,
+                150,
+                100,
+                45f,
+                "tech.dwarf_efficient_refining",
+                TechEffectType.RefinerySpeedMultiplier,
+                0.25f);
+            SetTech(
+                techs,
+                20,
+                "tech.dwarf_rapid_assembly",
+                "Rapid Assembly",
+                "Pre-fabricated parts speed up construction.",
+                TechBranch.Industry,
+                150,
+                100,
+                45f,
+                "tech.dwarf_reinforced_pipes",
+                TechEffectType.BuildSpeedMultiplier,
+                0.25f);
+            SetTech(
+                techs,
+                21,
+                "tech.dwarf_mine_cart_rails",
+                "Mine Cart Rails",
+                "Cart rails speed up worker movement.",
+                TechBranch.Command,
+                150,
+                100,
+                45f,
+                null,
+                TechEffectType.WorkerSpeedMultiplier,
+                0.15f);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(tree);
             AssetDatabase.SaveAssets();

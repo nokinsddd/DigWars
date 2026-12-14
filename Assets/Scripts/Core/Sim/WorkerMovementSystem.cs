@@ -164,7 +164,10 @@ namespace PvpRts.Core.Sim
                     ref unit,
                     _grid,
                     path,
-                    definition.MoveSpeedCellsPerSecond))
+                    definition.MoveSpeedCellsPerSecond
+                    * world.Modifiers.GetMoveSpeedMultiplier(
+                        unit.OwnerPlayer,
+                        definition.Type)))
             {
                 Reset(ref unit, id);
             }

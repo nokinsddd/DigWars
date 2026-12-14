@@ -41,6 +41,35 @@ namespace PvpRts.Tests.EditMode.Tech
         }
 
         [Test]
+        public void Apply_TunnelAndIndustryBonuses()
+        {
+            var modifiers = new PlayerModifiers();
+
+            modifiers.Apply(0, TechEffectType.MoveSpeedMultiplier, 0.15f);
+            modifiers.Apply(0, TechEffectType.WorkerSpeedMultiplier, 0.15f);
+            modifiers.Apply(0, TechEffectType.SightRadiusBonus, 1f);
+            modifiers.Apply(0, TechEffectType.InfantryDamageReduction, 0.2f);
+            modifiers.Apply(0, TechEffectType.VehicleDamageReduction, 0.15f);
+            modifiers.Apply(0, TechEffectType.SteamLanceDamageBonus, 10f);
+            modifiers.Apply(0, TechEffectType.BuildingDamageBonus, 0.25f);
+            modifiers.Apply(0, TechEffectType.EnergyProductionMultiplier, 0.25f);
+            modifiers.Apply(0, TechEffectType.RefineryCostReduction, 0.2f);
+            modifiers.Apply(0, TechEffectType.BuildSpeedMultiplier, 0.25f);
+
+            Assert.AreEqual(1.3f, modifiers.GetMoveSpeedMultiplier(0, UnitType.Worker));
+            Assert.AreEqual(1.15f, modifiers.GetMoveSpeedMultiplier(0, UnitType.Infantry));
+            Assert.AreEqual(1, modifiers.GetSightRadiusBonus(0));
+            Assert.AreEqual(0.8f, modifiers.GetDamageTakenMultiplier(0, UnitType.Infantry));
+            Assert.AreEqual(0.85f, modifiers.GetDamageTakenMultiplier(0, UnitType.SteamTank));
+            Assert.AreEqual(1f, modifiers.GetDamageTakenMultiplier(0, UnitType.Worker));
+            Assert.AreEqual(10, modifiers.GetSteamLanceDamageBonus(0));
+            Assert.AreEqual(1.25f, modifiers.GetBuildingDamageMultiplier(0));
+            Assert.AreEqual(1.25f, modifiers.GetEnergyProductionMultiplier(0));
+            Assert.AreEqual(0.8f, modifiers.GetRefineryCostMultiplier(0));
+            Assert.AreEqual(1.25f, modifiers.GetBuildSpeedMultiplier(0));
+        }
+
+        [Test]
         public void Apply_InvalidValue_Throws()
         {
             var modifiers = new PlayerModifiers();

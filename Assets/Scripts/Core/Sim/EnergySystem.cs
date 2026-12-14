@@ -62,6 +62,13 @@ namespace PvpRts.Core.Sim
                 _consumption[building.OwnerPlayer] += definition.EnergyConsumption;
             }
 
+            for (int i = 0; i < MaxPlayers; i++)
+            {
+                _production[i] = (int)Math.Round(
+                    _production[i]
+                        * world.Modifiers.GetEnergyProductionMultiplier(i));
+            }
+
             for (int i = 0; i < buildings.Length; i++)
             {
                 BuildingState snapshot = buildings[i];

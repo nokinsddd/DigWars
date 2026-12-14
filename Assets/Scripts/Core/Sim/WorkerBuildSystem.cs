@@ -189,7 +189,10 @@ namespace PvpRts.Core.Sim
                     ref unit,
                     _grid,
                     path,
-                    definition.MoveSpeedCellsPerSecond))
+                    definition.MoveSpeedCellsPerSecond
+                    * world.Modifiers.GetMoveSpeedMultiplier(
+                        unit.OwnerPlayer,
+                        definition.Type)))
             {
                 return;
             }
@@ -222,6 +225,7 @@ namespace PvpRts.Core.Sim
 
             ref BuildingState buildingRef = ref world.GetBuildingRef(building.Id);
             buildingRef.ConstructionProgress += unitDefinition.BuildPower
+                * world.Modifiers.GetBuildSpeedMultiplier(builder.OwnerPlayer)
                 * SimulationTime.TickSeconds
                 / definition.BuildSeconds;
 

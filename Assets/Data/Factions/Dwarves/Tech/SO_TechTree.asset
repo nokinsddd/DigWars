@@ -112,3 +112,156 @@ MonoBehaviour:
     Prerequisites:
     - tech.dwarf_efficient_refining
     Effects: []
+  - Id: tech.dwarf_reinforced_drill_bits
+    DisplayName: Reinforced Drill Bits
+    Description: Hardened bits extract ore faster.
+    Branch: 1
+    GoldCost: 120
+    MetalCost: 60
+    ResearchSeconds: 35
+    Prerequisites:
+    - tech.dwarf_steam_drills
+    Effects:
+    - Type: 1
+      Value: 0.2
+  - Id: tech.dwarf_steam_winch
+    DisplayName: Steam Winch
+    Description: A steam winch increases worker cargo capacity.
+    Branch: 1
+    GoldCost: 150
+    MetalCost: 75
+    ResearchSeconds: 45
+    Prerequisites:
+    - tech.dwarf_cargo_racks
+    Effects:
+    - Type: 2
+      Value: 10
+  - Id: tech.dwarf_tunnel_braces
+    DisplayName: Tunnel Braces
+    Description: Reinforced braces let troops move faster through the mine.
+    Branch: 4
+    GoldCost: 100
+    MetalCost: 50
+    ResearchSeconds: 30
+    Prerequisites: []
+    Effects:
+    - Type: 7
+      Value: 0.15
+  - Id: tech.dwarf_ventilation_shaft
+    DisplayName: Ventilation Shaft
+    Description: Air shafts extend sight in the tunnels.
+    Branch: 4
+    GoldCost: 100
+    MetalCost: 50
+    ResearchSeconds: 30
+    Prerequisites: []
+    Effects:
+    - Type: 8
+      Value: 1
+  - Id: tech.dwarf_plated_greatcoats
+    DisplayName: Plated Greatcoats
+    Description: Armoured greatcoats reduce infantry damage taken.
+    Branch: 2
+    GoldCost: 120
+    MetalCost: 80
+    ResearchSeconds: 35
+    Prerequisites:
+    - tech.dwarf_rifled_bores
+    Effects:
+    - Type: 9
+      Value: 0.2
+  - Id: tech.dwarf_overpressure_lances
+    DisplayName: Overpressure Lances
+    Description: Higher steam pressure increases Steam Lance damage.
+    Branch: 2
+    GoldCost: 150
+    MetalCost: 100
+    ResearchSeconds: 45
+    Prerequisites:
+    - tech.dwarf_steam_lance
+    Effects:
+    - Type: 11
+      Value: 10
+  - Id: tech.dwarf_boiler_discipline
+    DisplayName: Boiler Discipline
+    Description: Trained crews keep vehicles fighting through damage.
+    Branch: 2
+    GoldCost: 150
+    MetalCost: 100
+    ResearchSeconds: 45
+    Prerequisites:
+    - tech.dwarf_steam_walker
+    Effects:
+    - Type: 10
+      Value: 0.15
+  - Id: tech.dwarf_rivet_charges
+    DisplayName: Rivet Charges
+    Description: Shaped rivet charges damage buildings more effectively.
+    Branch: 2
+    GoldCost: 150
+    MetalCost: 100
+    ResearchSeconds: 45
+    Prerequisites:
+    - tech.dwarf_long_barrels
+    Effects:
+    - Type: 12
+      Value: 0.25
+  - Id: tech.dwarf_auxiliary_boilers
+    DisplayName: Auxiliary Boilers
+    Description: Auxiliary boilers increase generator output.
+    Branch: 3
+    GoldCost: 120
+    MetalCost: 80
+    ResearchSeconds: 35
+    Prerequisites:
+    - tech.dwarf_reinforced_pipes
+    Effects:
+    - Type: 13
+      Value: 0.25
+  - Id: tech.dwarf_modular_refineries
+    DisplayName: Modular Refineries
+    Description: Standardised refinery modules cost less to build.
+    Branch: 3
+    GoldCost: 150
+    MetalCost: 100
+    ResearchSeconds: 45
+    Prerequisites:
+    - tech.dwarf_reinforced_pipes
+    Effects:
+    - Type: 14
+      Value: 0.2
+  - Id: tech.dwarf_high_pressure_mains
+    DisplayName: High-Pressure Mains
+    Description: High-pressure mains speed up refinery conversion.
+    Branch: 3
+    GoldCost: 150
+    MetalCost: 100
+    ResearchSeconds: 45
+    Prerequisites:
+    - tech.dwarf_efficient_refining
+    Effects:
+    - Type: 6
+      Value: 0.25
+  - Id: tech.dwarf_rapid_assembly
+    DisplayName: Rapid Assembly
+    Description: Pre-fabricated parts speed up construction.
+    Branch: 3
+    GoldCost: 150
+    MetalCost: 100
+    ResearchSeconds: 45
+    Prerequisites:
+    - tech.dwarf_reinforced_pipes
+    Effects:
+    - Type: 15
+      Value: 0.25
+  - Id: tech.dwarf_mine_cart_rails
+    DisplayName: Mine Cart Rails
+    Description: Cart rails speed up worker movement.
+    Branch: 5
+    GoldCost: 150
+    MetalCost: 100
+    ResearchSeconds: 45
+    Prerequisites: []
+    Effects:
+    - Type: 16
+      Value: 0.15

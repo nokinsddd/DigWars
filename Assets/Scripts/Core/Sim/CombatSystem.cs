@@ -123,9 +123,7 @@ namespace PvpRts.Core.Sim
             int attackRange = world.Modifiers.GetAttackRange(
                 unit.OwnerPlayer,
                 definition.AttackRangeCells);
-            int attackDamage = world.Modifiers.GetAttackDamage(
-                unit.OwnerPlayer,
-                definition.AttackDamage);
+            int attackDamage = GetAttackDamage(world, unit, definition);
             int distance = TerrainHex.Distance(
                 unit.CellX,
                 unit.CellY,
@@ -268,7 +266,10 @@ namespace PvpRts.Core.Sim
                 ref unit,
                 _grid,
                 path,
-                definition.MoveSpeedCellsPerSecond);
+                definition.MoveSpeedCellsPerSecond
+                    * world.Modifiers.GetMoveSpeedMultiplier(
+                        unit.OwnerPlayer,
+                        definition.Type));
 
             int attackRange = world.Modifiers.GetAttackRange(
                 unit.OwnerPlayer,
@@ -329,9 +330,7 @@ namespace PvpRts.Core.Sim
                 return;
             }
 
-            int attackDamage = world.Modifiers.GetAttackDamage(
-                unit.OwnerPlayer,
-                definition.AttackDamage);
+            int attackDamage = GetAttackDamage(world, unit, definition);
             DealDamage(world, unit, target, attackDamage);
             attacker.AttackCooldown = definition.AttackCooldownSeconds;
         }
@@ -396,6 +395,23 @@ namespace PvpRts.Core.Sim
             return target.IsValid;
         }
 
+        private int GetAttackDamage(
+            World world,
+            UnitState unit,
+            UnitDefinition definition)
+        {
+            int damage = world.Modifiers.GetAttackDamage(
+                unit.OwnerPlayer,
+                definition.AttackDamage);
+            if (definition.Type == UnitType.SteamLance)
+            {
+                damage += world.Modifiers.GetSteamLanceDamageBonus(
+                    unit.OwnerPlayer);
+            }
+
+            return damage;
+        }
+
         private void DealDamage(
             World world,
             UnitState attacker,
@@ -405,6 +421,12 @@ namespace PvpRts.Core.Sim
             if (world.TryGetUnit(targetId, out UnitState targetUnit)
                 && targetUnit.IsAlive)
             {
+                UnitDefinition targetDefinition = _units.Get(
+                    targetUnit.DefinitionIndex);
+                damage = (int)Math.Round(
+                    damage * world.Modifiers.GetDamageTakenMultiplier(
+                        targetUnit.OwnerPlayer,
+                        targetDefinition.Type));
                 ref UnitState target = ref world.GetUnitRef(targetId);
                 target.Health -= damage;
                 world.Events.Publish(SimEvent.UnitDamaged(targetId, damage));
@@ -425,6 +447,9 @@ namespace PvpRts.Core.Sim
             if (world.TryGetBuilding(targetId, out BuildingState targetBuilding)
                 && targetBuilding.IsAlive)
             {
+                damage = (int)Math.Round(
+                    damage * world.Modifiers.GetBuildingDamageMultiplier(
+                        attacker.OwnerPlayer));
                 ref BuildingState target = ref world.GetBuildingRef(targetId);
                 target.Health -= damage;
                 world.Events.Publish(SimEvent.BuildingDamaged(targetId, damage));

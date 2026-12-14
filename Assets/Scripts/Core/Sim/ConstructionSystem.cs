@@ -45,8 +45,9 @@ namespace PvpRts.Core.Sim
             }
 
             BuildingDefinition definition = _catalog.Get(definitionIndex);
-            return world.GetResource(player, ResourceType.Gold) >= definition.GoldCost
-                && world.GetResource(player, ResourceType.Metal) >= definition.MetalCost;
+            GetCosts(world, player, definition, out int goldCost, out int metalCost);
+            return world.GetResource(player, ResourceType.Gold) >= goldCost
+                && world.GetResource(player, ResourceType.Metal) >= metalCost;
         }
 
         public bool TryPlaceBuilding(
@@ -66,7 +67,8 @@ namespace PvpRts.Core.Sim
 
             int definitionIndex = _catalog.IndexOf(definitionId);
             BuildingDefinition definition = _catalog.Get(definitionIndex);
-            if (!TrySpend(world, player, definition.GoldCost, definition.MetalCost))
+            GetCosts(world, player, definition, out int goldCost, out int metalCost);
+            if (!TrySpend(world, player, goldCost, metalCost))
             {
                 return false;
             }
@@ -107,6 +109,20 @@ namespace PvpRts.Core.Sim
             }
 
             return false;
+        }
+
+        private static void GetCosts(
+            World world,
+            int player,
+            BuildingDefinition definition,
+            out int gold,
+            out int metal)
+        {
+            float multiplier = definition.Type == BuildingType.Refinery
+                ? world.Modifiers.GetRefineryCostMultiplier(player)
+                : 1f;
+            gold = (int)Math.Round(definition.GoldCost * multiplier);
+            metal = (int)Math.Round(definition.MetalCost * multiplier);
         }
 
         private static bool TrySpend(World world, int player, int gold, int metal)
