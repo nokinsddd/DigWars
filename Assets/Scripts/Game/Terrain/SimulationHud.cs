@@ -44,6 +44,7 @@ namespace PvpRts.Game.Terrain
         private Button _trainButton4;
         private Button _trainButton5;
         private Button _behaviorButton;
+        private Button _demolishButton;
         private VisualElement _techContainer;
         private ScrollView _techScroll;
         private VisualElement _techBranchBar;
@@ -554,6 +555,10 @@ namespace PvpRts.Game.Terrain
                 OnBehaviorClicked,
                 "Worker mode: Auto work [T]");
             _detailsPanel.Add(_behaviorButton);
+            _demolishButton = CreateDetailActionButton(
+                OnDemolishClicked,
+                "Demolish (+50% refund) [Del]");
+            _detailsPanel.Add(_demolishButton);
 
             _techContainer = new VisualElement();
             _techContainer.pickingMode = PickingMode.Ignore;
@@ -1071,6 +1076,14 @@ namespace PvpRts.Game.Terrain
             if (_controller != null)
             {
                 _controller.ToggleSelectedWorkerBehavior();
+            }
+        }
+
+        private void OnDemolishClicked()
+        {
+            if (_controller != null)
+            {
+                _controller.TryDemolishSelectedBuildings();
             }
         }
 
@@ -1631,6 +1644,11 @@ namespace PvpRts.Game.Terrain
                 _behaviorButton.style.display = DisplayStyle.None;
             }
 
+            if (_demolishButton != null)
+            {
+                _demolishButton.style.display = DisplayStyle.None;
+            }
+
             if (!_matchStarted
                 || (_inputRouter != null && _inputRouter.IsBuildMode))
             {
@@ -1686,6 +1704,7 @@ namespace PvpRts.Game.Terrain
             if (_trainButton4 != null) _trainButton4.style.display = DisplayStyle.None;
             if (_trainButton5 != null) _trainButton5.style.display = DisplayStyle.None;
             if (_behaviorButton != null) _behaviorButton.style.display = DisplayStyle.None;
+            if (_demolishButton != null) _demolishButton.style.display = DisplayStyle.None;
             if (_techContainer != null) _techContainer.style.display = DisplayStyle.None;
         }
 
@@ -1874,6 +1893,17 @@ namespace PvpRts.Game.Terrain
             }
 
             _detailsExtra.text = extra;
+            if (_demolishButton != null)
+            {
+                bool canDemolish = building.OwnerPlayer == _controller.ActiveOwnerPlayer
+                    && building.Type != BuildingType.MainBase;
+                _demolishButton.text = "Demolish (+50% refund) [Del]";
+                _demolishButton.EnableInClassList("is-locked", !canDemolish);
+                _demolishButton.style.display = canDemolish
+                    ? DisplayStyle.Flex
+                    : DisplayStyle.None;
+            }
+
             _trainButton2.style.display = DisplayStyle.None;
             _trainButton3.style.display = DisplayStyle.None;
             _trainButton4.style.display = DisplayStyle.None;
@@ -1892,14 +1922,14 @@ namespace PvpRts.Game.Terrain
             if (building.Type == BuildingType.MainBase)
             {
                 _actionBuildingType = BuildingType.MainBase;
-                _trainButton.text = "Train Worker (50g) [1]";
+                _trainButton.text = "Train Worker (15g/30m) [1]";
                 _trainButton.EnableInClassList("is-locked", false);
                 _trainButton.style.display = DisplayStyle.Flex;
             }
             else if (building.Type == BuildingType.Barracks)
             {
                 _actionBuildingType = BuildingType.Barracks;
-                _trainButton.text = "Train Infantry (35g/25m) [2]";
+                _trainButton.text = "Train Infantry (10g/40m) [2]";
                 _trainButton.EnableInClassList("is-locked", false);
                 _trainButton.style.display = DisplayStyle.Flex;
 
@@ -1908,7 +1938,7 @@ namespace PvpRts.Game.Terrain
                         _controller.ActiveOwnerPlayer,
                         SteamLanceTechIndex());
                 _trainButton2.text = lanceUnlocked
-                    ? "Train Steam Lance (60g/45m) [5]"
+                    ? "Train Steam Lance (20g/70m) [5]"
                     : "Steam Lance (locked: research)";
                 _trainButton2.EnableInClassList("is-locked", !lanceUnlocked);
                 _trainButton2.style.display = DisplayStyle.Flex;
@@ -1917,7 +1947,7 @@ namespace PvpRts.Game.Terrain
                     _controller.ActiveOwnerPlayer,
                     "tech.dwarf_shieldbearer_doctrine");
                 _trainButton3.text = shieldbearerUnlocked
-                    ? "Train Shieldbearer (75g/60m) [7]"
+                    ? "Train Shieldbearer (25g/90m) [7]"
                     : "Shieldbearer (locked: research)";
                 _trainButton3.EnableInClassList("is-locked", !shieldbearerUnlocked);
                 _trainButton3.style.display = DisplayStyle.Flex;
@@ -1926,7 +1956,7 @@ namespace PvpRts.Game.Terrain
                     _controller.ActiveOwnerPlayer,
                     "tech.dwarf_steam_repeater");
                 _trainButton4.text = repeaterUnlocked
-                    ? "Train Steam Repeater (55g/35m) [9]"
+                    ? "Train Steam Repeater (20g/60m) [9]"
                     : "Steam Repeater (locked: research)";
                 _trainButton4.EnableInClassList("is-locked", !repeaterUnlocked);
                 _trainButton4.style.display = DisplayStyle.Flex;
@@ -1935,7 +1965,7 @@ namespace PvpRts.Game.Terrain
                     _controller.ActiveOwnerPlayer,
                     "tech.dwarf_tunnel_scouts");
                 _trainButton5.text = scoutUnlocked
-                    ? "Train Tunnel Scout (40g/20m) [G]"
+                    ? "Train Tunnel Scout (10g/45m) [G]"
                     : "Tunnel Scout (locked: research)";
                 _trainButton5.EnableInClassList("is-locked", !scoutUnlocked);
                 _trainButton5.style.display = DisplayStyle.Flex;
@@ -1943,7 +1973,7 @@ namespace PvpRts.Game.Terrain
             else if (building.Type == BuildingType.Hangar)
             {
                 _actionBuildingType = BuildingType.Hangar;
-                _trainButton.text = "Produce Drilling Machine (120g/80m) [3]";
+                _trainButton.text = "Produce Drilling Machine (35g/110m) [3]";
                 _trainButton.EnableInClassList("is-locked", false);
                 _trainButton.style.display = DisplayStyle.Flex;
 
@@ -1952,7 +1982,7 @@ namespace PvpRts.Game.Terrain
                         _controller.ActiveOwnerPlayer,
                         WalkerTechIndex());
                 _trainButton2.text = walkerUnlocked
-                    ? "Produce Steam Walker (220g/160m) [4]"
+                    ? "Produce Steam Walker (70g/190m) [4]"
                     : "Steam Walker (locked: research)";
                 _trainButton2.EnableInClassList("is-locked", !walkerUnlocked);
                 _trainButton2.style.display = DisplayStyle.Flex;
@@ -1962,7 +1992,7 @@ namespace PvpRts.Game.Terrain
                         _controller.ActiveOwnerPlayer,
                         SteamTankTechIndex());
                 _trainButton3.text = tankUnlocked
-                    ? "Produce Steam Ironclad (300g/220m) [6]"
+                    ? "Produce Steam Ironclad (100g/260m) [6]"
                     : "Steam Ironclad (locked: research)";
                 _trainButton3.EnableInClassList("is-locked", !tankUnlocked);
                 _trainButton3.style.display = DisplayStyle.Flex;
@@ -1971,7 +2001,7 @@ namespace PvpRts.Game.Terrain
                     _controller.ActiveOwnerPlayer,
                     "tech.dwarf_steam_borer");
                 _trainButton4.text = borerUnlocked
-                    ? "Produce Steam Borer (180g/140m) [8]"
+                    ? "Produce Steam Borer (60g/170m) [8]"
                     : "Steam Borer (locked: research)";
                 _trainButton4.EnableInClassList("is-locked", !borerUnlocked);
                 _trainButton4.style.display = DisplayStyle.Flex;
@@ -1980,7 +2010,7 @@ namespace PvpRts.Game.Terrain
                     _controller.ActiveOwnerPlayer,
                     "tech.dwarf_rivet_cannon");
                 _trainButton5.text = cannonUnlocked
-                    ? "Produce Rivet Cannon (260g/200m) [0]"
+                    ? "Produce Rivet Cannon (90g/240m) [0]"
                     : "Rivet Cannon (locked: research)";
                 _trainButton5.EnableInClassList("is-locked", !cannonUnlocked);
                 _trainButton5.style.display = DisplayStyle.Flex;
@@ -2176,6 +2206,15 @@ namespace PvpRts.Game.Terrain
                 && _instance._behaviorButton.worldBound.Contains(panelPoint))
             {
                 _instance.OnBehaviorClicked();
+                return true;
+            }
+
+            if (_instance._demolishButton != null
+                && _instance._demolishButton.style.display.value
+                    == DisplayStyle.Flex
+                && _instance._demolishButton.worldBound.Contains(panelPoint))
+            {
+                _instance.OnDemolishClicked();
                 return true;
             }
 

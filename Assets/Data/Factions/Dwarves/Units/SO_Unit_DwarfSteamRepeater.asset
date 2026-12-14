@@ -19,8 +19,8 @@ MonoBehaviour:
   _radiusCells: 0.45
   _cargoCapacity: 0
   _canDig: 0
-  _goldCost: 55
-  _metalCost: 35
+  _goldCost: 20
+  _metalCost: 60
   _productionSeconds: 9
   _buildPower: 0
   _attackDamage: 11

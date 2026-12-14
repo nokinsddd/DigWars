@@ -18,8 +18,8 @@ MonoBehaviour:
   _isResourceDropOff: 0
   _bufferCapacity: 0
   _conversionPerSecond: 0
-  _goldCost: 80
-  _metalCost: 40
+  _goldCost: 15
+  _metalCost: 100
   _buildSeconds: 10
   _energyProduction: 50
   _energyConsumption: 0

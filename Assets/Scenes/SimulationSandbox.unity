@@ -156,6 +156,8 @@ MonoBehaviour:
   _zoomStep: 30
   _minZoom: 15
   _maxZoom: 1200
+  _rotationSpeed: 90
+  _edgeScrollPixels: 14
 --- !u!81 &252855816
 AudioListener:
   m_ObjectHideFlags: 0
@@ -268,8 +270,8 @@ MonoBehaviour:
   _chunkSize: 32
   _cavityRadius: 10
   _borderThickness: 2
-  _goldVeins: 2
-  _metalVeins: 2
+  _goldVeins: 1
+  _metalVeins: 3
   _veinClusterSize: 12
   _extraVeinClusters: 5
   _extraCavities: 3

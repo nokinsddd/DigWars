@@ -190,7 +190,7 @@ namespace PvpRts.Core.Terrain
                 }
 
                 TerrainShapeTemplate shape = CreateVeinShape(Salt(_config.Seed, 9000 + i * 17));
-                TerrainCellType type = i % 2 == 0
+                TerrainCellType type = i % 4 == 0
                     ? TerrainCellType.GoldVein
                     : TerrainCellType.MetalVein;
 
@@ -289,7 +289,7 @@ namespace PvpRts.Core.Terrain
 
                     TerrainShapeTemplate shape = CreateVeinShape(
                         Salt(_config.Seed, 6000 + placedCount * 29));
-                    TerrainCellType type = placedCount % 2 == 0
+                    TerrainCellType type = placedCount % 3 == 2
                         ? TerrainCellType.GoldVein
                         : TerrainCellType.MetalVein;
 

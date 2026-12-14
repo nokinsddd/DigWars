@@ -138,6 +138,55 @@ namespace PvpRts.Core.Sim
             return false;
         }
 
+        public const float DemolishRefundRate = 0.5f;
+
+        public bool TryDemolishBuilding(
+            World world,
+            EntityId buildingId,
+            int player,
+            out int refundGold,
+            out int refundMetal)
+        {
+            refundGold = 0;
+            refundMetal = 0;
+            if (world == null)
+            {
+                throw new ArgumentNullException(nameof(world));
+            }
+
+            if (!world.TryGetBuilding(buildingId, out BuildingState building)
+                || !building.IsAlive
+                || building.OwnerPlayer != player
+                || building.Type == BuildingType.MainBase
+                || (uint)building.DefinitionIndex >= (uint)_catalog.Count)
+            {
+                return false;
+            }
+
+            BuildingDefinition definition = _catalog.Get(building.DefinitionIndex);
+            refundGold = (int)Math.Round(
+                definition.GoldCost * DemolishRefundRate);
+            refundMetal = (int)Math.Round(
+                definition.MetalCost * DemolishRefundRate);
+            BuildingType type = building.Type;
+            int cellX = building.CellX;
+            int cellY = building.CellY;
+            world.DestroyEntity(buildingId);
+            if (refundGold > 0)
+            {
+                world.AddResource(player, ResourceType.Gold, refundGold);
+            }
+
+            if (refundMetal > 0)
+            {
+                world.AddResource(player, ResourceType.Metal, refundMetal);
+            }
+
+            world.Events.Publish(
+                SimEvent.BuildingDestroyed(buildingId, type, cellX, cellY));
+            return true;
+        }
+
         private static void GetCosts(
             World world,
             int player,

@@ -82,6 +82,7 @@ namespace PvpRts.Game.Terrain
         private readonly List<EntityView> _selectionBuffer = new List<EntityView>();
         private readonly List<EntityId>[] _controlGroups = CreateControlGroups();
         private readonly List<EntityId> _controlGroupBuffer = new List<EntityId>();
+        private readonly List<EntityId> _demolishBuffer = new List<EntityId>();
         private readonly List<EntityId> _builders = new List<EntityId>(2);
         private readonly List<UnitActivity> _lastActivities = new List<UnitActivity>();
         private readonly List<Material> _teamMaterials = new List<Material>();
@@ -1284,6 +1285,66 @@ namespace PvpRts.Game.Terrain
 
             SimulationDebug.Log(
                 $"Worker mode -> {target} ({changed} worker(s))");
+            return true;
+        }
+
+        public bool TryDemolishSelectedBuildings()
+        {
+            if (_constructionSystem == null || World == null)
+            {
+                return false;
+            }
+
+            _demolishBuffer.Clear();
+            for (int i = 0; i < _selectedViews.Count; i++)
+            {
+                if (!(_selectedViews[i] is BuildingView view)
+                    || view.OwnerPlayer != _activeOwnerPlayer
+                    || !World.TryGetBuilding(view.BuildingId, out BuildingState building)
+                    || !building.IsAlive
+                    || building.Type == BuildingType.MainBase)
+                {
+                    continue;
+                }
+
+                if (!_demolishBuffer.Contains(view.BuildingId))
+                {
+                    _demolishBuffer.Add(view.BuildingId);
+                }
+            }
+
+            if (_demolishBuffer.Count == 0)
+            {
+                SimulationDebug.Warn("DEMOLISH ignored: no own non-base buildings selected");
+                return false;
+            }
+
+            int demolished = 0;
+            int refundGold = 0;
+            int refundMetal = 0;
+            for (int i = 0; i < _demolishBuffer.Count; i++)
+            {
+                if (_constructionSystem.TryDemolishBuilding(
+                        World,
+                        _demolishBuffer[i],
+                        _activeOwnerPlayer,
+                        out int gold,
+                        out int metal))
+                {
+                    demolished++;
+                    refundGold += gold;
+                    refundMetal += metal;
+                }
+            }
+
+            if (demolished == 0)
+            {
+                SimulationDebug.Warn("DEMOLISH rejected");
+                return false;
+            }
+
+            SimulationDebug.Log(
+                $"DEMOLISH {demolished} building(s): +{refundGold}g +{refundMetal}m");
             return true;
         }
 

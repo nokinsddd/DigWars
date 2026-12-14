@@ -17,8 +17,8 @@ MonoBehaviour:
     DisplayName: Steam Drills
     Description: Steam-driven drills extract ore faster.
     Branch: 1
-    GoldCost: 100
-    MetalCost: 50
+    GoldCost: 40
+    MetalCost: 105
     ResearchSeconds: 30
     Prerequisites: []
     Effects:
@@ -28,8 +28,8 @@ MonoBehaviour:
     DisplayName: Cargo Racks
     Description: Reinforced racks increase worker cargo capacity.
     Branch: 1
-    GoldCost: 150
-    MetalCost: 75
+    GoldCost: 60
+    MetalCost: 160
     ResearchSeconds: 45
     Prerequisites:
     - tech.dwarf_steam_drills
@@ -40,8 +40,8 @@ MonoBehaviour:
     DisplayName: Rifled Bores
     Description: Rifled barrels increase infantry damage.
     Branch: 2
-    GoldCost: 100
-    MetalCost: 75
+    GoldCost: 40
+    MetalCost: 130
     ResearchSeconds: 30
     Prerequisites: []
     Effects:
@@ -51,8 +51,8 @@ MonoBehaviour:
     DisplayName: Long Barrels
     Description: Longer barrels increase infantry attack range.
     Branch: 2
-    GoldCost: 150
-    MetalCost: 100
+    GoldCost: 60
+    MetalCost: 185
     ResearchSeconds: 45
     Prerequisites:
     - tech.dwarf_rifled_bores
@@ -63,8 +63,8 @@ MonoBehaviour:
     DisplayName: Steam Walker
     Description: Unlocks the Steam Walker in the Hangar.
     Branch: 2
-    GoldCost: 250
-    MetalCost: 150
+    GoldCost: 100
+    MetalCost: 290
     ResearchSeconds: 60
     Prerequisites:
     - tech.dwarf_long_barrels
@@ -73,8 +73,8 @@ MonoBehaviour:
     DisplayName: Steam Lance
     Description: Pressurised steam cuts armour at close range. Unlocks the Steam Lance crew in the Barracks.
     Branch: 2
-    GoldCost: 150
-    MetalCost: 100
+    GoldCost: 60
+    MetalCost: 185
     ResearchSeconds: 45
     Prerequisites:
     - tech.dwarf_long_barrels
@@ -83,8 +83,8 @@ MonoBehaviour:
     DisplayName: Reinforced Pipes
     Description: Brass-lined pipe segments cost less gold.
     Branch: 3
-    GoldCost: 100
-    MetalCost: 50
+    GoldCost: 40
+    MetalCost: 105
     ResearchSeconds: 30
     Prerequisites: []
     Effects:
@@ -94,8 +94,8 @@ MonoBehaviour:
     DisplayName: Efficient Refining
     Description: Refineries convert ore into resources faster.
     Branch: 3
-    GoldCost: 150
-    MetalCost: 100
+    GoldCost: 60
+    MetalCost: 185
     ResearchSeconds: 45
     Prerequisites:
     - tech.dwarf_reinforced_pipes
@@ -106,8 +106,8 @@ MonoBehaviour:
     DisplayName: Armored Doctrine
     Description: Unlocks the Steam Ironclad in the Hangar.
     Branch: 3
-    GoldCost: 200
-    MetalCost: 150
+    GoldCost: 80
+    MetalCost: 265
     ResearchSeconds: 60
     Prerequisites:
     - tech.dwarf_efficient_refining
@@ -116,8 +116,8 @@ MonoBehaviour:
     DisplayName: Reinforced Drill Bits
     Description: Hardened bits extract ore faster.
     Branch: 1
-    GoldCost: 120
-    MetalCost: 60
+    GoldCost: 50
+    MetalCost: 125
     ResearchSeconds: 35
     Prerequisites:
     - tech.dwarf_steam_drills
@@ -128,8 +128,8 @@ MonoBehaviour:
     DisplayName: Steam Winch
     Description: A steam winch increases worker cargo capacity and movement speed.
     Branch: 1
-    GoldCost: 150
-    MetalCost: 75
+    GoldCost: 60
+    MetalCost: 160
     ResearchSeconds: 45
     Prerequisites:
     - tech.dwarf_cargo_racks
@@ -142,8 +142,8 @@ MonoBehaviour:
     DisplayName: Tunnel Braces
     Description: Reinforced braces let troops move faster through the mine.
     Branch: 4
-    GoldCost: 100
-    MetalCost: 50
+    GoldCost: 40
+    MetalCost: 105
     ResearchSeconds: 30
     Prerequisites: []
     Effects:
@@ -153,8 +153,8 @@ MonoBehaviour:
     DisplayName: Ventilation Shaft
     Description: Air shafts extend sight in the tunnels.
     Branch: 4
-    GoldCost: 100
-    MetalCost: 50
+    GoldCost: 40
+    MetalCost: 105
     ResearchSeconds: 30
     Prerequisites: []
     Effects:
@@ -164,8 +164,8 @@ MonoBehaviour:
     DisplayName: Plated Greatcoats
     Description: Armoured greatcoats reduce infantry damage taken.
     Branch: 2
-    GoldCost: 120
-    MetalCost: 80
+    GoldCost: 50
+    MetalCost: 150
     ResearchSeconds: 35
     Prerequisites:
     - tech.dwarf_rifled_bores
@@ -176,8 +176,8 @@ MonoBehaviour:
     DisplayName: Overpressure Lances
     Description: Higher steam pressure increases Steam Lance damage and range.
     Branch: 2
-    GoldCost: 150
-    MetalCost: 100
+    GoldCost: 60
+    MetalCost: 185
     ResearchSeconds: 45
     Prerequisites:
     - tech.dwarf_steam_lance
@@ -190,8 +190,8 @@ MonoBehaviour:
     DisplayName: Boiler Discipline
     Description: Trained crews keep vehicles fighting through damage and move faster.
     Branch: 2
-    GoldCost: 150
-    MetalCost: 100
+    GoldCost: 60
+    MetalCost: 185
     ResearchSeconds: 45
     Prerequisites:
     - tech.dwarf_steam_walker
@@ -204,8 +204,8 @@ MonoBehaviour:
     DisplayName: Rivet Charges
     Description: Shaped rivet charges damage buildings more effectively.
     Branch: 2
-    GoldCost: 150
-    MetalCost: 100
+    GoldCost: 60
+    MetalCost: 185
     ResearchSeconds: 45
     Prerequisites:
     - tech.dwarf_long_barrels
@@ -216,8 +216,8 @@ MonoBehaviour:
     DisplayName: Auxiliary Boilers
     Description: Auxiliary boilers increase generator output.
     Branch: 3
-    GoldCost: 120
-    MetalCost: 80
+    GoldCost: 50
+    MetalCost: 150
     ResearchSeconds: 35
     Prerequisites:
     - tech.dwarf_reinforced_pipes
@@ -228,8 +228,8 @@ MonoBehaviour:
     DisplayName: Modular Refineries
     Description: Standardised refinery modules cost less and build faster.
     Branch: 3
-    GoldCost: 150
-    MetalCost: 100
+    GoldCost: 60
+    MetalCost: 185
     ResearchSeconds: 45
     Prerequisites:
     - tech.dwarf_reinforced_pipes
@@ -242,8 +242,8 @@ MonoBehaviour:
     DisplayName: High-Pressure Mains
     Description: High-pressure mains speed up refinery conversion.
     Branch: 3
-    GoldCost: 150
-    MetalCost: 100
+    GoldCost: 60
+    MetalCost: 185
     ResearchSeconds: 45
     Prerequisites:
     - tech.dwarf_efficient_refining
@@ -254,8 +254,8 @@ MonoBehaviour:
     DisplayName: Rapid Assembly
     Description: Pre-fabricated parts speed up construction.
     Branch: 3
-    GoldCost: 150
-    MetalCost: 100
+    GoldCost: 60
+    MetalCost: 185
     ResearchSeconds: 45
     Prerequisites:
     - tech.dwarf_reinforced_pipes
@@ -266,8 +266,8 @@ MonoBehaviour:
     DisplayName: Mine Cart Rails
     Description: Cart rails speed up worker movement.
     Branch: 5
-    GoldCost: 150
-    MetalCost: 100
+    GoldCost: 60
+    MetalCost: 185
     ResearchSeconds: 45
     Prerequisites: []
     Effects:
@@ -277,8 +277,8 @@ MonoBehaviour:
     DisplayName: Deep Survey
     Description: Deep survey maps gold and metal veins within 16 cells of explored tunnels.
     Branch: 1
-    GoldCost: 150
-    MetalCost: 75
+    GoldCost: 60
+    MetalCost: 160
     ResearchSeconds: 40
     Prerequisites:
     - tech.dwarf_steam_drills
@@ -289,8 +289,8 @@ MonoBehaviour:
     DisplayName: Ore Sorter
     Description: Ore sorters extract 15% more gold and metal from every vein.
     Branch: 1
-    GoldCost: 150
-    MetalCost: 90
+    GoldCost: 60
+    MetalCost: 175
     ResearchSeconds: 45
     Prerequisites:
     - tech.dwarf_reinforced_drill_bits
@@ -301,8 +301,8 @@ MonoBehaviour:
     DisplayName: Barricades
     Description: Unlocks the Mine Barricade, a cheap one-cell wall to seal tunnels.
     Branch: 4
-    GoldCost: 100
-    MetalCost: 60
+    GoldCost: 40
+    MetalCost: 115
     ResearchSeconds: 30
     Prerequisites:
     - tech.dwarf_tunnel_braces
@@ -311,8 +311,8 @@ MonoBehaviour:
     DisplayName: Listening Post
     Description: Unlocks the Listening Post with a wide sight radius.
     Branch: 4
-    GoldCost: 120
-    MetalCost: 70
+    GoldCost: 50
+    MetalCost: 135
     ResearchSeconds: 35
     Prerequisites:
     - tech.dwarf_ventilation_shaft
@@ -321,8 +321,8 @@ MonoBehaviour:
     DisplayName: Collapse Charges
     Description: Unlocks Collapse Charges to seal empty tunnel cells back into earth.
     Branch: 4
-    GoldCost: 150
-    MetalCost: 100
+    GoldCost: 60
+    MetalCost: 185
     ResearchSeconds: 45
     Prerequisites:
     - tech.dwarf_barricades
@@ -331,8 +331,8 @@ MonoBehaviour:
     DisplayName: Steam Borer
     Description: Unlocks the Steam Borer in the Hangar, a heavy machine that digs twice as fast.
     Branch: 4
-    GoldCost: 200
-    MetalCost: 150
+    GoldCost: 80
+    MetalCost: 265
     ResearchSeconds: 60
     Prerequisites:
     - tech.dwarf_tunnel_braces
@@ -341,8 +341,8 @@ MonoBehaviour:
     DisplayName: Shieldbearer Doctrine
     Description: 'Unlocks the Shieldbearer in the Barracks: heavy frontline infantry.'
     Branch: 2
-    GoldCost: 160
-    MetalCost: 120
+    GoldCost: 65
+    MetalCost: 210
     ResearchSeconds: 45
     Prerequisites:
     - tech.dwarf_plated_greatcoats
@@ -351,8 +351,8 @@ MonoBehaviour:
     DisplayName: Combat Engineers
     Description: Workers automatically repair adjacent buildings and vehicles.
     Branch: 2
-    GoldCost: 150
-    MetalCost: 100
+    GoldCost: 60
+    MetalCost: 185
     ResearchSeconds: 45
     Prerequisites:
     - tech.dwarf_plated_greatcoats
@@ -363,8 +363,8 @@ MonoBehaviour:
     DisplayName: Pump Station
     Description: Unlocks the Pump Station, a pipeline node that boosts nearby refineries.
     Branch: 3
-    GoldCost: 150
-    MetalCost: 100
+    GoldCost: 60
+    MetalCost: 185
     ResearchSeconds: 45
     Prerequisites:
     - tech.dwarf_reinforced_pipes
@@ -373,8 +373,8 @@ MonoBehaviour:
     DisplayName: Salvage Crews
     Description: Salvage crews recover 25% of the cost of buildings you destroy.
     Branch: 3
-    GoldCost: 150
-    MetalCost: 100
+    GoldCost: 60
+    MetalCost: 185
     ResearchSeconds: 45
     Prerequisites:
     - tech.dwarf_reinforced_pipes
@@ -385,8 +385,8 @@ MonoBehaviour:
     DisplayName: Signal Flares
     Description: Unlocks Signal Flares (F) to temporarily reveal an area of the tunnels.
     Branch: 5
-    GoldCost: 120
-    MetalCost: 75
+    GoldCost: 50
+    MetalCost: 140
     ResearchSeconds: 35
     Prerequisites:
     - tech.dwarf_mine_cart_rails
@@ -397,8 +397,8 @@ MonoBehaviour:
     DisplayName: Supply Depot
     Description: Unlocks the Supply Depot, a forward drop-off that converts cargo without pipes.
     Branch: 5
-    GoldCost: 150
-    MetalCost: 100
+    GoldCost: 60
+    MetalCost: 185
     ResearchSeconds: 45
     Prerequisites:
     - tech.dwarf_mine_cart_rails
@@ -407,8 +407,8 @@ MonoBehaviour:
     DisplayName: Steam Repeater
     Description: 'Unlocks the Steam Repeater in the Barracks: rapid-firing ranged infantry.'
     Branch: 2
-    GoldCost: 140
-    MetalCost: 90
+    GoldCost: 55
+    MetalCost: 170
     ResearchSeconds: 35
     Prerequisites:
     - tech.dwarf_rifled_bores
@@ -417,8 +417,8 @@ MonoBehaviour:
     DisplayName: Rivet Cannon
     Description: 'Unlocks the Rivet Cannon in the Hangar: a direct-fire siege gun.'
     Branch: 2
-    GoldCost: 220
-    MetalCost: 170
+    GoldCost: 90
+    MetalCost: 295
     ResearchSeconds: 55
     Prerequisites:
     - tech.dwarf_steam_walker
@@ -427,8 +427,8 @@ MonoBehaviour:
     DisplayName: Tunnel Scouts
     Description: 'Unlocks the Tunnel Scout in the Barracks: fast recon with wide sight.'
     Branch: 4
-    GoldCost: 120
-    MetalCost: 70
+    GoldCost: 50
+    MetalCost: 135
     ResearchSeconds: 35
     Prerequisites:
     - tech.dwarf_ventilation_shaft

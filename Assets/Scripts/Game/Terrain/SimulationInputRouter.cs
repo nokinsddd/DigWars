@@ -513,6 +513,11 @@ namespace PvpRts.Game.Terrain
                 _controller.ToggleSelectedWorkerBehavior();
             }
 
+            if (keyboard.deleteKey.wasPressedThisFrame)
+            {
+                _controller.TryDemolishSelectedBuildings();
+            }
+
             if (keyboard.escapeKey.wasPressedThisFrame)
             {
                 _digMode = false;

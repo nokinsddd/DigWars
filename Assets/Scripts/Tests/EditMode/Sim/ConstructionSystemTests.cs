@@ -77,6 +77,77 @@ namespace PvpRts.Tests.EditMode.Sim
         }
 
         [Test]
+        public void DemolishBuilding_RefundsHalfAndRemovesBuilding()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var catalog = SimTestData.BuildingCatalog();
+            var factory = new BuildingFactory(catalog);
+            var system = new ConstructionSystem(grid, catalog, factory);
+            EntityId buildingId = factory.CreateBuilding(
+                world,
+                SimTestData.BarracksId,
+                0,
+                5,
+                5,
+                isConstructed: true);
+
+            bool demolished = system.TryDemolishBuilding(
+                world,
+                buildingId,
+                0,
+                out int refundGold,
+                out int refundMetal);
+
+            Assert.IsTrue(demolished);
+            Assert.IsFalse(world.IsAlive(buildingId));
+            Assert.AreEqual(0, world.BuildingCount);
+            Assert.AreEqual(75, refundGold);
+            Assert.AreEqual(38, refundMetal);
+            Assert.AreEqual(75, world.GetResource(0, ResourceType.Gold));
+            Assert.AreEqual(38, world.GetResource(0, ResourceType.Metal));
+        }
+
+        [Test]
+        public void DemolishBuilding_EnemyOrMainBase_IsRejected()
+        {
+            var grid = new TerrainGrid(16, 16, 4f, 8);
+            var world = new World(16, 8);
+            var catalog = SimTestData.BuildingCatalog();
+            var factory = new BuildingFactory(catalog);
+            var system = new ConstructionSystem(grid, catalog, factory);
+            EntityId enemyBarracks = factory.CreateBuilding(
+                world,
+                SimTestData.BarracksId,
+                1,
+                5,
+                5,
+                isConstructed: true);
+            EntityId ownBase = factory.CreateBuilding(
+                world,
+                SimTestData.MainBaseId,
+                0,
+                9,
+                9,
+                isConstructed: true);
+
+            Assert.IsFalse(system.TryDemolishBuilding(
+                world,
+                enemyBarracks,
+                0,
+                out _,
+                out _));
+            Assert.IsFalse(system.TryDemolishBuilding(
+                world,
+                ownBase,
+                0,
+                out _,
+                out _));
+            Assert.IsTrue(world.IsAlive(enemyBarracks));
+            Assert.IsTrue(world.IsAlive(ownBase));
+        }
+
+        [Test]
         public void PlaceBuilding_InsufficientResources_ReturnsFalse()
         {
             var grid = new TerrainGrid(16, 16, 4f, 8);

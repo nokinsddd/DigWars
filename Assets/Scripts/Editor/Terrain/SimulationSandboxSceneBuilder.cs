@@ -116,6 +116,7 @@ namespace PvpRts.Editor.Terrain
             EnsureSteamLanceDefinition();
             EnsureSteamTankDefinition();
             EnsureTechTree();
+            EnsureEconomySettings();
 
             Scene scene = SceneManager.GetActiveScene();
             if (scene.path != ScenePath)
@@ -370,13 +371,13 @@ namespace PvpRts.Editor.Terrain
             SerializedProperty goldCost = serialized.FindProperty("_goldCost");
             if (goldCost != null)
             {
-                goldCost.intValue = 50;
+                goldCost.intValue = 15;
             }
 
             SerializedProperty metalCost = serialized.FindProperty("_metalCost");
             if (metalCost != null)
             {
-                metalCost.intValue = 0;
+                metalCost.intValue = 30;
             }
 
             SerializedProperty productionSeconds = serialized.FindProperty("_productionSeconds");
@@ -439,8 +440,8 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_radiusCells").floatValue = 0.5f;
             serialized.FindProperty("_cargoCapacity").intValue = 0;
             serialized.FindProperty("_canDig").boolValue = false;
-            serialized.FindProperty("_goldCost").intValue = 35;
-            serialized.FindProperty("_metalCost").intValue = 25;
+            serialized.FindProperty("_goldCost").intValue = 10;
+            serialized.FindProperty("_metalCost").intValue = 40;
             serialized.FindProperty("_productionSeconds").floatValue = 8f;
             serialized.FindProperty("_buildPower").floatValue = 0f;
             serialized.FindProperty("_attackDamage").intValue = 18;
@@ -478,10 +479,10 @@ namespace PvpRts.Editor.Terrain
                 BuildingType.Refinery,
                 maxHealth: 800f,
                 isDropOff: true,
-                bufferCapacity: 120,
-                conversionPerSecond: 4f,
-                goldCost: 100,
-                metalCost: 80,
+                bufferCapacity: 200,
+                conversionPerSecond: 10f,
+                goldCost: 40,
+                metalCost: 100,
                 buildSeconds: 20f,
                 energyConsumption: 10);
         }
@@ -496,8 +497,8 @@ namespace PvpRts.Editor.Terrain
                 isDropOff: false,
                 bufferCapacity: 0,
                 conversionPerSecond: 0f,
-                goldCost: 30,
-                metalCost: 80,
+                goldCost: 20,
+                metalCost: 90,
                 buildSeconds: 15f,
                 energyConsumption: 10,
                 footprintDirections: new[] { 0, 1 });
@@ -513,8 +514,8 @@ namespace PvpRts.Editor.Terrain
                 isDropOff: false,
                 bufferCapacity: 0,
                 conversionPerSecond: 0f,
-                goldCost: 80,
-                metalCost: 40,
+                goldCost: 15,
+                metalCost: 100,
                 buildSeconds: 10f,
                 energyProduction: 50);
         }
@@ -529,8 +530,8 @@ namespace PvpRts.Editor.Terrain
                 isDropOff: false,
                 bufferCapacity: 0,
                 conversionPerSecond: 0f,
-                goldCost: 150,
-                metalCost: 100,
+                goldCost: 60,
+                metalCost: 150,
                 buildSeconds: 20f,
                 energyConsumption: 10,
                 sightRadiusCells: 6f);
@@ -546,8 +547,8 @@ namespace PvpRts.Editor.Terrain
                 isDropOff: false,
                 bufferCapacity: 0,
                 conversionPerSecond: 0f,
-                goldCost: 200,
-                metalCost: 100,
+                goldCost: 80,
+                metalCost: 180,
                 buildSeconds: 25f,
                 energyConsumption: 10,
                 footprintDirections: new[] { 0, 1, 2 });
@@ -563,8 +564,8 @@ namespace PvpRts.Editor.Terrain
                 isDropOff: false,
                 bufferCapacity: 0,
                 conversionPerSecond: 0f,
-                goldCost: 15,
-                metalCost: 20,
+                goldCost: 5,
+                metalCost: 30,
                 buildSeconds: 4f,
                 sightRadiusCells: 2.5f);
         }
@@ -579,8 +580,8 @@ namespace PvpRts.Editor.Terrain
                 isDropOff: false,
                 bufferCapacity: 0,
                 conversionPerSecond: 0f,
-                goldCost: 80,
-                metalCost: 40,
+                goldCost: 30,
+                metalCost: 70,
                 buildSeconds: 12f,
                 energyConsumption: 5,
                 sightRadiusCells: 10f);
@@ -594,10 +595,10 @@ namespace PvpRts.Editor.Terrain
                 BuildingType.SupplyDepot,
                 maxHealth: 400f,
                 isDropOff: true,
-                bufferCapacity: 90,
-                conversionPerSecond: 3f,
-                goldCost: 90,
-                metalCost: 60,
+                bufferCapacity: 120,
+                conversionPerSecond: 6f,
+                goldCost: 30,
+                metalCost: 100,
                 buildSeconds: 20f,
                 energyConsumption: 5,
                 sightRadiusCells: 4f);
@@ -613,8 +614,8 @@ namespace PvpRts.Editor.Terrain
                 isDropOff: false,
                 bufferCapacity: 0,
                 conversionPerSecond: 0f,
-                goldCost: 80,
-                metalCost: 50,
+                goldCost: 30,
+                metalCost: 90,
                 buildSeconds: 15f,
                 energyConsumption: 5,
                 sightRadiusCells: 4f,
@@ -634,8 +635,8 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_radiusCells").floatValue = 0.6f;
             serialized.FindProperty("_cargoCapacity").intValue = 0;
             serialized.FindProperty("_canDig").boolValue = false;
-            serialized.FindProperty("_goldCost").intValue = 75;
-            serialized.FindProperty("_metalCost").intValue = 60;
+            serialized.FindProperty("_goldCost").intValue = 25;
+            serialized.FindProperty("_metalCost").intValue = 90;
             serialized.FindProperty("_productionSeconds").floatValue = 14f;
             serialized.FindProperty("_buildPower").floatValue = 0f;
             serialized.FindProperty("_attackDamage").intValue = 16;
@@ -663,8 +664,8 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_radiusCells").floatValue = 1.0f;
             serialized.FindProperty("_cargoCapacity").intValue = 120;
             serialized.FindProperty("_canDig").boolValue = true;
-            serialized.FindProperty("_goldCost").intValue = 180;
-            serialized.FindProperty("_metalCost").intValue = 140;
+            serialized.FindProperty("_goldCost").intValue = 60;
+            serialized.FindProperty("_metalCost").intValue = 170;
             serialized.FindProperty("_productionSeconds").floatValue = 22f;
             serialized.FindProperty("_buildPower").floatValue = 3f;
             serialized.FindProperty("_attackDamage").intValue = 0;
@@ -694,8 +695,8 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_radiusCells").floatValue = 0.45f;
             serialized.FindProperty("_cargoCapacity").intValue = 0;
             serialized.FindProperty("_canDig").boolValue = false;
-            serialized.FindProperty("_goldCost").intValue = 55;
-            serialized.FindProperty("_metalCost").intValue = 35;
+            serialized.FindProperty("_goldCost").intValue = 20;
+            serialized.FindProperty("_metalCost").intValue = 60;
             serialized.FindProperty("_productionSeconds").floatValue = 9f;
             serialized.FindProperty("_buildPower").floatValue = 0f;
             serialized.FindProperty("_attackDamage").intValue = 11;
@@ -725,8 +726,8 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_radiusCells").floatValue = 0.9f;
             serialized.FindProperty("_cargoCapacity").intValue = 0;
             serialized.FindProperty("_canDig").boolValue = false;
-            serialized.FindProperty("_goldCost").intValue = 260;
-            serialized.FindProperty("_metalCost").intValue = 200;
+            serialized.FindProperty("_goldCost").intValue = 90;
+            serialized.FindProperty("_metalCost").intValue = 240;
             serialized.FindProperty("_productionSeconds").floatValue = 30f;
             serialized.FindProperty("_buildPower").floatValue = 0f;
             serialized.FindProperty("_attackDamage").intValue = 85;
@@ -756,8 +757,8 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_radiusCells").floatValue = 0.45f;
             serialized.FindProperty("_cargoCapacity").intValue = 0;
             serialized.FindProperty("_canDig").boolValue = false;
-            serialized.FindProperty("_goldCost").intValue = 40;
-            serialized.FindProperty("_metalCost").intValue = 20;
+            serialized.FindProperty("_goldCost").intValue = 10;
+            serialized.FindProperty("_metalCost").intValue = 45;
             serialized.FindProperty("_productionSeconds").floatValue = 7f;
             serialized.FindProperty("_buildPower").floatValue = 0f;
             serialized.FindProperty("_attackDamage").intValue = 12;
@@ -798,8 +799,8 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_radiusCells").floatValue = 0.6f;
             serialized.FindProperty("_cargoCapacity").intValue = 60;
             serialized.FindProperty("_canDig").boolValue = true;
-            serialized.FindProperty("_goldCost").intValue = 120;
-            serialized.FindProperty("_metalCost").intValue = 80;
+            serialized.FindProperty("_goldCost").intValue = 35;
+            serialized.FindProperty("_metalCost").intValue = 110;
             serialized.FindProperty("_productionSeconds").floatValue = 15f;
             serialized.FindProperty("_buildPower").floatValue = 2f;
             serialized.FindProperty("_attackDamage").intValue = 0;
@@ -839,8 +840,8 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_radiusCells").floatValue = 0.8f;
             serialized.FindProperty("_cargoCapacity").intValue = 0;
             serialized.FindProperty("_canDig").boolValue = false;
-            serialized.FindProperty("_goldCost").intValue = 220;
-            serialized.FindProperty("_metalCost").intValue = 160;
+            serialized.FindProperty("_goldCost").intValue = 70;
+            serialized.FindProperty("_metalCost").intValue = 190;
             serialized.FindProperty("_productionSeconds").floatValue = 28f;
             serialized.FindProperty("_buildPower").floatValue = 0f;
             serialized.FindProperty("_attackDamage").intValue = 40;
@@ -868,8 +869,8 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_radiusCells").floatValue = 0.5f;
             serialized.FindProperty("_cargoCapacity").intValue = 0;
             serialized.FindProperty("_canDig").boolValue = false;
-            serialized.FindProperty("_goldCost").intValue = 60;
-            serialized.FindProperty("_metalCost").intValue = 45;
+            serialized.FindProperty("_goldCost").intValue = 20;
+            serialized.FindProperty("_metalCost").intValue = 70;
             serialized.FindProperty("_productionSeconds").floatValue = 10f;
             serialized.FindProperty("_buildPower").floatValue = 0f;
             serialized.FindProperty("_attackDamage").intValue = 50;
@@ -897,8 +898,8 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_radiusCells").floatValue = 0.8f;
             serialized.FindProperty("_cargoCapacity").intValue = 0;
             serialized.FindProperty("_canDig").boolValue = false;
-            serialized.FindProperty("_goldCost").intValue = 300;
-            serialized.FindProperty("_metalCost").intValue = 220;
+            serialized.FindProperty("_goldCost").intValue = 100;
+            serialized.FindProperty("_metalCost").intValue = 260;
             serialized.FindProperty("_productionSeconds").floatValue = 35f;
             serialized.FindProperty("_buildPower").floatValue = 0f;
             serialized.FindProperty("_attackDamage").intValue = 55;
@@ -956,8 +957,8 @@ namespace PvpRts.Editor.Terrain
                 "Steam Drills",
                 "Steam-driven drills extract ore faster.",
                 TechBranch.Drilling,
-                100,
-                50,
+                40,
+                105,
                 30f,
                 new string[0],
                 new[] { new TechEffect(TechEffectType.MiningSpeedMultiplier, 0.5f) });
@@ -968,8 +969,8 @@ namespace PvpRts.Editor.Terrain
                 "Cargo Racks",
                 "Reinforced racks increase worker cargo capacity.",
                 TechBranch.Drilling,
-                150,
-                75,
+                60,
+                160,
                 45f,
                 new[] { "tech.dwarf_steam_drills" },
                 new[] { new TechEffect(TechEffectType.CargoCapacityBonus, 15f) });
@@ -980,8 +981,8 @@ namespace PvpRts.Editor.Terrain
                 "Rifled Bores",
                 "Rifled barrels increase infantry damage.",
                 TechBranch.Siege,
-                100,
-                75,
+                40,
+                130,
                 30f,
                 new string[0],
                 new[] { new TechEffect(TechEffectType.AttackDamageBonus, 6f) });
@@ -992,8 +993,8 @@ namespace PvpRts.Editor.Terrain
                 "Long Barrels",
                 "Longer barrels increase infantry attack range.",
                 TechBranch.Siege,
-                150,
-                100,
+                60,
+                185,
                 45f,
                 new[] { "tech.dwarf_rifled_bores" },
                 new[] { new TechEffect(TechEffectType.AttackRangeBonus, 1f) });
@@ -1004,8 +1005,8 @@ namespace PvpRts.Editor.Terrain
                 "Steam Walker",
                 "Unlocks the Steam Walker in the Hangar.",
                 TechBranch.Siege,
-                250,
-                150,
+                100,
+                290,
                 60f,
                 new[] { "tech.dwarf_long_barrels" },
                 new TechEffect[0]);
@@ -1016,8 +1017,8 @@ namespace PvpRts.Editor.Terrain
                 "Steam Lance",
                 "Pressurised steam cuts armour at close range. Unlocks the Steam Lance crew in the Barracks.",
                 TechBranch.Siege,
-                150,
-                100,
+                60,
+                185,
                 45f,
                 new[] { "tech.dwarf_long_barrels" },
                 new TechEffect[0]);
@@ -1028,8 +1029,8 @@ namespace PvpRts.Editor.Terrain
                 "Reinforced Pipes",
                 "Brass-lined pipe segments cost less gold.",
                 TechBranch.Industry,
-                100,
-                50,
+                40,
+                105,
                 30f,
                 new string[0],
                 new[] { new TechEffect(TechEffectType.PipeCostReduction, 1f) });
@@ -1040,8 +1041,8 @@ namespace PvpRts.Editor.Terrain
                 "Efficient Refining",
                 "Refineries convert ore into resources faster.",
                 TechBranch.Industry,
-                150,
-                100,
+                60,
+                185,
                 45f,
                 new[] { "tech.dwarf_reinforced_pipes" },
                 new[] { new TechEffect(TechEffectType.RefinerySpeedMultiplier, 0.5f) });
@@ -1052,8 +1053,8 @@ namespace PvpRts.Editor.Terrain
                 "Armored Doctrine",
                 "Unlocks the Steam Ironclad in the Hangar.",
                 TechBranch.Industry,
-                200,
-                150,
+                80,
+                265,
                 60f,
                 new[] { "tech.dwarf_efficient_refining" },
                 new TechEffect[0]);
@@ -1064,8 +1065,8 @@ namespace PvpRts.Editor.Terrain
                 "Reinforced Drill Bits",
                 "Hardened bits extract ore faster.",
                 TechBranch.Drilling,
-                120,
-                60,
+                50,
+                125,
                 35f,
                 new[] { "tech.dwarf_steam_drills" },
                 new[] { new TechEffect(TechEffectType.MiningSpeedMultiplier, 0.2f) });
@@ -1076,8 +1077,8 @@ namespace PvpRts.Editor.Terrain
                 "Steam Winch",
                 "A steam winch increases worker cargo capacity and movement speed.",
                 TechBranch.Drilling,
-                150,
-                75,
+                60,
+                160,
                 45f,
                 new[] { "tech.dwarf_cargo_racks" },
                 new[] { new TechEffect(TechEffectType.CargoCapacityBonus, 10f), new TechEffect(TechEffectType.WorkerSpeedMultiplier, 0.1f) });
@@ -1088,8 +1089,8 @@ namespace PvpRts.Editor.Terrain
                 "Tunnel Braces",
                 "Reinforced braces let troops move faster through the mine.",
                 TechBranch.Tunneling,
-                100,
-                50,
+                40,
+                105,
                 30f,
                 new string[0],
                 new[] { new TechEffect(TechEffectType.MoveSpeedMultiplier, 0.15f) });
@@ -1100,8 +1101,8 @@ namespace PvpRts.Editor.Terrain
                 "Ventilation Shaft",
                 "Air shafts extend sight in the tunnels.",
                 TechBranch.Tunneling,
-                100,
-                50,
+                40,
+                105,
                 30f,
                 new string[0],
                 new[] { new TechEffect(TechEffectType.SightRadiusBonus, 1f) });
@@ -1112,8 +1113,8 @@ namespace PvpRts.Editor.Terrain
                 "Plated Greatcoats",
                 "Armoured greatcoats reduce infantry damage taken.",
                 TechBranch.Siege,
-                120,
-                80,
+                50,
+                150,
                 35f,
                 new[] { "tech.dwarf_rifled_bores" },
                 new[] { new TechEffect(TechEffectType.InfantryDamageReduction, 0.2f) });
@@ -1124,8 +1125,8 @@ namespace PvpRts.Editor.Terrain
                 "Overpressure Lances",
                 "Higher steam pressure increases Steam Lance damage and range.",
                 TechBranch.Siege,
-                150,
-                100,
+                60,
+                185,
                 45f,
                 new[] { "tech.dwarf_steam_lance" },
                 new[] { new TechEffect(TechEffectType.SteamLanceDamageBonus, 10f), new TechEffect(TechEffectType.SteamLanceRangeBonus, 1f) });
@@ -1136,8 +1137,8 @@ namespace PvpRts.Editor.Terrain
                 "Boiler Discipline",
                 "Trained crews keep vehicles fighting through damage and move faster.",
                 TechBranch.Siege,
-                150,
-                100,
+                60,
+                185,
                 45f,
                 new[] { "tech.dwarf_steam_walker" },
                 new[] { new TechEffect(TechEffectType.VehicleDamageReduction, 0.15f), new TechEffect(TechEffectType.VehicleSpeedMultiplier, 0.1f) });
@@ -1148,8 +1149,8 @@ namespace PvpRts.Editor.Terrain
                 "Rivet Charges",
                 "Shaped rivet charges damage buildings more effectively.",
                 TechBranch.Siege,
-                150,
-                100,
+                60,
+                185,
                 45f,
                 new[] { "tech.dwarf_long_barrels" },
                 new[] { new TechEffect(TechEffectType.BuildingDamageBonus, 0.25f) });
@@ -1160,8 +1161,8 @@ namespace PvpRts.Editor.Terrain
                 "Auxiliary Boilers",
                 "Auxiliary boilers increase generator output.",
                 TechBranch.Industry,
-                120,
-                80,
+                50,
+                150,
                 35f,
                 new[] { "tech.dwarf_reinforced_pipes" },
                 new[] { new TechEffect(TechEffectType.EnergyProductionMultiplier, 0.25f) });
@@ -1172,8 +1173,8 @@ namespace PvpRts.Editor.Terrain
                 "Modular Refineries",
                 "Standardised refinery modules cost less and build faster.",
                 TechBranch.Industry,
-                150,
-                100,
+                60,
+                185,
                 45f,
                 new[] { "tech.dwarf_reinforced_pipes" },
                 new[] { new TechEffect(TechEffectType.RefineryCostReduction, 0.2f), new TechEffect(TechEffectType.RefineryBuildTimeReduction, 0.25f) });
@@ -1184,8 +1185,8 @@ namespace PvpRts.Editor.Terrain
                 "High-Pressure Mains",
                 "High-pressure mains speed up refinery conversion.",
                 TechBranch.Industry,
-                150,
-                100,
+                60,
+                185,
                 45f,
                 new[] { "tech.dwarf_efficient_refining" },
                 new[] { new TechEffect(TechEffectType.RefinerySpeedMultiplier, 0.25f) });
@@ -1196,8 +1197,8 @@ namespace PvpRts.Editor.Terrain
                 "Rapid Assembly",
                 "Pre-fabricated parts speed up construction.",
                 TechBranch.Industry,
-                150,
-                100,
+                60,
+                185,
                 45f,
                 new[] { "tech.dwarf_reinforced_pipes" },
                 new[] { new TechEffect(TechEffectType.BuildSpeedMultiplier, 0.25f) });
@@ -1208,8 +1209,8 @@ namespace PvpRts.Editor.Terrain
                 "Mine Cart Rails",
                 "Cart rails speed up worker movement.",
                 TechBranch.Command,
-                150,
-                100,
+                60,
+                185,
                 45f,
                 new string[0],
                 new[] { new TechEffect(TechEffectType.WorkerSpeedMultiplier, 0.15f) });
@@ -1220,8 +1221,8 @@ namespace PvpRts.Editor.Terrain
                 "Deep Survey",
                 "Deep survey maps gold and metal veins within 16 cells of explored tunnels.",
                 TechBranch.Drilling,
-                150,
-                75,
+                60,
+                160,
                 40f,
                 new[] { "tech.dwarf_steam_drills" },
                 new[] { new TechEffect(TechEffectType.DeepSurveyReveal, 16f) });
@@ -1232,8 +1233,8 @@ namespace PvpRts.Editor.Terrain
                 "Ore Sorter",
                 "Ore sorters extract 15% more gold and metal from every vein.",
                 TechBranch.Drilling,
-                150,
-                90,
+                60,
+                175,
                 45f,
                 new[] { "tech.dwarf_reinforced_drill_bits" },
                 new[] { new TechEffect(TechEffectType.VeinYieldMultiplier, 0.15f) });
@@ -1244,8 +1245,8 @@ namespace PvpRts.Editor.Terrain
                 "Barricades",
                 "Unlocks the Mine Barricade, a cheap one-cell wall to seal tunnels.",
                 TechBranch.Tunneling,
-                100,
-                60,
+                40,
+                115,
                 30f,
                 new[] { "tech.dwarf_tunnel_braces" },
                 new TechEffect[0]);
@@ -1256,8 +1257,8 @@ namespace PvpRts.Editor.Terrain
                 "Listening Post",
                 "Unlocks the Listening Post with a wide sight radius.",
                 TechBranch.Tunneling,
-                120,
-                70,
+                50,
+                135,
                 35f,
                 new[] { "tech.dwarf_ventilation_shaft" },
                 new TechEffect[0]);
@@ -1268,8 +1269,8 @@ namespace PvpRts.Editor.Terrain
                 "Collapse Charges",
                 "Unlocks Collapse Charges to seal empty tunnel cells back into earth.",
                 TechBranch.Tunneling,
-                150,
-                100,
+                60,
+                185,
                 45f,
                 new[] { "tech.dwarf_barricades" },
                 new TechEffect[0]);
@@ -1280,8 +1281,8 @@ namespace PvpRts.Editor.Terrain
                 "Steam Borer",
                 "Unlocks the Steam Borer in the Hangar, a heavy machine that digs twice as fast.",
                 TechBranch.Tunneling,
-                200,
-                150,
+                80,
+                265,
                 60f,
                 new[] { "tech.dwarf_tunnel_braces" },
                 new TechEffect[0]);
@@ -1292,8 +1293,8 @@ namespace PvpRts.Editor.Terrain
                 "Shieldbearer Doctrine",
                 "Unlocks the Shieldbearer in the Barracks: heavy frontline infantry.",
                 TechBranch.Siege,
-                160,
-                120,
+                65,
+                210,
                 45f,
                 new[] { "tech.dwarf_plated_greatcoats" },
                 new TechEffect[0]);
@@ -1304,8 +1305,8 @@ namespace PvpRts.Editor.Terrain
                 "Combat Engineers",
                 "Workers automatically repair adjacent buildings and vehicles.",
                 TechBranch.Siege,
-                150,
-                100,
+                60,
+                185,
                 45f,
                 new[] { "tech.dwarf_plated_greatcoats" },
                 new[] { new TechEffect(TechEffectType.WorkerRepairRate, 25f) });
@@ -1316,8 +1317,8 @@ namespace PvpRts.Editor.Terrain
                 "Pump Station",
                 "Unlocks the Pump Station, a pipeline node that boosts nearby refineries.",
                 TechBranch.Industry,
-                150,
-                100,
+                60,
+                185,
                 45f,
                 new[] { "tech.dwarf_reinforced_pipes" },
                 new TechEffect[0]);
@@ -1328,8 +1329,8 @@ namespace PvpRts.Editor.Terrain
                 "Salvage Crews",
                 "Salvage crews recover 25% of the cost of buildings you destroy.",
                 TechBranch.Industry,
-                150,
-                100,
+                60,
+                185,
                 45f,
                 new[] { "tech.dwarf_reinforced_pipes" },
                 new[] { new TechEffect(TechEffectType.SalvageRefundBonus, 0.25f) });
@@ -1340,8 +1341,8 @@ namespace PvpRts.Editor.Terrain
                 "Signal Flares",
                 "Unlocks Signal Flares (F) to temporarily reveal an area of the tunnels.",
                 TechBranch.Command,
-                120,
-                75,
+                50,
+                140,
                 35f,
                 new[] { "tech.dwarf_mine_cart_rails" },
                 new[] { new TechEffect(TechEffectType.SignalFlareRadius, 8f) });
@@ -1352,8 +1353,8 @@ namespace PvpRts.Editor.Terrain
                 "Supply Depot",
                 "Unlocks the Supply Depot, a forward drop-off that converts cargo without pipes.",
                 TechBranch.Command,
-                150,
-                100,
+                60,
+                185,
                 45f,
                 new[] { "tech.dwarf_mine_cart_rails" },
                 new TechEffect[0]);
@@ -1364,8 +1365,8 @@ namespace PvpRts.Editor.Terrain
                 "Steam Repeater",
                 "Unlocks the Steam Repeater in the Barracks: rapid-firing ranged infantry.",
                 TechBranch.Siege,
-                140,
-                90,
+                55,
+                170,
                 35f,
                 new[] { "tech.dwarf_rifled_bores" },
                 new TechEffect[0]);
@@ -1376,8 +1377,8 @@ namespace PvpRts.Editor.Terrain
                 "Rivet Cannon",
                 "Unlocks the Rivet Cannon in the Hangar: a direct-fire siege gun.",
                 TechBranch.Siege,
-                220,
-                170,
+                90,
+                295,
                 55f,
                 new[] { "tech.dwarf_steam_walker" },
                 new TechEffect[0]);
@@ -1388,8 +1389,8 @@ namespace PvpRts.Editor.Terrain
                 "Tunnel Scouts",
                 "Unlocks the Tunnel Scout in the Barracks: fast recon with wide sight.",
                 TechBranch.Tunneling,
-                120,
-                70,
+                50,
+                135,
                 35f,
                 new[] { "tech.dwarf_ventilation_shaft" },
                 new TechEffect[0]);
@@ -1520,18 +1521,20 @@ namespace PvpRts.Editor.Terrain
         {
             EconomySettingsAsset settings =
                 AssetDatabase.LoadAssetAtPath<EconomySettingsAsset>(EconomySettingsPath);
-            if (settings != null)
+            if (settings == null)
             {
-                return settings;
+                EnsureFolder("Assets/Data");
+                EnsureFolder("Assets/Data/Economy");
+                settings = ScriptableObject.CreateInstance<EconomySettingsAsset>();
+                AssetDatabase.CreateAsset(settings, EconomySettingsPath);
             }
 
-            EnsureFolder("Assets/Data");
-            EnsureFolder("Assets/Data/Economy");
-            settings = ScriptableObject.CreateInstance<EconomySettingsAsset>();
-            AssetDatabase.CreateAsset(settings, EconomySettingsPath);
             var serialized = new SerializedObject(settings);
-            serialized.FindProperty("_startingGold").intValue = 200;
-            serialized.FindProperty("_startingMetal").intValue = 100;
+            serialized.FindProperty("_goldPerSecond").floatValue = 5f;
+            serialized.FindProperty("_metalPerSecond").floatValue = 10f;
+            serialized.FindProperty("_earthDamagePerSecond").floatValue = 100f;
+            serialized.FindProperty("_startingGold").intValue = 150;
+            serialized.FindProperty("_startingMetal").intValue = 250;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(settings);
             AssetDatabase.SaveAssets();
