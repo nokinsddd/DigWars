@@ -341,6 +341,8 @@ namespace PvpRts.Game.Terrain
                 case "reveal":
                 case "explore":
                     return HandleReveal(args);
+                case "allvision":
+                    return HandleAllVision(args);
                 case "speed":
                     return HandleSpeed(args);
                 case "pause":
@@ -404,6 +406,10 @@ namespace PvpRts.Game.Terrain
                     case "reveal":
                     case "explore":
                         return "Usage: reveal [pN] — marks the whole map as explored for the player.";
+                    case "allvision":
+                        return "Usage: allvision [on|off] [pN]\n"
+                            + "Toggles all-vision (fog of war disabled) for the active player.\n"
+                            + "ON shows the whole map, terrain and all enemies regardless of sight; OFF restores normal fog.";
                     case "speed":
                         return "Usage: speed [0.25-8] — show or set simulation speed (Time.timeScale).";
                     case "pause":
@@ -454,6 +460,7 @@ namespace PvpRts.Game.Terrain
                 + "  instant [pN]                     finish all unfinished buildings\n"
                 + "  research <tech|all|list> [pN]   unlock tech (auto prerequisites, free)\n"
                 + "  reveal [pN]                      reveal the whole map for player\n"
+                + "  allvision [on|off] [pN]          toggle fog of war off/on for player\n"
                 + "  speed [0.25-8]                   show/set simulation speed\n"
                 + "  pause                            toggle pause; 'step' advances manually\n"
                 + "  step [ticks]                     advance N simulation ticks manually\n"
@@ -511,6 +518,11 @@ namespace PvpRts.Game.Terrain
                     .Append(world.CountUnits(i))
                     .Append(" | buildings ")
                     .Append(world.CountBuildings(i));
+                if (_controller.Fog != null
+                    && _controller.Fog.IsVisionDisabled(i))
+                {
+                    builder.Append(" | allvision ON");
+                }
             }
 
             return builder.ToString();
@@ -1063,6 +1075,93 @@ namespace PvpRts.Game.Terrain
             int changed = _controller.DevRevealAll(player);
             return "Revealed map for P" + (player + 1) + " (" + changed
                 + " new cells explored).";
+        }
+
+        private string HandleAllVision(string[] args)
+        {
+            string error = RequireReady();
+            if (error != null)
+            {
+                return error;
+            }
+
+            if (_controller.Fog == null)
+            {
+                return "ERROR: fog of war is unavailable.";
+            }
+
+            bool setMode = false;
+            bool target = false;
+            int player = _controller.ActiveOwnerPlayer;
+            bool hasPlayer = false;
+            int index = 0;
+            if (args.Length > 0)
+            {
+                string first = args[0].ToLowerInvariant();
+                if (TryParsePlayerToken(args[0], true, out int onlyPlayer))
+                {
+                    player = onlyPlayer;
+                    hasPlayer = true;
+                    index = 1;
+                }
+                else if (first == "on" || first == "true" || first == "1")
+                {
+                    setMode = true;
+                    target = true;
+                    index = 1;
+                }
+                else if (first == "off" || first == "false" || first == "0")
+                {
+                    setMode = true;
+                    target = false;
+                    index = 1;
+                }
+                else
+                {
+                    return "ERROR: usage: allvision [on|off] [pN]";
+                }
+            }
+
+            if (index < args.Length)
+            {
+                if (hasPlayer
+                    || !TryParsePlayerToken(args[index], true, out int parsedPlayer))
+                {
+                    return "ERROR: usage: allvision [on|off] [pN]";
+                }
+
+                player = parsedPlayer;
+                index++;
+            }
+
+            if (index < args.Length)
+            {
+                return "ERROR: usage: allvision [on|off] [pN]";
+            }
+
+            error = ValidatePlayer(player);
+            if (error != null)
+            {
+                return error;
+            }
+
+            bool current = _controller.Fog.IsVisionDisabled(player);
+            bool next = setMode ? target : !current;
+            bool changed = _controller.Fog.SetVisionDisabled(player, next);
+            if (next)
+            {
+                return changed
+                    ? "All-vision ON for P" + (player + 1)
+                        + " — fog of war disabled; whole map and enemies visible."
+                    : "All-vision is already ON for P" + (player + 1)
+                        + " — fog of war is disabled.";
+            }
+
+            return changed
+                ? "All-vision OFF for P" + (player + 1)
+                    + " — normal fog of war restored."
+                : "All-vision is already OFF for P" + (player + 1)
+                    + " — normal fog of war is active.";
         }
 
         private string HandleSpeed(string[] args)

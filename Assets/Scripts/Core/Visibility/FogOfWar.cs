@@ -17,6 +17,7 @@ namespace PvpRts.Core.Visibility
         private readonly byte[] _states;
         private readonly int[] _chunkVersions;
         private readonly List<int>[] _visibleCells;
+        private readonly bool[] _visionDisabled;
 
         public int Width { get; }
         public int Height { get; }
@@ -55,6 +56,7 @@ namespace PvpRts.Core.Visibility
 
             _states = new byte[playerCount * _cellCount];
             _chunkVersions = new int[playerCount * _chunkCountX * ChunkCountY];
+            _visionDisabled = new bool[playerCount];
             _visibleCells = new List<int>[playerCount];
             for (int i = 0; i < _visibleCells.Length; i++)
             {
@@ -81,7 +83,40 @@ namespace PvpRts.Core.Visibility
                 throw new ArgumentOutOfRangeException(nameof(cellIndex));
             }
 
+            if (_visionDisabled[player])
+            {
+                return FogState.Visible;
+            }
+
             return (FogState)_states[player * _cellCount + cellIndex];
+        }
+
+        /// Отключает туман войны для игрока: все клетки читаются как видимые,
+        /// а внутреннее состояние продолжает обновляться системой видимости.
+        public bool IsVisionDisabled(int player)
+        {
+            ValidatePlayer(player);
+            return _visionDisabled[player];
+        }
+
+        /// Переключает режим all-vision. Возвращает true, если состояние изменилось.
+        public bool SetVisionDisabled(int player, bool disabled)
+        {
+            ValidatePlayer(player);
+            if (_visionDisabled[player] == disabled)
+            {
+                return false;
+            }
+
+            _visionDisabled[player] = disabled;
+            int chunkCount = _chunkCountX * ChunkCountY;
+            int offset = player * chunkCount;
+            for (int i = 0; i < chunkCount; i++)
+            {
+                _chunkVersions[offset + i]++;
+            }
+
+            return true;
         }
 
         public bool IsVisible(int player, int cellX, int cellY)

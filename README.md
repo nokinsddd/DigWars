@@ -31,11 +31,11 @@
 
 Управление: ЛКМ — выбор, ПКМ — приказ/точка сбора, `X` — раскопки, `B` — строительство (1–9), `P` — трубы, `C` — обрушение тоннеля, `F` — сигнальная шашка, `1`–`9`, `0`, `G` — производство, `T` — режим рабочих Auto/Manual, `Ctrl+1..9` — назначить группу юнитов, `1..9` — выбрать назначенную группу (иначе производство), `WASD` — камера, `Q`/`E` — вращение камеры, края экрана и перетаскивание средней кнопкой мыши — панорамирование, колесо — зум. Полный список — в `AGENTS.md`.
 
-Консоль разработчика: `` ` `` / `~` открывает оверлей, `Esc` закрывает, `Enter` выполняет команду, `↑`/`↓` — история, `PgUp`/`PgDn` или колесо — прокрутка. Начните с `help`; примеры: `gold 500`, `spawn infantry 5`, `building generator`, `research steam_walker`, `research all`, `reveal`, `instant`, `speed 2`, `pause`, `step 20`, `tp base`, `kill enemies`, `win`/`lose`. Полный синтаксис — в `AGENTS.md` §6.12.
+Консоль разработчика: `` ` `` / `~` открывает оверлей, `Esc` закрывает, `Enter` выполняет команду, `↑`/`↓` — история, `PgUp`/`PgDn` или колесо — прокрутка. Начните с `help`; примеры: `gold 500`, `spawn infantry 5`, `building generator`, `research steam_walker`, `research all`, `reveal`, `allvision`, `instant`, `speed 2`, `pause`, `step 20`, `tp base`, `kill enemies`, `win`/`lose`. Полный синтаксис — в `AGENTS.md` §6.12.
 
 ## Тесты
 
-306 EditMode-тестов: `Window → General → Test Runner → EditMode → Run All`.
+308 EditMode-тестов: `Window → General → Test Runner → EditMode → Run All`.
 
 ## Документация
 
