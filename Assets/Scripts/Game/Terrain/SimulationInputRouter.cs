@@ -343,7 +343,8 @@ namespace PvpRts.Game.Terrain
                 }
             }
 
-            if (keyboard.digit1Key.wasPressedThisFrame)
+            if (keyboard.digit1Key.wasPressedThisFrame
+                && !HandleControlGroupInput(keyboard, 0))
             {
                 if (_buildMode)
                 {
@@ -354,8 +355,8 @@ namespace PvpRts.Game.Terrain
                     _controller.TryQueueWorker();
                 }
             }
-
-            if (keyboard.digit2Key.wasPressedThisFrame)
+            if (keyboard.digit2Key.wasPressedThisFrame
+                && !HandleControlGroupInput(keyboard, 1))
             {
                 if (_buildMode)
                 {
@@ -366,8 +367,8 @@ namespace PvpRts.Game.Terrain
                     _controller.TryQueueInfantry();
                 }
             }
-
-            if (keyboard.digit3Key.wasPressedThisFrame)
+            if (keyboard.digit3Key.wasPressedThisFrame
+                && !HandleControlGroupInput(keyboard, 2))
             {
                 if (_buildMode)
                 {
@@ -378,8 +379,8 @@ namespace PvpRts.Game.Terrain
                     _controller.TryQueueDrillingMachine();
                 }
             }
-
-            if (keyboard.digit4Key.wasPressedThisFrame)
+            if (keyboard.digit4Key.wasPressedThisFrame
+                && !HandleControlGroupInput(keyboard, 3))
             {
                 if (_buildMode)
                 {
@@ -390,8 +391,8 @@ namespace PvpRts.Game.Terrain
                     _controller.TryQueueSteamWalker();
                 }
             }
-
-            if (keyboard.digit5Key.wasPressedThisFrame)
+            if (keyboard.digit5Key.wasPressedThisFrame
+                && !HandleControlGroupInput(keyboard, 4))
             {
                 if (_buildMode)
                 {
@@ -402,8 +403,8 @@ namespace PvpRts.Game.Terrain
                     _controller.TryQueueSteamLance();
                 }
             }
-
-            if (keyboard.digit6Key.wasPressedThisFrame)
+            if (keyboard.digit6Key.wasPressedThisFrame
+                && !HandleControlGroupInput(keyboard, 5))
             {
                 if (_buildMode)
                 {
@@ -414,8 +415,8 @@ namespace PvpRts.Game.Terrain
                     _controller.TryQueueSteamTank();
                 }
             }
-
-            if (keyboard.digit7Key.wasPressedThisFrame)
+            if (keyboard.digit7Key.wasPressedThisFrame
+                && !HandleControlGroupInput(keyboard, 6))
             {
                 if (_buildMode)
                 {
@@ -426,8 +427,8 @@ namespace PvpRts.Game.Terrain
                     _controller.TryQueueShieldbearer();
                 }
             }
-
-            if (keyboard.digit8Key.wasPressedThisFrame)
+            if (keyboard.digit8Key.wasPressedThisFrame
+                && !HandleControlGroupInput(keyboard, 7))
             {
                 if (_buildMode)
                 {
@@ -438,8 +439,8 @@ namespace PvpRts.Game.Terrain
                     _controller.TryQueueSteamBorer();
                 }
             }
-
-            if (keyboard.digit9Key.wasPressedThisFrame)
+            if (keyboard.digit9Key.wasPressedThisFrame
+                && !HandleControlGroupInput(keyboard, 8))
             {
                 if (_buildMode)
                 {
@@ -561,6 +562,17 @@ namespace PvpRts.Game.Terrain
             {
                 HandleRightClick(mouse, keyboard);
             }
+        }
+
+        private bool HandleControlGroupInput(Keyboard keyboard, int groupIndex)
+        {
+            if (keyboard.ctrlKey.isPressed)
+            {
+                _controller.AssignSelectedUnitsToControlGroup(groupIndex);
+                return true;
+            }
+
+            return _controller.SelectControlGroup(groupIndex);
         }
 
         private void EnterBuildMode()

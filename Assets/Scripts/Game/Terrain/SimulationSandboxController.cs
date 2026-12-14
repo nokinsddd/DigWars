@@ -77,8 +77,11 @@ namespace PvpRts.Game.Terrain
         private readonly List<bool> _lastConstructed = new List<bool>();
         private readonly List<Material> _buildingMaterials = new List<Material>();
         private readonly List<EntityView> _selectionCandidates = new List<EntityView>();
+        private const int ControlGroupCount = 9;
         private readonly List<EntityView> _selectedViews = new List<EntityView>();
         private readonly List<EntityView> _selectionBuffer = new List<EntityView>();
+        private readonly List<EntityId>[] _controlGroups = CreateControlGroups();
+        private readonly List<EntityId> _controlGroupBuffer = new List<EntityId>();
         private readonly List<EntityId> _builders = new List<EntityId>(2);
         private readonly List<UnitActivity> _lastActivities = new List<UnitActivity>();
         private readonly List<Material> _teamMaterials = new List<Material>();
@@ -547,6 +550,104 @@ namespace PvpRts.Game.Terrain
             SimulationDebug.Log(
                 $"Toggled {changed} entity(ies); {_selectedViews.Count} selected");
             UpdatePathLine();
+        }
+
+        private static List<EntityId>[] CreateControlGroups()
+        {
+            var groups = new List<EntityId>[ControlGroupCount];
+            for (int i = 0; i < groups.Length; i++)
+            {
+                groups[i] = new List<EntityId>();
+            }
+
+            return groups;
+        }
+
+        public bool AssignSelectedUnitsToControlGroup(int groupIndex)
+        {
+            if ((uint)groupIndex >= (uint)ControlGroupCount
+                || World == null)
+            {
+                return false;
+            }
+
+            _controlGroupBuffer.Clear();
+            for (int i = 0; i < _selectedViews.Count; i++)
+            {
+                if (!(_selectedViews[i] is UnitView view)
+                    || !World.TryGetUnit(view.UnitId, out UnitState unit)
+                    || !unit.IsAlive
+                    || unit.OwnerPlayer != _activeOwnerPlayer)
+                {
+                    continue;
+                }
+
+                if (!_controlGroupBuffer.Contains(view.UnitId))
+                {
+                    _controlGroupBuffer.Add(view.UnitId);
+                }
+            }
+
+            if (_controlGroupBuffer.Count == 0)
+            {
+                SimulationDebug.Warn(
+                    $"Control group {groupIndex + 1}: no own units selected");
+                return false;
+            }
+
+            List<EntityId> group = _controlGroups[groupIndex];
+            group.Clear();
+            group.AddRange(_controlGroupBuffer);
+            SimulationDebug.Log(
+                $"Control group {groupIndex + 1} assigned: {group.Count} unit(s)");
+            return true;
+        }
+
+        public bool SelectControlGroup(int groupIndex)
+        {
+            if ((uint)groupIndex >= (uint)ControlGroupCount
+                || World == null)
+            {
+                return false;
+            }
+
+            List<EntityId> group = _controlGroups[groupIndex];
+            for (int i = group.Count - 1; i >= 0; i--)
+            {
+                EntityId id = group[i];
+                if (!World.TryGetUnit(id, out UnitState unit)
+                    || !unit.IsAlive
+                    || unit.OwnerPlayer != _activeOwnerPlayer
+                    || !_unitViewById.ContainsKey(id))
+                {
+                    group.RemoveAt(i);
+                }
+            }
+
+            if (group.Count == 0)
+            {
+                return false;
+            }
+
+            _selectionBuffer.Clear();
+            for (int i = 0; i < group.Count; i++)
+            {
+                if (_unitViewById.TryGetValue(group[i], out UnitView view)
+                    && view != null)
+                {
+                    _selectionBuffer.Add(view);
+                }
+            }
+
+            if (_selectionBuffer.Count == 0)
+            {
+                return false;
+            }
+
+            ApplySelection(_selectionBuffer, _activeOwnerPlayer);
+            SimulationDebug.Log(
+                $"Control group {groupIndex + 1}: {_selectionBuffer.Count} unit(s) selected");
+            return true;
         }
 
         public void SelectCell(Vector3 worldPoint)
