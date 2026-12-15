@@ -1396,6 +1396,14 @@ namespace PvpRts.Game.Terrain
             float scroll = mouse.scroll.ReadValue().y;
             if (Mathf.Abs(scroll) > 0.01f)
             {
+                if (_pointerOverUi)
+                {
+                    SimulationHud.TryHandleUiScroll(
+                        mouse.position.ReadValue(),
+                        scroll);
+                    return;
+                }
+
                 _camera.orthographicSize = Mathf.Clamp(
                     _camera.orthographicSize - Mathf.Sign(scroll) * _zoomStep,
                     _minZoom,

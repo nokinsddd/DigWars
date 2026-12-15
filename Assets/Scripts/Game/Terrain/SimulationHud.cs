@@ -1211,6 +1211,10 @@ namespace PvpRts.Game.Terrain
         {
             _techBranchFilter = branch;
             UpdateResearchUi();
+            if (_techScroll != null)
+            {
+                _techScroll.scrollOffset = Vector2.zero;
+            }
         }
 
         private void EnsureTechButtons()
@@ -1320,7 +1324,9 @@ namespace PvpRts.Game.Terrain
                 }
                 else if (!prerequisites)
                 {
-                    status = "locked";
+                    status = "needs " + GetFirstMissingPrerequisite(
+                        player,
+                        tech);
                 }
                 else if (current == i)
                 {
@@ -1332,7 +1338,10 @@ namespace PvpRts.Game.Terrain
                 }
 
                 Button button = _techButtons[i];
-                button.tooltip = $"{tech.Branch}: {tech.Description}";
+                string prerequisitesText = GetPrerequisitesText(tech);
+                button.tooltip = prerequisitesText.Length > 0
+                    ? $"{tech.Branch}: {tech.Description}\nRequires: {prerequisitesText}"
+                    : $"{tech.Branch}: {tech.Description}";
                 button.text = $"{tech.DisplayName}\n{status}";
                 bool inBranch = tech.Branch == _techBranchFilter;
                 if (inBranch)
@@ -1358,7 +1367,7 @@ namespace PvpRts.Game.Terrain
             {
                 int rows = (visibleTechs + 1) / 2;
                 _techScroll.style.height =
-                    Mathf.Min(124f, rows * 40f + 4f);
+                    Mathf.Min(240f, rows * 40f + 4f);
             }
 
             for (int i = 0; i < _techBranchButtons.Count; i++)
@@ -2147,6 +2156,53 @@ namespace PvpRts.Game.Terrain
             }
         }
 
+        private string GetFirstMissingPrerequisite(
+            int player,
+            TechDefinition definition)
+        {
+            int missing = 0;
+            string first = "prerequisite";
+            for (int i = 0; i < definition.Prerequisites.Length; i++)
+            {
+                int prerequisite = definition.Prerequisites[i];
+                if (_controller.Research.IsResearched(player, prerequisite))
+                {
+                    continue;
+                }
+
+                if (missing == 0)
+                {
+                    first = _controller.TechCatalog.Get(prerequisite).DisplayName;
+                }
+
+                missing++;
+            }
+
+            return missing > 1 ? first + " +" + (missing - 1) : first;
+        }
+
+        private string GetPrerequisitesText(TechDefinition definition)
+        {
+            if (definition.Prerequisites.Length == 0)
+            {
+                return string.Empty;
+            }
+
+            string result = string.Empty;
+            for (int i = 0; i < definition.Prerequisites.Length; i++)
+            {
+                if (i > 0)
+                {
+                    result += ", ";
+                }
+
+                result += _controller.TechCatalog.Get(
+                    definition.Prerequisites[i]).DisplayName;
+            }
+
+            return result;
+        }
+
         private int WalkerTechIndex()
         {
             return _controller.TechCatalog != null
@@ -2166,6 +2222,43 @@ namespace PvpRts.Game.Terrain
             return _controller.TechCatalog != null
                 ? _controller.TechCatalog.IndexOf("tech.dwarf_armored_doctrine")
                 : -1;
+        }
+
+        public static bool TryHandleUiScroll(
+            Vector2 screenPoint,
+            float scrollDelta)
+        {
+            if (_instance == null
+                || _instance._techScroll == null
+                || _instance._techContainer == null
+                || _instance._techContainer.style.display.value
+                    == DisplayStyle.None)
+            {
+                return false;
+            }
+
+            Vector2 panelPoint = ToPanelPoint(screenPoint);
+            if (!Contains(_instance._techContainer, panelPoint))
+            {
+                return false;
+            }
+
+            float contentHeight =
+                _instance._techScroll.contentContainer.layout.height;
+            float viewportHeight = _instance._techScroll.layout.height;
+            float maxOffset = Mathf.Max(0f, contentHeight - viewportHeight);
+            if (maxOffset <= 0f)
+            {
+                return false;
+            }
+
+            Vector2 offset = _instance._techScroll.scrollOffset;
+            offset.y = Mathf.Clamp(
+                offset.y - scrollDelta * 32f,
+                0f,
+                maxOffset);
+            _instance._techScroll.scrollOffset = offset;
+            return true;
         }
 
         public static bool IsPointerOverUi(Vector2 screenPoint)

@@ -13,124 +13,232 @@ MonoBehaviour:
   m_Name: SO_TechTree
   m_EditorClassIdentifier: PvpRts.Game::PvpRts.Game.Data.TechTreeAsset
   _techs:
+  - Id: tech.dwarf_guild_charter
+    DisplayName: Guild Charter
+    Description: A formal charter funds shared workshops and opens the dwarven tech tree.
+    Branch: 3
+    GoldCost: 25
+    MetalCost: 60
+    ResearchSeconds: 20
+    Prerequisites: []
+    Effects:
+    - Type: 15
+      Value: 0.05
+  - Id: tech.dwarf_reinforced_pipes
+    DisplayName: Reinforced Pipes
+    Description: Brass-lined pipe segments cost less gold.
+    Branch: 3
+    GoldCost: 45
+    MetalCost: 110
+    ResearchSeconds: 35
+    Prerequisites:
+    - tech.dwarf_guild_charter
+    Effects:
+    - Type: 5
+      Value: 1
+  - Id: tech.dwarf_steam_boilers
+    DisplayName: Steam Boilers
+    Description: Improved boilers raise generator output and unlock armoured vehicle projects.
+    Branch: 3
+    GoldCost: 55
+    MetalCost: 150
+    ResearchSeconds: 45
+    Prerequisites:
+    - tech.dwarf_reinforced_pipes
+    Effects:
+    - Type: 13
+      Value: 0.2
+  - Id: tech.dwarf_auxiliary_boilers
+    DisplayName: Auxiliary Boilers
+    Description: Auxiliary boilers increase generator output.
+    Branch: 3
+    GoldCost: 60
+    MetalCost: 160
+    ResearchSeconds: 50
+    Prerequisites:
+    - tech.dwarf_steam_boilers
+    Effects:
+    - Type: 13
+      Value: 0.2
+  - Id: tech.dwarf_efficient_refining
+    DisplayName: Efficient Refining
+    Description: Refineries convert ore into resources faster.
+    Branch: 3
+    GoldCost: 70
+    MetalCost: 185
+    ResearchSeconds: 55
+    Prerequisites:
+    - tech.dwarf_reinforced_pipes
+    Effects:
+    - Type: 6
+      Value: 0.35
+  - Id: tech.dwarf_modular_refineries
+    DisplayName: Modular Refineries
+    Description: Standardised refinery modules cost less and build faster.
+    Branch: 3
+    GoldCost: 70
+    MetalCost: 185
+    ResearchSeconds: 55
+    Prerequisites:
+    - tech.dwarf_reinforced_pipes
+    Effects:
+    - Type: 14
+      Value: 0.15
+    - Type: 19
+      Value: 0.2
+  - Id: tech.dwarf_rapid_assembly
+    DisplayName: Rapid Assembly
+    Description: Pre-fabricated parts speed up construction.
+    Branch: 3
+    GoldCost: 70
+    MetalCost: 185
+    ResearchSeconds: 55
+    Prerequisites:
+    - tech.dwarf_reinforced_pipes
+    Effects:
+    - Type: 15
+      Value: 0.2
+  - Id: tech.dwarf_assembly_lines
+    DisplayName: Assembly Lines
+    Description: Dedicated assembly lines speed up all construction.
+    Branch: 3
+    GoldCost: 80
+    MetalCost: 210
+    ResearchSeconds: 70
+    Prerequisites:
+    - tech.dwarf_rapid_assembly
+    Effects:
+    - Type: 15
+      Value: 0.2
+  - Id: tech.dwarf_high_pressure_mains
+    DisplayName: High-Pressure Mains
+    Description: High-pressure mains speed up refinery conversion.
+    Branch: 3
+    GoldCost: 75
+    MetalCost: 195
+    ResearchSeconds: 60
+    Prerequisites:
+    - tech.dwarf_efficient_refining
+    Effects:
+    - Type: 6
+      Value: 0.2
+  - Id: tech.dwarf_refinery_automation
+    DisplayName: Refinery Automation
+    Description: Automated valves and gauges speed up refinery conversion further.
+    Branch: 3
+    GoldCost: 85
+    MetalCost: 220
+    ResearchSeconds: 75
+    Prerequisites:
+    - tech.dwarf_high_pressure_mains
+    Effects:
+    - Type: 6
+      Value: 0.25
+  - Id: tech.dwarf_industrial_mobilization
+    DisplayName: Industrial Mobilization
+    Description: Total industrial mobilization boosts power and construction speed.
+    Branch: 3
+    GoldCost: 100
+    MetalCost: 260
+    ResearchSeconds: 100
+    Prerequisites:
+    - tech.dwarf_assembly_lines
+    - tech.dwarf_refinery_automation
+    Effects:
+    - Type: 13
+      Value: 0.2
+    - Type: 15
+      Value: 0.15
+  - Id: tech.dwarf_pump_station
+    DisplayName: Pump Station
+    Description: Unlocks the Pump Station, a pipeline node that boosts nearby refineries.
+    Branch: 3
+    GoldCost: 70
+    MetalCost: 185
+    ResearchSeconds: 55
+    Prerequisites:
+    - tech.dwarf_reinforced_pipes
+    - tech.dwarf_efficient_refining
+    Effects: []
+  - Id: tech.dwarf_salvage_crews
+    DisplayName: Salvage Crews
+    Description: Salvage crews recover 25% of the cost of buildings you destroy.
+    Branch: 3
+    GoldCost: 70
+    MetalCost: 185
+    ResearchSeconds: 55
+    Prerequisites:
+    - tech.dwarf_reinforced_pipes
+    Effects:
+    - Type: 22
+      Value: 0.25
+  - Id: tech.dwarf_armored_doctrine
+    DisplayName: Armored Doctrine
+    Description: Unlocks the Steam Ironclad in the Hangar. Requires a full industrial and siege foundation.
+    Branch: 3
+    GoldCost: 120
+    MetalCost: 360
+    ResearchSeconds: 150
+    Prerequisites:
+    - tech.dwarf_efficient_refining
+    - tech.dwarf_steam_walker
+    - tech.dwarf_boiler_discipline
+    Effects: []
   - Id: tech.dwarf_steam_drills
     DisplayName: Steam Drills
     Description: Steam-driven drills extract ore faster.
     Branch: 1
-    GoldCost: 40
-    MetalCost: 105
-    ResearchSeconds: 30
-    Prerequisites: []
+    GoldCost: 45
+    MetalCost: 110
+    ResearchSeconds: 35
+    Prerequisites:
+    - tech.dwarf_guild_charter
     Effects:
     - Type: 1
-      Value: 0.5
+      Value: 0.3
+  - Id: tech.dwarf_reinforced_drill_bits
+    DisplayName: Reinforced Drill Bits
+    Description: Hardened bits extract ore faster.
+    Branch: 1
+    GoldCost: 55
+    MetalCost: 130
+    ResearchSeconds: 45
+    Prerequisites:
+    - tech.dwarf_steam_drills
+    Effects:
+    - Type: 1
+      Value: 0.15
   - Id: tech.dwarf_cargo_racks
     DisplayName: Cargo Racks
     Description: Reinforced racks increase worker cargo capacity.
     Branch: 1
-    GoldCost: 60
-    MetalCost: 160
-    ResearchSeconds: 45
+    GoldCost: 65
+    MetalCost: 150
+    ResearchSeconds: 50
     Prerequisites:
     - tech.dwarf_steam_drills
     Effects:
     - Type: 2
       Value: 15
-  - Id: tech.dwarf_rifled_bores
-    DisplayName: Rifled Bores
-    Description: Rifled barrels increase infantry damage.
-    Branch: 2
-    GoldCost: 40
-    MetalCost: 130
-    ResearchSeconds: 30
-    Prerequisites: []
-    Effects:
-    - Type: 3
-      Value: 6
-  - Id: tech.dwarf_long_barrels
-    DisplayName: Long Barrels
-    Description: Longer barrels increase infantry attack range.
-    Branch: 2
-    GoldCost: 60
-    MetalCost: 185
-    ResearchSeconds: 45
-    Prerequisites:
-    - tech.dwarf_rifled_bores
-    Effects:
-    - Type: 4
-      Value: 1
-  - Id: tech.dwarf_steam_walker
-    DisplayName: Steam Walker
-    Description: Unlocks the Steam Walker in the Hangar.
-    Branch: 2
-    GoldCost: 100
-    MetalCost: 290
-    ResearchSeconds: 60
-    Prerequisites:
-    - tech.dwarf_long_barrels
-    Effects: []
-  - Id: tech.dwarf_steam_lance
-    DisplayName: Steam Lance
-    Description: Pressurised steam cuts armour at close range. Unlocks the Steam Lance crew in the Barracks.
-    Branch: 2
-    GoldCost: 60
-    MetalCost: 185
-    ResearchSeconds: 45
-    Prerequisites:
-    - tech.dwarf_long_barrels
-    Effects: []
-  - Id: tech.dwarf_reinforced_pipes
-    DisplayName: Reinforced Pipes
-    Description: Brass-lined pipe segments cost less gold.
-    Branch: 3
-    GoldCost: 40
-    MetalCost: 105
-    ResearchSeconds: 30
-    Prerequisites: []
-    Effects:
-    - Type: 5
-      Value: 1
-  - Id: tech.dwarf_efficient_refining
-    DisplayName: Efficient Refining
-    Description: Refineries convert ore into resources faster.
-    Branch: 3
-    GoldCost: 60
-    MetalCost: 185
-    ResearchSeconds: 45
-    Prerequisites:
-    - tech.dwarf_reinforced_pipes
-    Effects:
-    - Type: 6
-      Value: 0.5
-  - Id: tech.dwarf_armored_doctrine
-    DisplayName: Armored Doctrine
-    Description: Unlocks the Steam Ironclad in the Hangar.
-    Branch: 3
-    GoldCost: 80
-    MetalCost: 265
-    ResearchSeconds: 60
-    Prerequisites:
-    - tech.dwarf_efficient_refining
-    Effects: []
-  - Id: tech.dwarf_reinforced_drill_bits
-    DisplayName: Reinforced Drill Bits
-    Description: Hardened bits extract ore faster.
+  - Id: tech.dwarf_deep_survey
+    DisplayName: Deep Survey
+    Description: Deep survey maps gold and metal veins within 16 cells of explored tunnels.
     Branch: 1
-    GoldCost: 50
-    MetalCost: 125
-    ResearchSeconds: 35
+    GoldCost: 65
+    MetalCost: 160
+    ResearchSeconds: 50
     Prerequisites:
     - tech.dwarf_steam_drills
     Effects:
-    - Type: 1
-      Value: 0.2
+    - Type: 21
+      Value: 16
   - Id: tech.dwarf_steam_winch
     DisplayName: Steam Winch
     Description: A steam winch increases worker cargo capacity and movement speed.
     Branch: 1
-    GoldCost: 60
+    GoldCost: 65
     MetalCost: 160
-    ResearchSeconds: 45
+    ResearchSeconds: 50
     Prerequisites:
     - tech.dwarf_cargo_racks
     Effects:
@@ -138,172 +246,311 @@ MonoBehaviour:
       Value: 10
     - Type: 16
       Value: 0.1
-  - Id: tech.dwarf_tunnel_braces
-    DisplayName: Tunnel Braces
-    Description: Reinforced braces let troops move faster through the mine.
-    Branch: 4
-    GoldCost: 40
-    MetalCost: 105
-    ResearchSeconds: 30
-    Prerequisites: []
+  - Id: tech.dwarf_ore_sorter
+    DisplayName: Ore Sorter
+    Description: Ore sorters extract 12% more gold and metal from every vein.
+    Branch: 1
+    GoldCost: 70
+    MetalCost: 180
+    ResearchSeconds: 55
+    Prerequisites:
+    - tech.dwarf_reinforced_drill_bits
     Effects:
-    - Type: 7
-      Value: 0.15
-  - Id: tech.dwarf_ventilation_shaft
-    DisplayName: Ventilation Shaft
-    Description: Air shafts extend sight in the tunnels.
-    Branch: 4
-    GoldCost: 40
-    MetalCost: 105
-    ResearchSeconds: 30
-    Prerequisites: []
+    - Type: 20
+      Value: 0.12
+  - Id: tech.dwarf_steam_haulers
+    DisplayName: Steam Haulers
+    Description: Steam-powered haulers carry more ore and move workers faster.
+    Branch: 1
+    GoldCost: 75
+    MetalCost: 190
+    ResearchSeconds: 60
+    Prerequisites:
+    - tech.dwarf_steam_winch
     Effects:
-    - Type: 8
+    - Type: 2
+      Value: 10
+    - Type: 16
+      Value: 0.08
+  - Id: tech.dwarf_prospecting_guild
+    DisplayName: Prospecting Guild
+    Description: Guild prospectors get more usable ore from every vein.
+    Branch: 1
+    GoldCost: 70
+    MetalCost: 180
+    ResearchSeconds: 60
+    Prerequisites:
+    - tech.dwarf_deep_survey
+    Effects:
+    - Type: 20
+      Value: 0.1
+  - Id: tech.dwarf_mining_automation
+    DisplayName: Mining Automation
+    Description: Automated drilling and hauling raise mining speed.
+    Branch: 1
+    GoldCost: 90
+    MetalCost: 240
+    ResearchSeconds: 80
+    Prerequisites:
+    - tech.dwarf_ore_sorter
+    - tech.dwarf_steam_haulers
+    Effects:
+    - Type: 1
+      Value: 0.2
+  - Id: tech.dwarf_deep_core_mining
+    DisplayName: Deep Core Mining
+    Description: Deep-core rigs extract more ore from every vein and speed up all mining.
+    Branch: 1
+    GoldCost: 120
+    MetalCost: 320
+    ResearchSeconds: 120
+    Prerequisites:
+    - tech.dwarf_mining_automation
+    - tech.dwarf_refinery_automation
+    Effects:
+    - Type: 1
+      Value: 0.2
+    - Type: 20
+      Value: 0.1
+  - Id: tech.dwarf_rifled_bores
+    DisplayName: Rifled Bores
+    Description: Rifled barrels increase infantry damage.
+    Branch: 2
+    GoldCost: 45
+    MetalCost: 130
+    ResearchSeconds: 35
+    Prerequisites:
+    - tech.dwarf_guild_charter
+    Effects:
+    - Type: 3
+      Value: 5
+  - Id: tech.dwarf_long_barrels
+    DisplayName: Long Barrels
+    Description: Longer barrels increase infantry attack range.
+    Branch: 2
+    GoldCost: 70
+    MetalCost: 185
+    ResearchSeconds: 50
+    Prerequisites:
+    - tech.dwarf_rifled_bores
+    Effects:
+    - Type: 4
       Value: 1
   - Id: tech.dwarf_plated_greatcoats
     DisplayName: Plated Greatcoats
     Description: Armoured greatcoats reduce infantry damage taken.
     Branch: 2
-    GoldCost: 50
+    GoldCost: 55
     MetalCost: 150
-    ResearchSeconds: 35
+    ResearchSeconds: 45
     Prerequisites:
     - tech.dwarf_rifled_bores
     Effects:
     - Type: 9
-      Value: 0.2
-  - Id: tech.dwarf_overpressure_lances
-    DisplayName: Overpressure Lances
-    Description: Higher steam pressure increases Steam Lance damage and range.
-    Branch: 2
-    GoldCost: 60
-    MetalCost: 185
-    ResearchSeconds: 45
-    Prerequisites:
-    - tech.dwarf_steam_lance
-    Effects:
-    - Type: 11
-      Value: 10
-    - Type: 17
-      Value: 1
-  - Id: tech.dwarf_boiler_discipline
-    DisplayName: Boiler Discipline
-    Description: Trained crews keep vehicles fighting through damage and move faster.
-    Branch: 2
-    GoldCost: 60
-    MetalCost: 185
-    ResearchSeconds: 45
-    Prerequisites:
-    - tech.dwarf_steam_walker
-    Effects:
-    - Type: 10
       Value: 0.15
-    - Type: 18
+  - Id: tech.dwarf_steam_repeater
+    DisplayName: Steam Repeater
+    Description: 'Unlocks the Steam Repeater in the Barracks: rapid-firing ranged infantry.'
+    Branch: 2
+    GoldCost: 65
+    MetalCost: 170
+    ResearchSeconds: 45
+    Prerequisites:
+    - tech.dwarf_rifled_bores
+    Effects: []
+  - Id: tech.dwarf_steam_lance
+    DisplayName: Steam Lance
+    Description: Pressurised steam cuts armour at close range. Unlocks the Steam Lance crew in the Barracks.
+    Branch: 2
+    GoldCost: 75
+    MetalCost: 200
+    ResearchSeconds: 55
+    Prerequisites:
+    - tech.dwarf_long_barrels
+    - tech.dwarf_steam_drills
+    Effects: []
+  - Id: tech.dwarf_field_kit
+    DisplayName: Field Kit
+    Description: Field kits and layered padding further reduce infantry damage taken.
+    Branch: 2
+    GoldCost: 55
+    MetalCost: 140
+    ResearchSeconds: 40
+    Prerequisites:
+    - tech.dwarf_plated_greatcoats
+    Effects:
+    - Type: 9
       Value: 0.1
   - Id: tech.dwarf_rivet_charges
     DisplayName: Rivet Charges
     Description: Shaped rivet charges damage buildings more effectively.
     Branch: 2
-    GoldCost: 60
-    MetalCost: 185
-    ResearchSeconds: 45
+    GoldCost: 70
+    MetalCost: 190
+    ResearchSeconds: 50
     Prerequisites:
     - tech.dwarf_long_barrels
     Effects:
     - Type: 12
-      Value: 0.25
-  - Id: tech.dwarf_auxiliary_boilers
-    DisplayName: Auxiliary Boilers
-    Description: Auxiliary boilers increase generator output.
-    Branch: 3
-    GoldCost: 50
-    MetalCost: 150
+      Value: 0.2
+  - Id: tech.dwarf_shieldbearer_doctrine
+    DisplayName: Shieldbearer Doctrine
+    Description: 'Unlocks the Shieldbearer in the Barracks: heavy frontline infantry.'
+    Branch: 2
+    GoldCost: 80
+    MetalCost: 220
+    ResearchSeconds: 65
+    Prerequisites:
+    - tech.dwarf_field_kit
+    Effects: []
+  - Id: tech.dwarf_combat_engineers
+    DisplayName: Combat Engineers
+    Description: Workers automatically repair adjacent buildings and vehicles.
+    Branch: 2
+    GoldCost: 70
+    MetalCost: 185
+    ResearchSeconds: 55
+    Prerequisites:
+    - tech.dwarf_plated_greatcoats
+    Effects:
+    - Type: 23
+      Value: 25
+  - Id: tech.dwarf_overpressure_lances
+    DisplayName: Overpressure Lances
+    Description: Higher steam pressure increases Steam Lance damage and range.
+    Branch: 2
+    GoldCost: 75
+    MetalCost: 200
+    ResearchSeconds: 60
+    Prerequisites:
+    - tech.dwarf_steam_lance
+    Effects:
+    - Type: 11
+      Value: 8
+    - Type: 17
+      Value: 1
+  - Id: tech.dwarf_armored_spearhead
+    DisplayName: Armored Spearhead
+    Description: Armoured vehicle tactics reduce damage taken and improve vehicle speed.
+    Branch: 2
+    GoldCost: 80
+    MetalCost: 210
+    ResearchSeconds: 65
+    Prerequisites:
+    - tech.dwarf_long_barrels
+    - tech.dwarf_steam_boilers
+    Effects:
+    - Type: 10
+      Value: 0.1
+    - Type: 18
+      Value: 0.05
+  - Id: tech.dwarf_steam_walker
+    DisplayName: Steam Walker
+    Description: Unlocks the Steam Walker in the Hangar.
+    Branch: 2
+    GoldCost: 120
+    MetalCost: 330
+    ResearchSeconds: 100
+    Prerequisites:
+    - tech.dwarf_armored_spearhead
+    - tech.dwarf_boiler_discipline
+    Effects: []
+  - Id: tech.dwarf_boiler_discipline
+    DisplayName: Boiler Discipline
+    Description: Trained crews keep vehicles fighting through damage and move faster.
+    Branch: 2
+    GoldCost: 80
+    MetalCost: 210
+    ResearchSeconds: 65
+    Prerequisites:
+    - tech.dwarf_armored_spearhead
+    Effects:
+    - Type: 10
+      Value: 0.12
+    - Type: 18
+      Value: 0.08
+  - Id: tech.dwarf_heavy_ordnance
+    DisplayName: Heavy Ordnance
+    Description: Heavy direct-fire ordnance damages buildings more effectively.
+    Branch: 2
+    GoldCost: 85
+    MetalCost: 230
+    ResearchSeconds: 75
+    Prerequisites:
+    - tech.dwarf_rivet_charges
+    - tech.dwarf_steam_repeater
+    Effects:
+    - Type: 12
+      Value: 0.2
+  - Id: tech.dwarf_combined_arms
+    DisplayName: Combined Arms
+    Description: Coordinated infantry and vehicle crews improve damage and movement.
+    Branch: 2
+    GoldCost: 100
+    MetalCost: 260
+    ResearchSeconds: 90
+    Prerequisites:
+    - tech.dwarf_armored_spearhead
+    - tech.dwarf_plated_greatcoats
+    Effects:
+    - Type: 3
+      Value: 4
+    - Type: 7
+      Value: 0.05
+  - Id: tech.dwarf_rivet_cannon
+    DisplayName: Rivet Cannon
+    Description: 'Unlocks the Rivet Cannon in the Hangar: a direct-fire siege gun.'
+    Branch: 2
+    GoldCost: 110
+    MetalCost: 320
+    ResearchSeconds: 120
+    Prerequisites:
+    - tech.dwarf_heavy_ordnance
+    - tech.dwarf_steam_walker
+    Effects: []
+  - Id: tech.dwarf_tunnel_braces
+    DisplayName: Tunnel Braces
+    Description: Reinforced braces let troops move faster through the mine.
+    Branch: 4
+    GoldCost: 45
+    MetalCost: 110
     ResearchSeconds: 35
     Prerequisites:
-    - tech.dwarf_reinforced_pipes
+    - tech.dwarf_guild_charter
     Effects:
-    - Type: 13
-      Value: 0.25
-  - Id: tech.dwarf_modular_refineries
-    DisplayName: Modular Refineries
-    Description: Standardised refinery modules cost less and build faster.
-    Branch: 3
-    GoldCost: 60
-    MetalCost: 185
-    ResearchSeconds: 45
-    Prerequisites:
-    - tech.dwarf_reinforced_pipes
-    Effects:
-    - Type: 14
-      Value: 0.2
-    - Type: 19
-      Value: 0.25
-  - Id: tech.dwarf_high_pressure_mains
-    DisplayName: High-Pressure Mains
-    Description: High-pressure mains speed up refinery conversion.
-    Branch: 3
-    GoldCost: 60
-    MetalCost: 185
-    ResearchSeconds: 45
-    Prerequisites:
-    - tech.dwarf_efficient_refining
-    Effects:
-    - Type: 6
-      Value: 0.25
-  - Id: tech.dwarf_rapid_assembly
-    DisplayName: Rapid Assembly
-    Description: Pre-fabricated parts speed up construction.
-    Branch: 3
-    GoldCost: 60
-    MetalCost: 185
-    ResearchSeconds: 45
-    Prerequisites:
-    - tech.dwarf_reinforced_pipes
-    Effects:
-    - Type: 15
-      Value: 0.25
-  - Id: tech.dwarf_mine_cart_rails
-    DisplayName: Mine Cart Rails
-    Description: Cart rails speed up worker movement.
-    Branch: 5
-    GoldCost: 60
-    MetalCost: 185
-    ResearchSeconds: 45
-    Prerequisites: []
-    Effects:
-    - Type: 16
-      Value: 0.15
-  - Id: tech.dwarf_deep_survey
-    DisplayName: Deep Survey
-    Description: Deep survey maps gold and metal veins within 16 cells of explored tunnels.
-    Branch: 1
-    GoldCost: 60
-    MetalCost: 160
+    - Type: 7
+      Value: 0.12
+  - Id: tech.dwarf_ventilation_shaft
+    DisplayName: Ventilation Shaft
+    Description: Air shafts extend sight in the tunnels.
+    Branch: 4
+    GoldCost: 50
+    MetalCost: 120
     ResearchSeconds: 40
     Prerequisites:
-    - tech.dwarf_steam_drills
+    - tech.dwarf_tunnel_braces
     Effects:
-    - Type: 21
-      Value: 16
-  - Id: tech.dwarf_ore_sorter
-    DisplayName: Ore Sorter
-    Description: Ore sorters extract 15% more gold and metal from every vein.
-    Branch: 1
-    GoldCost: 60
-    MetalCost: 175
+    - Type: 8
+      Value: 1
+  - Id: tech.dwarf_tunnel_logistics
+    DisplayName: Tunnel Logistics
+    Description: Signed routes and supply caches speed up movement through tunnels.
+    Branch: 4
+    GoldCost: 55
+    MetalCost: 135
     ResearchSeconds: 45
     Prerequisites:
-    - tech.dwarf_reinforced_drill_bits
+    - tech.dwarf_tunnel_braces
     Effects:
-    - Type: 20
-      Value: 0.15
+    - Type: 7
+      Value: 0.08
   - Id: tech.dwarf_barricades
     DisplayName: Barricades
     Description: Unlocks the Mine Barricade, a cheap one-cell wall to seal tunnels.
     Branch: 4
-    GoldCost: 40
-    MetalCost: 115
-    ResearchSeconds: 30
+    GoldCost: 45
+    MetalCost: 110
+    ResearchSeconds: 35
     Prerequisites:
     - tech.dwarf_tunnel_braces
     Effects: []
@@ -311,9 +558,19 @@ MonoBehaviour:
     DisplayName: Listening Post
     Description: Unlocks the Listening Post with a wide sight radius.
     Branch: 4
-    GoldCost: 50
+    GoldCost: 55
     MetalCost: 135
-    ResearchSeconds: 35
+    ResearchSeconds: 40
+    Prerequisites:
+    - tech.dwarf_ventilation_shaft
+    Effects: []
+  - Id: tech.dwarf_tunnel_scouts
+    DisplayName: Tunnel Scouts
+    Description: 'Unlocks the Tunnel Scout in the Barracks: fast recon with wide sight.'
+    Branch: 4
+    GoldCost: 55
+    MetalCost: 135
+    ResearchSeconds: 40
     Prerequisites:
     - tech.dwarf_ventilation_shaft
     Effects: []
@@ -321,115 +578,134 @@ MonoBehaviour:
     DisplayName: Collapse Charges
     Description: Unlocks Collapse Charges to seal empty tunnel cells back into earth.
     Branch: 4
-    GoldCost: 60
-    MetalCost: 185
-    ResearchSeconds: 45
+    GoldCost: 65
+    MetalCost: 170
+    ResearchSeconds: 50
     Prerequisites:
     - tech.dwarf_barricades
     Effects: []
+  - Id: tech.dwarf_collapse_engineering
+    DisplayName: Collapse Engineering
+    Description: Engineered charges damage buildings more effectively.
+    Branch: 4
+    GoldCost: 70
+    MetalCost: 185
+    ResearchSeconds: 55
+    Prerequisites:
+    - tech.dwarf_collapse_charges
+    Effects:
+    - Type: 12
+      Value: 0.15
+  - Id: tech.dwarf_underground_depots
+    DisplayName: Underground Depots
+    Description: Hidden supply depots extend sight through the tunnels.
+    Branch: 4
+    GoldCost: 75
+    MetalCost: 190
+    ResearchSeconds: 60
+    Prerequisites:
+    - tech.dwarf_listening_post
+    - tech.dwarf_supply_depot
+    Effects:
+    - Type: 8
+      Value: 1
   - Id: tech.dwarf_steam_borer
     DisplayName: Steam Borer
     Description: Unlocks the Steam Borer in the Hangar, a heavy machine that digs twice as fast.
     Branch: 4
-    GoldCost: 80
-    MetalCost: 265
-    ResearchSeconds: 60
+    GoldCost: 100
+    MetalCost: 290
+    ResearchSeconds: 100
     Prerequisites:
     - tech.dwarf_tunnel_braces
+    - tech.dwarf_steam_haulers
+    - tech.dwarf_tunnel_logistics
     Effects: []
-  - Id: tech.dwarf_shieldbearer_doctrine
-    DisplayName: Shieldbearer Doctrine
-    Description: 'Unlocks the Shieldbearer in the Barracks: heavy frontline infantry.'
-    Branch: 2
+  - Id: tech.dwarf_mine_cart_rails
+    DisplayName: Mine Cart Rails
+    Description: Cart rails speed up worker movement.
+    Branch: 5
     GoldCost: 65
-    MetalCost: 210
-    ResearchSeconds: 45
+    MetalCost: 160
+    ResearchSeconds: 50
     Prerequisites:
-    - tech.dwarf_plated_greatcoats
-    Effects: []
-  - Id: tech.dwarf_combat_engineers
-    DisplayName: Combat Engineers
-    Description: Workers automatically repair adjacent buildings and vehicles.
-    Branch: 2
-    GoldCost: 60
-    MetalCost: 185
-    ResearchSeconds: 45
-    Prerequisites:
-    - tech.dwarf_plated_greatcoats
+    - tech.dwarf_guild_charter
     Effects:
-    - Type: 23
-      Value: 25
-  - Id: tech.dwarf_pump_station
-    DisplayName: Pump Station
-    Description: Unlocks the Pump Station, a pipeline node that boosts nearby refineries.
-    Branch: 3
-    GoldCost: 60
-    MetalCost: 185
-    ResearchSeconds: 45
+    - Type: 16
+      Value: 0.12
+  - Id: tech.dwarf_rail_network
+    DisplayName: Rail Network
+    Description: A connected rail network speeds up workers further.
+    Branch: 5
+    GoldCost: 70
+    MetalCost: 180
+    ResearchSeconds: 55
     Prerequisites:
-    - tech.dwarf_reinforced_pipes
-    Effects: []
-  - Id: tech.dwarf_salvage_crews
-    DisplayName: Salvage Crews
-    Description: Salvage crews recover 25% of the cost of buildings you destroy.
-    Branch: 3
-    GoldCost: 60
-    MetalCost: 185
-    ResearchSeconds: 45
-    Prerequisites:
-    - tech.dwarf_reinforced_pipes
+    - tech.dwarf_mine_cart_rails
     Effects:
-    - Type: 22
-      Value: 0.25
+    - Type: 16
+      Value: 0.12
   - Id: tech.dwarf_signal_flares
     DisplayName: Signal Flares
     Description: Unlocks Signal Flares (F) to temporarily reveal an area of the tunnels.
     Branch: 5
-    GoldCost: 50
+    GoldCost: 55
     MetalCost: 140
-    ResearchSeconds: 35
+    ResearchSeconds: 40
     Prerequisites:
     - tech.dwarf_mine_cart_rails
     Effects:
     - Type: 24
       Value: 8
+  - Id: tech.dwarf_field_command
+    DisplayName: Field Command
+    Description: Forward observers extend the army's sight.
+    Branch: 5
+    GoldCost: 60
+    MetalCost: 160
+    ResearchSeconds: 50
+    Prerequisites:
+    - tech.dwarf_signal_flares
+    Effects:
+    - Type: 8
+      Value: 1
   - Id: tech.dwarf_supply_depot
     DisplayName: Supply Depot
     Description: Unlocks the Supply Depot, a forward drop-off that converts cargo without pipes.
     Branch: 5
-    GoldCost: 60
+    GoldCost: 70
     MetalCost: 185
-    ResearchSeconds: 45
+    ResearchSeconds: 55
     Prerequisites:
     - tech.dwarf_mine_cart_rails
     Effects: []
-  - Id: tech.dwarf_steam_repeater
-    DisplayName: Steam Repeater
-    Description: 'Unlocks the Steam Repeater in the Barracks: rapid-firing ranged infantry.'
-    Branch: 2
-    GoldCost: 55
-    MetalCost: 170
-    ResearchSeconds: 35
+  - Id: tech.dwarf_quartermaster_corps
+    DisplayName: Quartermaster Corps
+    Description: Quartermasters increase cargo capacity and construction speed.
+    Branch: 5
+    GoldCost: 80
+    MetalCost: 210
+    ResearchSeconds: 65
     Prerequisites:
-    - tech.dwarf_rifled_bores
-    Effects: []
-  - Id: tech.dwarf_rivet_cannon
-    DisplayName: Rivet Cannon
-    Description: 'Unlocks the Rivet Cannon in the Hangar: a direct-fire siege gun.'
-    Branch: 2
-    GoldCost: 90
-    MetalCost: 295
-    ResearchSeconds: 55
+    - tech.dwarf_supply_depot
+    - tech.dwarf_steam_winch
+    Effects:
+    - Type: 2
+      Value: 10
+    - Type: 15
+      Value: 0.1
+  - Id: tech.dwarf_rapid_mobilization
+    DisplayName: Rapid Mobilization
+    Description: Mobilisation orders speed up all units and workers.
+    Branch: 5
+    GoldCost: 85
+    MetalCost: 220
+    ResearchSeconds: 75
     Prerequisites:
-    - tech.dwarf_steam_walker
-    Effects: []
-  - Id: tech.dwarf_tunnel_scouts
-    DisplayName: Tunnel Scouts
-    Description: 'Unlocks the Tunnel Scout in the Barracks: fast recon with wide sight.'
-    Branch: 4
-    GoldCost: 50
-    MetalCost: 135
-    ResearchSeconds: 35
-    Prerequisites:
-    - tech.dwarf_ventilation_shaft
-    Effects: []
+    - tech.dwarf_rail_network
+    - tech.dwarf_assembly_lines
+    Effects:
+    - Type: 7
+      Value: 0.08
+    - Type: 16
+      Value: 0.05

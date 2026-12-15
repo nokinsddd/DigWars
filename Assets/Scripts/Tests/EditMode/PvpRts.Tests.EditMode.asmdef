@@ -3,6 +3,7 @@
     "rootNamespace": "PvpRts.Tests.EditMode",
     "references": [
         "PvpRts.Core",
+        "PvpRts.Game",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

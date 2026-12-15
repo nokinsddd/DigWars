@@ -7,11 +7,11 @@ namespace PvpRts.Game.Data
     [CreateAssetMenu(menuName = "PvpRts/Economy Settings", fileName = "SO_Economy")]
     public sealed class EconomySettingsAsset : ScriptableObject
     {
-        [SerializeField] private float _goldPerSecond = 5f;
-        [SerializeField] private float _metalPerSecond = 10f;
+        [SerializeField] private float _goldPerSecond = 4f;
+        [SerializeField] private float _metalPerSecond = 7f;
         [SerializeField] private float _earthDamagePerSecond = 100f;
-        [SerializeField] private int _startingGold = 200;
-        [SerializeField] private int _startingMetal = 100;
+        [SerializeField] private int _startingGold = 150;
+        [SerializeField] private int _startingMetal = 240;
 
         public int StartingGold
         {

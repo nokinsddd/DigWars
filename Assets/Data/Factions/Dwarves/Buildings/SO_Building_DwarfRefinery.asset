@@ -17,7 +17,7 @@ MonoBehaviour:
   _maxHealth: 800
   _isResourceDropOff: 1
   _bufferCapacity: 200
-  _conversionPerSecond: 10
+  _conversionPerSecond: 8
   _goldCost: 40
   _metalCost: 100
   _buildSeconds: 20
