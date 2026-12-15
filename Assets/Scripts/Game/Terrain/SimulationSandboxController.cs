@@ -26,8 +26,8 @@ namespace PvpRts.Game.Terrain
         [SerializeField] private int _chunkSize = 32;
         [SerializeField] private int _cavityRadius = 10;
         [SerializeField] private int _borderThickness = 2;
-        [SerializeField] private int _goldVeins = 2;
-        [SerializeField] private int _metalVeins = 2;
+        [SerializeField] private int _goldVeins = 1;
+        [SerializeField] private int _metalVeins = 3;
         [SerializeField] private int _veinClusterSize = 12;
         [SerializeField] private int _extraVeinClusters = 5;
         [SerializeField] private int _extraCavities = 3;
@@ -156,6 +156,8 @@ namespace PvpRts.Game.Terrain
         private readonly List<int> _lastRallyCells = new List<int>(4);
         private int _selectedCellX = -1;
         private int _selectedCellY = -1;
+        private CombatEffects _combatEffects;
+        private readonly List<float> _lastAttackCooldowns = new List<float>();
         private int _lastDesignationVersion = -1;
         private EntityView _primaryView;
         private int _activeOwnerPlayer;
@@ -426,6 +428,11 @@ namespace PvpRts.Game.Terrain
             DrainEvents();
             UpdateUnitViews();
             UpdateBuildingViews();
+            if (_combatEffects != null)
+            {
+                _combatEffects.Tick(Time.deltaTime);
+            }
+
             TrackActivities();
             UpdatePathLine();
             RefreshDigOverlayIfNeeded();
@@ -443,6 +450,12 @@ namespace PvpRts.Game.Terrain
             _pipePreviewOverlay?.Dispose();
             _pipeView?.Dispose();
             _chunkRenderer?.Dispose();
+            if (_combatEffects != null)
+            {
+                _combatEffects.Dispose();
+                _combatEffects = null;
+            }
+
             DestroySafe(_pathMaterial);
             DestroySafe(_selectionMaterial);
             DestroySafe(_buildPreviewMaterial);
@@ -856,15 +869,11 @@ namespace PvpRts.Game.Terrain
                 return;
             }
 
-            int ownerPlayer = _primaryView != null
-                ? _activeOwnerPlayer
-                : _selectionCandidates[0].OwnerPlayer;
-
             _selectionBuffer.Clear();
             for (int i = 0; i < _selectionCandidates.Count; i++)
             {
                 EntityView view = _selectionCandidates[i];
-                if (view.OwnerPlayer == ownerPlayer)
+                if (view.OwnerPlayer == _activeOwnerPlayer)
                 {
                     _selectionBuffer.Add(view);
                 }
@@ -872,18 +881,12 @@ namespace PvpRts.Game.Terrain
 
             if (_selectionBuffer.Count == 0)
             {
-                ownerPlayer = _selectionCandidates[0].OwnerPlayer;
-                for (int i = 0; i < _selectionCandidates.Count; i++)
-                {
-                    EntityView view = _selectionCandidates[i];
-                    if (view.OwnerPlayer == ownerPlayer)
-                    {
-                        _selectionBuffer.Add(view);
-                    }
-                }
+                ClearSelection();
+                SimulationDebug.Log("Selection box: no own entities");
+                return;
             }
 
-            ApplySelection(_selectionBuffer, ownerPlayer);
+            ApplySelection(_selectionBuffer, _activeOwnerPlayer);
         }
 
         public void ClearSelection()
@@ -925,7 +928,6 @@ namespace PvpRts.Game.Terrain
 
             _selectedViews.Clear();
             _primaryView = null;
-            _activeOwnerPlayer = ownerPlayer;
 
             for (int i = 0; i < entities.Count; i++)
             {
@@ -966,7 +968,8 @@ namespace PvpRts.Game.Terrain
             int moved = 0;
             for (int i = 0; i < _selectedViews.Count; i++)
             {
-                if (!(_selectedViews[i] is UnitView view))
+                if (!(_selectedViews[i] is UnitView view)
+                    || view.OwnerPlayer != _activeOwnerPlayer)
                 {
                     continue;
                 }
@@ -1027,7 +1030,8 @@ namespace PvpRts.Game.Terrain
             int digging = 0;
             for (int i = 0; i < _selectedViews.Count; i++)
             {
-                if (!(_selectedViews[i] is UnitView view))
+                if (!(_selectedViews[i] is UnitView view)
+                    || view.OwnerPlayer != _activeOwnerPlayer)
                 {
                     continue;
                 }
@@ -1062,7 +1066,8 @@ namespace PvpRts.Game.Terrain
             int stopped = 0;
             for (int i = 0; i < _selectedViews.Count; i++)
             {
-                if (!(_selectedViews[i] is UnitView view))
+                if (!(_selectedViews[i] is UnitView view)
+                    || view.OwnerPlayer != _activeOwnerPlayer)
                 {
                     continue;
                 }
@@ -1826,8 +1831,10 @@ namespace PvpRts.Game.Terrain
             for (int i = 0; i < _selectedViews.Count; i++)
             {
                 if (!(_selectedViews[i] is UnitView view)
+                    || view.OwnerPlayer != _activeOwnerPlayer
                     || !World.TryGetUnit(view.UnitId, out UnitState unit)
                     || !unit.IsAlive
+                    || unit.OwnerPlayer != _activeOwnerPlayer
                     || unit.OwnerPlayer == targetOwner)
                 {
                     continue;
@@ -1881,6 +1888,7 @@ namespace PvpRts.Game.Terrain
         {
             if (!World.TryGetBuilding(buildingId, out BuildingState building)
                 || !building.IsAlive
+                || building.OwnerPlayer != _activeOwnerPlayer
                 || building.IsConstructed)
             {
                 return false;
@@ -1941,9 +1949,11 @@ namespace PvpRts.Game.Terrain
             for (int i = 0; i < _selectedViews.Count; i++)
             {
                 if (!(_selectedViews[i] is UnitView view)
+                    || view.OwnerPlayer != _activeOwnerPlayer
                     || view.OwnerPlayer != building.OwnerPlayer
                     || !World.TryGetUnit(view.UnitId, out UnitState unit)
                     || !unit.IsAlive
+                    || unit.OwnerPlayer != _activeOwnerPlayer
                     || !CanBuildUnit(unit))
                 {
                     continue;
@@ -1982,8 +1992,10 @@ namespace PvpRts.Game.Terrain
             for (int i = 0; i < _selectedViews.Count; i++)
             {
                 if (!(_selectedViews[i] is UnitView view)
+                    || view.OwnerPlayer != _activeOwnerPlayer
                     || !World.TryGetUnit(view.UnitId, out UnitState unit)
                     || !unit.IsAlive
+                    || unit.OwnerPlayer != _activeOwnerPlayer
                     || !CanDigUnit(unit))
                 {
                     continue;
@@ -3416,6 +3428,7 @@ namespace PvpRts.Game.Terrain
             _pipePreviewOverlay.Initialize(transform, new Color32(120, 220, 180, 255), 0.1f);
             _pipeView = new PipeView();
             _pipeView.Initialize(transform);
+            _combatEffects = new CombatEffects(transform);
 
             SpawnBuildings(_map);
             World.Occupancy.Rebuild(World, _catalog, _buildingCatalog);
@@ -4419,7 +4432,9 @@ namespace PvpRts.Game.Terrain
                     continue;
                 }
 
-                view.UpdateView(unit);
+                Vector3 facingPoint;
+                bool hasFacing = TryGetUnitFacingPoint(unit, out facingPoint);
+                view.UpdateView(unit, hasFacing ? (Vector3?)facingPoint : null);
 
                 bool isVisible = unit.OwnerPlayer == _activeOwnerPlayer
                     || _fog == null
@@ -4430,7 +4445,143 @@ namespace PvpRts.Game.Terrain
                 }
 
                 view.SetVisible(isVisible);
+                UpdateAttackEffects(i, unit, isVisible);
             }
+        }
+
+        private bool TryGetUnitFacingPoint(
+            in UnitState unit,
+            out Vector3 point)
+        {
+            int cellX = -1;
+            int cellY = -1;
+            if (unit.Activity == UnitActivity.Attacking)
+            {
+                cellX = unit.TargetCellX;
+                cellY = unit.TargetCellY;
+            }
+            else if (unit.Activity == UnitActivity.Digging
+                || unit.Activity == UnitActivity.MovingToDig)
+            {
+                if (unit.DigCellX >= 0 && unit.DigCellY >= 0)
+                {
+                    cellX = unit.DigCellX;
+                    cellY = unit.DigCellY;
+                }
+                else if (unit.Order.Type == UnitOrderType.Dig)
+                {
+                    cellX = unit.Order.CellX;
+                    cellY = unit.Order.CellY;
+                }
+            }
+            else if (unit.Activity == UnitActivity.Building
+                || unit.Activity == UnitActivity.MovingToBuild)
+            {
+                if (unit.Order.Type == UnitOrderType.Build)
+                {
+                    cellX = unit.Order.CellX;
+                    cellY = unit.Order.CellY;
+                }
+            }
+
+            if (cellX < 0 || cellY < 0 || _map == null || !_map.Grid.InBounds(cellX, cellY))
+            {
+                point = default;
+                return false;
+            }
+
+            TerrainGrid grid = _map.Grid;
+            point = new Vector3(
+                grid.CellToWorldX(cellX, cellY),
+                0f,
+                grid.CellToWorldZ(cellX, cellY));
+            return true;
+        }
+
+        private void UpdateAttackEffects(
+            int viewIndex,
+            in UnitState unit,
+            bool isVisible)
+        {
+            if (viewIndex < 0 || viewIndex >= _lastAttackCooldowns.Count)
+            {
+                return;
+            }
+
+            float previous = _lastAttackCooldowns[viewIndex];
+            float current = unit.AttackCooldown;
+            _lastAttackCooldowns[viewIndex] = current;
+            if (!isVisible
+                || _combatEffects == null
+                || current <= previous + 0.0005f
+                || _catalog == null
+                || (uint)unit.DefinitionIndex >= (uint)_catalog.Count)
+            {
+                return;
+            }
+
+            UnitDefinition definition = _catalog.Get(unit.DefinitionIndex);
+            if (definition.AttackDamage <= 0 || definition.AttackCooldownSeconds <= 0f)
+            {
+                return;
+            }
+
+            int targetCellX = unit.TargetCellX;
+            int targetCellY = unit.TargetCellY;
+            TerrainGrid grid = _map.Grid;
+            if (!grid.InBounds(targetCellX, targetCellY))
+            {
+                return;
+            }
+
+            float targetHeight = 1.15f;
+            if (TryGetBuildingAtCell(
+                    targetCellX,
+                    targetCellY,
+                    out BuildingState targetBuilding))
+            {
+                targetCellX = targetBuilding.CellX;
+                targetCellY = targetBuilding.CellY;
+                targetHeight = GetBuildingEffectHeight(targetBuilding.Type);
+            }
+
+            Vector3 targetWorld = new Vector3(
+                grid.CellToWorldX(targetCellX, targetCellY),
+                targetHeight,
+                grid.CellToWorldZ(targetCellX, targetCellY));
+            Vector3 attackerWorld = new Vector3(unit.WorldX, 0f, unit.WorldZ);
+            _combatEffects.PlayAttack(
+                unit.Type,
+                attackerWorld,
+                targetWorld,
+                unit.OwnerPlayer);
+        }
+
+        private static float GetBuildingEffectHeight(BuildingType type)
+        {
+            switch (type)
+            {
+                case BuildingType.MainBase:
+                    return 1.8f;
+                case BuildingType.Hangar:
+                    return 1.4f;
+                case BuildingType.Barracks:
+                    return 1.2f;
+                case BuildingType.ScienceCenter:
+                    return 1.3f;
+                case BuildingType.Refinery:
+                    return 1.0f;
+                case BuildingType.Generator:
+                    return 0.9f;
+                default:
+                    return 1.0f;
+            }
+        }
+
+        private bool IsCellVisibleForEffect(int cellX, int cellY)
+        {
+            return _fog == null
+                || _fog.IsVisible(_activeOwnerPlayer, cellX, cellY);
         }
 
         private void DeselectView(EntityView view)
@@ -4466,6 +4617,7 @@ namespace PvpRts.Game.Terrain
             _unitViews.Add(view);
             _unitViewById.Add(unit.Id, view);
             _lastActivities.Add(unit.Activity);
+            _lastAttackCooldowns.Add(unit.AttackCooldown);
         }
 
         private void RemoveUnitViewAt(int index)
@@ -4487,6 +4639,11 @@ namespace PvpRts.Game.Terrain
             _unitViewById.Remove(view.UnitId);
             _unitViews.RemoveAt(index);
             _lastActivities.RemoveAt(index);
+            if (index < _lastAttackCooldowns.Count)
+            {
+                _lastAttackCooldowns.RemoveAt(index);
+            }
+
             Destroy(view.gameObject);
             UpdatePathLine();
         }
@@ -4632,11 +4789,57 @@ namespace PvpRts.Game.Terrain
                 {
                     SimulationDebug.Log(
                         $"Unit {simEvent.Entity.Index} (P{simEvent.Value + 1}) died at ({simEvent.CellX}, {simEvent.CellY})");
+                    if (_combatEffects != null
+                        && IsCellVisibleForEffect(simEvent.CellX, simEvent.CellY))
+                    {
+                        Vector3 deathPosition;
+                        if (_unitViewById.TryGetValue(
+                                simEvent.Entity,
+                                out UnitView deadView)
+                            && deadView != null)
+                        {
+                            deathPosition = deadView.GetEffectCenter();
+                        }
+                        else
+                        {
+                            deathPosition = new Vector3(
+                                Grid.CellToWorldX(simEvent.CellX, simEvent.CellY),
+                                1.1f,
+                                Grid.CellToWorldZ(simEvent.CellX, simEvent.CellY));
+                        }
+
+                        _combatEffects.PlayUnitDeath(deathPosition);
+                    }
                 }
                 else if (simEvent.Type == SimEventType.BuildingDestroyed)
                 {
+                    BuildingType destroyedType = (BuildingType)simEvent.Value;
                     SimulationDebug.Log(
-                        $"Building {simEvent.Entity.Index} ({(BuildingType)simEvent.Value}) destroyed at ({simEvent.CellX}, {simEvent.CellY})");
+                        $"Building {simEvent.Entity.Index} ({destroyedType}) destroyed at ({simEvent.CellX}, {simEvent.CellY})");
+                    if (_combatEffects != null
+                        && IsCellVisibleForEffect(simEvent.CellX, simEvent.CellY))
+                    {
+                        Vector3 explosionPosition;
+                        if (_buildingViewById.TryGetValue(
+                                simEvent.Entity,
+                                out BuildingView destroyedView)
+                            && destroyedView != null)
+                        {
+                            explosionPosition = destroyedView.transform.position;
+                        }
+                        else
+                        {
+                            explosionPosition = new Vector3(
+                                Grid.CellToWorldX(simEvent.CellX, simEvent.CellY),
+                                0f,
+                                Grid.CellToWorldZ(simEvent.CellX, simEvent.CellY));
+                        }
+
+                        explosionPosition.y = GetBuildingEffectHeight(destroyedType);
+                        _combatEffects.PlayBuildingDestroyed(
+                            explosionPosition,
+                            destroyedType);
+                    }
                 }
                 else if (simEvent.Type == SimEventType.MatchEnded)
                 {

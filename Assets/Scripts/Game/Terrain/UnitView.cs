@@ -20,6 +20,10 @@ namespace PvpRts.Game.Terrain
         private float _bodyHeight;
         private float _rootHeight;
         private int _ownerPlayer;
+        private Vector3 _lastWorldPosition;
+        private float _facingTargetYaw;
+        private float _facingYaw;
+        private bool _hasLastWorldPosition;
 
         public EntityId UnitId { get; private set; }
         public UnitType Kind { get; private set; }
@@ -401,12 +405,64 @@ namespace PvpRts.Game.Terrain
             return view;
         }
 
-        public void UpdateView(in UnitState unit)
+        public void UpdateView(in UnitState unit, Vector3? facingWorldPoint = null)
         {
-            transform.position = new Vector3(
+            Vector3 worldPosition = new Vector3(
                 unit.WorldX + _formationOffset.x,
                 _rootHeight,
                 unit.WorldZ + _formationOffset.z);
+            transform.position = worldPosition;
+            UpdateFacing(
+                worldPosition,
+                facingWorldPoint,
+                Mathf.Clamp(Time.deltaTime, 0.001f, 0.1f));
+            // Primitive weapon parts point along local +X; -90 degrees
+            // maps that forward axis onto the shared +Z facing convention.
+            transform.localRotation = Quaternion.Euler(0f, _facingYaw - 90f, 0f);
+        }
+
+        public Vector3 GetEffectCenter()
+        {
+            return transform.position;
+        }
+
+        private void UpdateFacing(
+            Vector3 worldPosition,
+            Vector3? facingWorldPoint,
+            float dt)
+        {
+            var flatPosition = new Vector3(worldPosition.x, 0f, worldPosition.z);
+            bool hasFacingTarget = false;
+            if (facingWorldPoint.HasValue)
+            {
+                Vector3 targetDelta = new Vector3(
+                    facingWorldPoint.Value.x - flatPosition.x,
+                    0f,
+                    facingWorldPoint.Value.z - flatPosition.z);
+                if (targetDelta.sqrMagnitude > 0.0025f)
+                {
+                    _facingTargetYaw =
+                        Mathf.Atan2(targetDelta.x, targetDelta.z) * Mathf.Rad2Deg;
+                    hasFacingTarget = true;
+                }
+            }
+
+            if (!hasFacingTarget && _hasLastWorldPosition)
+            {
+                Vector3 moveDelta = flatPosition - _lastWorldPosition;
+                if (moveDelta.sqrMagnitude > 0.0004f)
+                {
+                    _facingTargetYaw =
+                        Mathf.Atan2(moveDelta.x, moveDelta.z) * Mathf.Rad2Deg;
+                }
+            }
+
+            _lastWorldPosition = flatPosition;
+            _hasLastWorldPosition = true;
+            _facingYaw = Mathf.MoveTowardsAngle(
+                _facingYaw,
+                _facingTargetYaw,
+                540f * dt);
         }
 
         private static Material GetDetailMaterial()

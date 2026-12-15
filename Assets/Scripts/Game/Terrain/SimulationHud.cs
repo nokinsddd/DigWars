@@ -66,6 +66,8 @@ namespace PvpRts.Game.Terrain
         private float _lastBaseHealth;
         private bool _matchStarted;
         private bool _resultShown;
+        private bool _matchOverDelayStarted;
+        private float _matchOverDelay;
         private bool _restarting;
         private bool _lastBuildMode;
         private VisualElement _commandBar;
@@ -1040,6 +1042,18 @@ namespace PvpRts.Game.Terrain
                 return;
             }
 
+            if (!_matchOverDelayStarted)
+            {
+                _matchOverDelayStarted = true;
+                _matchOverDelay = 1.25f;
+            }
+
+            _matchOverDelay -= Time.unscaledDeltaTime;
+            if (_matchOverDelay > 0f)
+            {
+                return;
+            }
+
             _resultShown = true;
             int winner = _controller.World.WinnerPlayer;
             bool victory = winner == _controller.ActiveOwnerPlayer;
@@ -1071,6 +1085,8 @@ namespace PvpRts.Game.Terrain
             }
 
             _matchStarted = true;
+            _matchOverDelayStarted = false;
+            _matchOverDelay = 0f;
             _trackedBaseId = EntityId.Invalid;
             _lastBaseHealth = 0f;
             _alertTimer = 0f;
@@ -1901,6 +1917,7 @@ namespace PvpRts.Game.Terrain
             SetHealth(unit.Health, unit.MaxHealth);
             UnitDefinition definition = _controller.GetUnitDefinition(view.UnitId);
             int queued = _controller.World.Orders.Count(view.UnitId);
+            bool ownUnit = view.OwnerPlayer == _controller.ActiveOwnerPlayer;
             string extra;
             if (view is WorkerUnitView)
             {
@@ -1909,13 +1926,17 @@ namespace PvpRts.Game.Terrain
                     $"Activity: {unit.Activity}\n"
                     + $"Cargo: {unit.CargoAmount}/{definition.CargoCapacity} {unit.CargoType}\n"
                     + $"Mode: {(manual ? "Manual — only ordered work" : "Auto — finds work")}";
-                if (_behaviorButton != null)
+                if (ownUnit && _behaviorButton != null)
                 {
                     _behaviorButton.text = manual
                         ? "Worker mode: Manual only [T]"
                         : "Worker mode: Auto work [T]";
                     _behaviorButton.EnableInClassList("is-locked", false);
                     _behaviorButton.style.display = DisplayStyle.Flex;
+                }
+                else if (_behaviorButton != null)
+                {
+                    _behaviorButton.style.display = DisplayStyle.None;
                 }
             }
             else
@@ -2022,6 +2043,19 @@ namespace PvpRts.Game.Terrain
             }
 
             _detailsExtra.text = extra;
+            if (building.OwnerPlayer != _controller.ActiveOwnerPlayer)
+            {
+                _trainButton.style.display = DisplayStyle.None;
+                if (_trainButton2 != null) _trainButton2.style.display = DisplayStyle.None;
+                if (_trainButton3 != null) _trainButton3.style.display = DisplayStyle.None;
+                if (_trainButton4 != null) _trainButton4.style.display = DisplayStyle.None;
+                if (_trainButton5 != null) _trainButton5.style.display = DisplayStyle.None;
+                if (_behaviorButton != null) _behaviorButton.style.display = DisplayStyle.None;
+                if (_demolishButton != null) _demolishButton.style.display = DisplayStyle.None;
+                if (_techContainer != null) _techContainer.style.display = DisplayStyle.None;
+                return;
+            }
+
             if (_demolishButton != null)
             {
                 bool canDemolish = building.OwnerPlayer == _controller.ActiveOwnerPlayer
