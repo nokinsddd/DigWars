@@ -2092,7 +2092,7 @@ namespace PvpRts.Game.Terrain
             else if (building.Type == BuildingType.Barracks)
             {
                 _actionBuildingType = BuildingType.Barracks;
-                _trainButton.text = "Train Infantry (10g/40m) [2]";
+                _trainButton.text = "Train Infantry — melee (10g/40m) [2]";
                 _trainButton.EnableInClassList("is-locked", false);
                 _trainButton.style.display = DisplayStyle.Flex;
 

@@ -465,7 +465,7 @@ namespace PvpRts.Tests.EditMode.Expansion
                 metalCost: 20,
                 productionSeconds: 1f,
                 attackDamage: 12,
-                attackRangeCells: 2,
+                attackRangeCells: 3,
                 attackCooldownSeconds: 0.9f,
                 sightRadiusCells: 9f);
             var units = new UnitDefinitionCatalog(new[]

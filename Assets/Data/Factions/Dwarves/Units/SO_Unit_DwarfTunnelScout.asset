@@ -24,7 +24,7 @@ MonoBehaviour:
   _productionSeconds: 7
   _buildPower: 0
   _attackDamage: 12
-  _attackRangeCells: 2
+  _attackRangeCells: 3
   _attackCooldownSeconds: 0.9
   _sightRadiusCells: 9
   _size: 0

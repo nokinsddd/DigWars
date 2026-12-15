@@ -762,7 +762,7 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_productionSeconds").floatValue = 7f;
             serialized.FindProperty("_buildPower").floatValue = 0f;
             serialized.FindProperty("_attackDamage").intValue = 12;
-            serialized.FindProperty("_attackRangeCells").intValue = 2;
+            serialized.FindProperty("_attackRangeCells").intValue = 3;
             serialized.FindProperty("_attackCooldownSeconds").floatValue = 0.9f;
             serialized.FindProperty("_sightRadiusCells").floatValue = 9f;
             serialized.FindProperty("_size").intValue = (int)UnitSize.Small;
@@ -845,7 +845,7 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_productionSeconds").floatValue = 28f;
             serialized.FindProperty("_buildPower").floatValue = 0f;
             serialized.FindProperty("_attackDamage").intValue = 40;
-            serialized.FindProperty("_attackRangeCells").intValue = 2;
+            serialized.FindProperty("_attackRangeCells").intValue = 4;
             serialized.FindProperty("_attackCooldownSeconds").floatValue = 1.8f;
             serialized.FindProperty("_sightRadiusCells").floatValue = 7f;
             serialized.FindProperty("_size").intValue = (int)UnitSize.Large;
@@ -903,7 +903,7 @@ namespace PvpRts.Editor.Terrain
             serialized.FindProperty("_productionSeconds").floatValue = 35f;
             serialized.FindProperty("_buildPower").floatValue = 0f;
             serialized.FindProperty("_attackDamage").intValue = 55;
-            serialized.FindProperty("_attackRangeCells").intValue = 2;
+            serialized.FindProperty("_attackRangeCells").intValue = 4;
             serialized.FindProperty("_attackCooldownSeconds").floatValue = 2.2f;
             serialized.FindProperty("_sightRadiusCells").floatValue = 6f;
             serialized.FindProperty("_size").intValue = (int)UnitSize.Large;

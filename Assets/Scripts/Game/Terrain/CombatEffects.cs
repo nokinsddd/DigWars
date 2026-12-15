@@ -252,28 +252,33 @@ namespace PvpRts.Game.Terrain
                 targetWorldPosition.x,
                 targetWorldPosition.y,
                 targetWorldPosition.z)
-                - direction * 0.3f;
-            Vector3 weaponPoint = origin + direction * 0.45f;
+                - direction * 0.25f;
 
-            SpawnTracer(
-                weaponPoint,
-                strikePoint,
-                0.38f * weight,
-                0.14f,
-                _sparkMaterial);
+            // Melee reads as a hammer/spark impact at the target; no tracer,
+            // muzzle flash or projectile line that would look like gunfire.
+            Quaternion impactRotation =
+                Quaternion.LookRotation(direction, Vector3.up);
             SpawnFlash(
                 strikePoint,
-                0.95f * weight,
-                0.15f,
-                0.22f,
+                1.05f * weight,
+                0.16f,
+                0.16f,
                 _flashMaterial,
-                new Vector3(0.85f, 0.85f, 1.15f),
-                Quaternion.LookRotation(direction, Vector3.up));
+                new Vector3(0.7f, 1.1f, 0.8f),
+                impactRotation);
+            SpawnFlash(
+                strikePoint,
+                0.6f * weight,
+                0.1f,
+                0.12f,
+                _explosionMaterial,
+                new Vector3(1.15f, 0.55f, 0.8f),
+                impactRotation);
             SpawnSparks(
                 strikePoint,
-                1.6f * weight,
-                0.3f,
-                0.24f * weight,
+                1.9f * weight,
+                0.32f,
+                0.26f * weight,
                 _sparkMaterial,
                 _sparkSeed++);
         }

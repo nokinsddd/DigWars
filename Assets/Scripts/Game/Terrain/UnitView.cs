@@ -229,6 +229,41 @@ namespace PvpRts.Game.Terrain
                         0.22f / bodyDepth),
                     GetAccentMaterial());
             }
+            else if (isInfantry)
+            {
+                // Default soldiers are melee frontline: give the primitive
+                // capsule a clear warhammer silhouette instead of a firearm.
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cube,
+                    "Warhammer Haft",
+                    new Vector3(0.62f, 0.18f, 0f),
+                    new Vector3(
+                        1.5f / bodyWidth,
+                        0.16f / bodyHeight,
+                        0.16f / bodyWidth),
+                    GetDetailMaterial());
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cube,
+                    "Warhammer Head",
+                    new Vector3(1.12f, 0.2f, 0f),
+                    new Vector3(
+                        0.32f / bodyWidth,
+                        0.76f / bodyHeight,
+                        0.9f / bodyWidth),
+                    GetAccentMaterial());
+                AddPart(
+                    unitObject.transform,
+                    PrimitiveType.Cylinder,
+                    "Helmet",
+                    new Vector3(0f, 0.55f, 0f),
+                    new Vector3(
+                        0.7f / bodyWidth,
+                        0.25f / bodyHeight,
+                        0.7f / bodyWidth),
+                    GetAccentMaterial());
+            }
             else if (isShieldbearer)
             {
                 AddPart(

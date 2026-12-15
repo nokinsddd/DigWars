@@ -10,7 +10,7 @@ namespace PvpRts.Game.Terrain
 
         public override string RoleLabel
         {
-            get { return "Infantry"; }
+            get { return "Melee infantry"; }
         }
     }
 }

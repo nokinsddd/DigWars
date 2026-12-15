@@ -94,7 +94,7 @@ namespace PvpRts.Tests.EditMode.Sim
                 metalCost: 160,
                 productionSeconds: 28f,
                 attackDamage: 40,
-                attackRangeCells: 2,
+                attackRangeCells: 4,
                 attackCooldownSeconds: 1.8f,
                 sightRadiusCells: 7f,
                 size: UnitSize.Large);
@@ -129,7 +129,7 @@ namespace PvpRts.Tests.EditMode.Sim
                 metalCost: 220,
                 productionSeconds: 35f,
                 attackDamage: 55,
-                attackRangeCells: 2,
+                attackRangeCells: 4,
                 attackCooldownSeconds: 2.2f,
                 sightRadiusCells: 6f,
                 size: UnitSize.Large);
@@ -238,6 +238,24 @@ namespace PvpRts.Tests.EditMode.Sim
                 DefinitionIndex = 1,
                 Health = health,
                 MaxHealth = 120f,
+                CellX = cellX,
+                CellY = cellY
+            };
+        }
+
+        public static UnitState SteamWalkerState(
+            int ownerPlayer = 0,
+            int cellX = 1,
+            int cellY = 2,
+            float health = 600f)
+        {
+            return new UnitState
+            {
+                OwnerPlayer = ownerPlayer,
+                Type = UnitType.SteamWalker,
+                DefinitionIndex = 1,
+                Health = health,
+                MaxHealth = 600f,
                 CellX = cellX,
                 CellY = cellY
             };

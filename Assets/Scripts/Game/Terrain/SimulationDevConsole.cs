@@ -1992,14 +1992,14 @@ namespace PvpRts.Game.Terrain
         {
             var map = new Dictionary<string, string>();
             AddAliases(map, "unit.dwarf_miner", "miner", "worker");
-            AddAliases(map, "unit.dwarf_infantry", "infantry", "rifleman");
+            AddAliases(map, "unit.dwarf_infantry", "infantry", "warrior", "melee", "melee_infantry");
             AddAliases(map, "unit.dwarf_drilling_machine", "drilling", "drill", "drilling_machine");
             AddAliases(map, "unit.dwarf_steam_walker", "walker", "steam_walker");
             AddAliases(map, "unit.dwarf_steam_lance", "lance", "steam_lance");
             AddAliases(map, "unit.dwarf_steam_tank", "tank", "ironclad", "steam_ironclad", "steam_tank");
             AddAliases(map, "unit.dwarf_shieldbearer", "shield", "shieldbearer");
             AddAliases(map, "unit.dwarf_steam_borer", "borer", "steam_borer");
-            AddAliases(map, "unit.dwarf_steam_repeater", "repeater", "steam_repeater");
+            AddAliases(map, "unit.dwarf_steam_repeater", "repeater", "steam_repeater", "rifleman");
             AddAliases(map, "unit.dwarf_rivet_cannon", "rivet", "cannon", "rivet_cannon");
             AddAliases(map, "unit.dwarf_tunnel_scout", "scout", "tunnel_scout");
             return map;
